@@ -1,0 +1,83 @@
+/* A seção ocupa exatamente uma tela e é o "palco" das camadas: position: relative faz os filhos absolutos se
+   posicionarem em relação a ela, e overflow: hidden corta o que passar da borda. */
+.abertura {
+  position: relative;
+  height: 100svh;
+  overflow: hidden;
+  background: var(--fundo);
+}
+
+/* Camada 1: o nome. Fica centralizado e atrás da foto (z-index menor). clamp(mín, ideal, máx) faz a fonte crescer
+   com a largura da tela (vw), mas nunca abaixo de 4rem nem acima de 18rem. */
+.abertura__nome {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  font-size: clamp(4rem, 17vw, 18rem);
+  font-weight: 900;
+  line-height: 0.85;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  color: var(--tinta);
+}
+
+/* Camada 2: a foto, presa ao pé da tela e centralizada. left: 50% + translateX(-50%) é o jeito clássico de centralizar
+   um elemento absoluto: empurra a borda esquerda até o meio e depois puxa de volta metade da própria largura. */
+.abertura__foto {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  z-index: 2;
+  height: 88svh;
+  width: auto;
+  max-width: none;
+  transform: translateX(-50%);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Camada 3: os textos por cima de tudo. */
+.abertura__apresentacao,
+.abertura__rolar {
+  position: absolute;
+  z-index: 3;
+  margin: 0;
+  color: var(--tinta);
+}
+
+.abertura__apresentacao {
+  top: 2rem;
+  left: 2rem;
+  max-width: 22ch;
+  font-size: clamp(1rem, 1.4vw, 1.25rem);
+  line-height: 1.4;
+}
+
+.abertura__rolar {
+  bottom: 2rem;
+  right: 2rem;
+  font-size: 0.875rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* No celular a foto é larga demais para a altura: limitamos pela largura. */
+@media (max-width: 640px) {
+  /* No celular a foto ocupa só a metade de baixo, então o nome sobe para a metade de cima, que estava vazia.
+     align-content: start leva o conteúdo do grid para o topo; o padding-top abre espaço para a apresentação.
+     22vw: "CARLOS" tem 6 letras de ~0,65 da fonte cada → 6 × 0,65 × 22vw ≈ 86vw, quase a largura toda. */
+  .abertura__nome {
+    align-content: start;
+    padding-top: 9rem;
+    font-size: 22vw;
+  }
+
+  .abertura__foto {
+    height: auto;
+    width: 150vw;
+  }
+}

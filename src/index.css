@@ -1,5 +1,13 @@
+/* Tokens: as cores do site num lugar só. Trocar aqui troca em todo lugar. */
+:root {
+  --fundo: #f5f3ee; /* off-white */
+  --tinta: #111111; /* quase preto, para texto */
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
 html,
 body {
   margin: 0;
   padding: 0;
+  background: var(--fundo);
 }

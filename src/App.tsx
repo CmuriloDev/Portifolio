@@ -1,7 +1,11 @@
-import WorksWheelDemo from './components/works-wheel-demo'
+import Abertura from './components/abertura'
 
 function App() {
-  return <WorksWheelDemo />
+  return (
+    <main>
+      <Abertura />
+    </main>
+  )
 }
 
 export default App
