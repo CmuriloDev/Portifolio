@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import foto from '../../photos/foto-portifolio.png'
 import Mascara from './mascara'
+import Construindo from './construindo'
 import { criarTinta } from '../efeitos/tinta'
 import { criarRastros, MOTOS, SEGMENTOS } from '../efeitos/rastros'
 // Importar o CSS do pacote registra o @font-face da Orbitron; o Vite copia os arquivos da fonte para o build.
@@ -73,6 +74,8 @@ export default function Abertura() {
         <img className="abertura__foto" src={foto} alt="Foto de Carlos Murilo, de terno e gravata azul" />
         <Mascara ref={mascaraRef} />
       </div>
+
+      <Construindo />
 
       <span className="abertura__rolar" aria-hidden="true">
         role para baixo ↓
