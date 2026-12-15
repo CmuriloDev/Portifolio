@@ -1,4 +1,5 @@
 import foto from '../../photos/foto-portifolio.png'
+import Mascara from './mascara'
 import './abertura.css'
 
 /**
@@ -6,10 +7,9 @@ import './abertura.css'
  *
  * Três camadas empilhadas (de trás para a frente):
  *   1. o nome gigante, ao fundo;
- *   2. a foto, por cima do nome (o PNG é transparente, então o nome aparece em volta da silhueta);
+ *   2. o retrato, por cima do nome: a foto (o PNG é transparente, então o nome aparece em volta da silhueta) e,
+ *      por cima dela, a Máscara, que só aparece quando o mouse passa no retrato (só CSS, :hover);
  *   3. a apresentação e a dica de rolagem, por cima de tudo.
- *
- * Por enquanto é só a composição estática: as animações entram depois que o layout estiver certo.
  */
 export default function Abertura() {
   return (
@@ -18,7 +18,10 @@ export default function Abertura() {
         Carlos <br /> Murilo
       </h1>
 
-      <img className="abertura__foto" src={foto} alt="Foto de Carlos Murilo, de terno e gravata azul" />
+      <div className="abertura__retrato">
+        <img className="abertura__foto" src={foto} alt="Foto de Carlos Murilo, de terno e gravata azul" />
+        <Mascara />
+      </div>
 
       <p className="abertura__apresentacao">
         Desenvolvedor full-stack. Criei o Hypi, um SaaS com mais de 600 usuários.
