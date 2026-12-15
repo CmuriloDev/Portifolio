@@ -235,7 +235,7 @@ export default function Mascara({ ref }: { ref?: Ref<SVGSVGElement> }) {
         </g>
       </g>
 
-      {/* 4. O código arremessado: por cima de tudo, aceso no azul do LED, voando para fora da Máscara. text-anchor e
+      {/* 4. O código arremessado: por cima de tudo, aceso em verde de terminal, voando para fora da Máscara. text-anchor e
           dominant-baseline centralizam cada caractere no ponto (x, y), em vez de alinhar pela esquerda e pela base.
           src/efeitos/tinta.ts move, embaralha e apaga cada um; vazios, eles não desenham nada. */}
       <g className="mascara__codigo" filter={`url(#${brilhoCodigo})`} textAnchor="middle" dominantBaseline="central">

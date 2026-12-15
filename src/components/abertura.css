@@ -103,11 +103,17 @@
   }
 }
 
-/* O código arremessado: fonte monoespaçada (a de editor de código) no azul do LED. ui-monospace pega a fonte mono do
-   sistema (SF Mono, Cascadia...), com Consolas e monospace como reserva. O azul é o do LED, mas saturado: o azul quase
-   branco do brilho some contra o fundo creme do site. */
+/* O código arremessado: fonte monoespaçada (a de editor de código) em verde neon de terminal. ui-monospace pega a
+   fonte mono do sistema (SF Mono, Cascadia...), com Consolas e monospace como reserva.
+   Neon é luz: sozinho, some contra o fundo creme do site. O contorno verde-escuro (stroke) separa a letra do fundo;
+   paint-order: stroke desenha o contorno primeiro e o preenchimento por cima, então o contorno fica só do lado de fora
+   e não come o neon. O stroke-width está em unidades do viewBox (≈ 1 px na tela). */
 .mascara__codigo {
   font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
-  font-weight: 600;
-  fill: #1f7fe0;
+  font-weight: 700;
+  fill: #4dff6a;
+  stroke: #0b4d1c;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  paint-order: stroke;
 }
