@@ -1,5 +1,6 @@
 import { useId, type Ref } from 'react'
 import mascaraPng from '../../photos/mascara.png'
+import { CONTORNO_EXTERNO, CONTORNO_VISOR } from './mascara-contorno'
 
 /**
  * Máscara: aparece sobre o rosto na Abertura só onde o ponteiro passa, como tinta (efeito em src/efeitos/tinta.ts).
@@ -13,6 +14,8 @@ import mascaraPng from '../../photos/mascara.png'
  * e luz só parece forte perto de sombra, por isso o vidro escurece longe dos olhos.
  *
  * Camadas, de trás para a frente:
+ *   0. a marca: o contorno da Máscara em verde neon (o mesmo do código arremessado), com um pulso de luz correndo, que convida a passar o ponteiro.
+ *      Ela é o negativo da tinta: aparece onde a Máscara está escondida e some onde a tinta a revela;
  *   1. dentro do recorte da lente: vidro fumê → sombra de profundidade → pontos apagados → luz do LED no vidro →
  *      pontos acesos com bloom → reflexo;
  *   2. o PNG da máscara;
@@ -88,6 +91,9 @@ export default function Mascara({ ref }: { ref?: Ref<SVGSVGElement> }) {
   const tinta = `tinta-${id}`
   const liquido = `liquido-${id}`
   const brilhoCodigo = `brilho-codigo-${id}`
+  const gotas = `gotas-${id}`
+  const semTinta = `sem-tinta-${id}`
+  const brilhoMarca = `brilho-marca-${id}`
 
   return (
     <svg ref={ref} className="mascara" viewBox={`0 0 ${LARGURA} ${ALTURA}`} fill="none" aria-hidden="true">
@@ -193,13 +199,49 @@ export default function Mascara({ ref }: { ref?: Ref<SVGSVGElement> }) {
         {/* A tinta: máscara de luminância. Fundo sem nada = preto = esconde a Máscara inteira; as gotas são brancas =
             mostram. O pool de círculos começa com r=0 (invisível); src/efeitos/tinta.ts move e redimensiona cada um. */}
         <mask id={tinta} maskUnits="userSpaceOnUse" x="0" y="0" width={LARGURA} height={ALTURA}>
-          <g filter={`url(#${liquido})`} fill="#ffffff">
-            {Array.from({ length: GOTAS }, (_, i) => (
-              <circle key={i} data-gota="" cx="0" cy="0" r="0" />
-            ))}
+          {/* O fill fica no <g> de fora, e não no das gotas: assim a cor é herdada, e quem reaproveitar as gotas com
+              <use> (a máscara sem-tinta, abaixo) pode pintá-las de outra cor. */}
+          <g fill="#ffffff">
+            <g id={gotas} filter={`url(#${liquido})`}>
+              {Array.from({ length: GOTAS }, (_, i) => (
+                <circle key={i} data-gota="" cx="0" cy="0" r="0" />
+              ))}
+            </g>
           </g>
         </mask>
+
+        {/* O negativo da tinta, para a marca: fundo branco (mostra tudo) e as mesmas gotas em preto (esconde onde há
+            tinta). <use> desenha uma cópia viva de outro elemento: quando tinta.ts move uma gota, as duas máscaras
+            mudam juntas, sem um segundo pool para sincronizar. O fill do <use> é herdado pela cópia. */}
+        <mask id={semTinta} maskUnits="userSpaceOnUse" x="0" y="0" width={LARGURA} height={ALTURA}>
+          <rect width={LARGURA} height={ALTURA} fill="#ffffff" />
+          <use href={`#${gotas}`} fill="#000000" />
+        </mask>
+
+        {/* Brilho da marca: neon. Um halo largo e um curto por baixo do traço original. */}
+        <filter id={brilhoMarca} x="-20%" y="-20%" width="140%" height="140%" colorInterpolationFilters="sRGB">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="curto" />
+          <feGaussianBlur in="SourceGraphic" stdDeviation="12" result="largo" />
+          <feMerge>
+            <feMergeNode in="largo" />
+            <feMergeNode in="curto" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
       </defs>
+
+      {/* 0. A marca: só onde ainda não há tinta. Cada contorno é desenhado duas vezes: o trilho (fino e fraco, sempre
+          aceso) e o pulso (um trecho curto e forte que corre pelo trilho, animado no CSS). pathLength="1000" diz ao
+          navegador para medir o caminho como se tivesse 1000 unidades, qualquer que seja o tamanho real: o tracejado
+          e a animação usam esses números, sem precisar de getTotalLength() em JS. */}
+      <g className="mascara__marca" mask={`url(#${semTinta})`} filter={`url(#${brilhoMarca})`}>
+        {[CONTORNO_EXTERNO, CONTORNO_VISOR].map((d) => (
+          <g key={d}>
+            <path className="mascara__marca-trilho" d={d} />
+            <path className="mascara__marca-pulso" d={d} pathLength="1000" />
+          </g>
+        ))}
+      </g>
 
       {/* Tudo abaixo só aparece onde há tinta. */}
       <g mask={`url(#${tinta})`}>
