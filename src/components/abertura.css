@@ -7,6 +7,80 @@
   background: var(--fundo);
 }
 
+/* Camada 0: a grade do TRON. O palco tem perspective: a distância (em px) entre o olho e a tela; quanto menor, mais
+   forte a deformação de profundidade. perspective-origin é o ponto de fuga: para onde as linhas convergem.
+   mask-image em degradê apaga a grade de baixo para cima: forte no pé da tela, sumindo antes do rosto, para a grade
+   ser chão e não competir com a Máscara. */
+.abertura__grade {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  perspective: 500px;
+  perspective-origin: 50% 35%;
+  mask-image: linear-gradient(to top, #000 0%, #000 20%, transparent 60%);
+}
+
+/* O chão: um plano gigante quadriculado, deitado para trás. Dois linear-gradient cruzados desenham a grade: um faz as
+   linhas verticais, o outro as horizontais, e background-size repete o par a cada 80 px.
+   O verde é o da marca, só que um pouco mais fundo (#22c94a): neon puro some no creme, porque luz só brilha contra o
+   escuro. transform-origin no pé do plano faz ele girar como uma porta deitando no chão. */
+.abertura__chao {
+  --celula: 80px;
+  position: absolute;
+  left: -100%;
+  bottom: 0;
+  width: 300%;
+  height: 300%;
+  transform-origin: 50% 100%;
+  background-image:
+    linear-gradient(to right, #22c94a 2px, transparent 2px),
+    linear-gradient(to bottom, #22c94a 2px, transparent 2px);
+  background-size: var(--celula) var(--celula);
+  opacity: 0.55;
+  animation: grade-andar 2.5s linear infinite;
+}
+
+/* rotateX deita o plano; o translateY que vem depois anda no próprio plano (já deitado), ou seja, para a frente.
+   Andar exatamente uma célula faz o fim do ciclo ser idêntico ao começo: o loop não tem emenda visível. */
+@keyframes grade-andar {
+  from {
+    transform: rotateX(75deg) translateY(0);
+  }
+  to {
+    transform: rotateX(75deg) translateY(var(--celula));
+  }
+}
+
+/* O plano das motos: mesma geometria do chão (tamanho, posição e giro), mas parado; quem move as motos é o JS.
+   overflow: visible deixa o rastro passar da borda do SVG sem ser cortado. */
+.abertura__rastros {
+  position: absolute;
+  left: -100%;
+  bottom: 0;
+  width: 300%;
+  height: 300%;
+  overflow: visible;
+  transform-origin: 50% 100%;
+  transform: rotateX(75deg);
+}
+
+/* O rastro: mais grosso, sem a transparência do chão e num verde um pouco mais fundo que o da grade, para se destacar
+   das linhas no fundo creme. */
+.abertura__rastros line {
+  stroke: #1fbf45;
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .abertura__chao {
+    animation: none;
+    transform: rotateX(75deg);
+  }
+}
+
 /* Camada 2: o retrato, preso ao pé da tela e centralizado. left: 50% + translateX(-50%) é o jeito clássico de
    centralizar um elemento absoluto: empurra a borda esquerda até o meio e depois puxa de volta metade da própria largura.
    aspect-ratio com o tamanho da foto (3517 × 2467) faz a moldura ter sempre a proporção dela: assim a foto e a Máscara,
