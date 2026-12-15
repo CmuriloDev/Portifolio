@@ -1,8 +1,8 @@
-import { useId } from 'react'
+import { useId, type Ref } from 'react'
 import mascaraPng from '../../photos/mascara.png'
 
 /**
- * Máscara: aparece sobre o rosto na Abertura quando o visitante passa o mouse na foto.
+ * Máscara: aparece sobre o rosto na Abertura só onde o ponteiro passa, como tinta (efeito em src/efeitos/tinta.ts).
  *
  * O corpo é uma foto (photos/mascara.png), montada no Photopea em cima da própria foto da Abertura e exportada no
  * mesmo tamanho dela (3517 × 2467). O viewBox tem esse tamanho, então a imagem e cada coordenada abaixo caem no mesmo
@@ -16,7 +16,8 @@ import mascaraPng from '../../photos/mascara.png'
  *   1. dentro do recorte da lente: vidro fumê → sombra de profundidade → pontos apagados → luz do LED no vidro →
  *      pontos acesos com bloom → reflexo;
  *   2. o PNG da máscara;
- *   3. a luz do LED vazando para o plástico, recortada pela silhueta do PNG (máscara alfa).
+ *   3. a luz do LED vazando para o plástico, recortada pela silhueta do PNG (máscara alfa);
+ *   4. os caracteres de código arremessados quando o ponteiro passa sobre a Máscara.
  */
 
 /** Centro de cada X, em coordenadas do viewBox: sobre os olhos do autor na foto. */
@@ -36,6 +37,11 @@ const PASSO = 18
 const RAIO_PONTO = 6.5
 /** Um ponto acende se o centro dele estiver a menos disso de uma das retas do X: define a espessura do traço. */
 const ESPESSURA = 11
+
+/** Quantas gotas de tinta podem existir ao mesmo tempo (o pool que src/efeitos/tinta.ts reaproveita). */
+const GOTAS = 120
+/** Quantos caracteres arremessados podem existir ao mesmo tempo. */
+const RESPINGOS = 60
 
 /** Os X, como pares de segmentos [x1, y1, x2, y2]: as duas diagonais de cada olho. */
 const SEGMENTOS: [number, number, number, number][] = [
@@ -66,7 +72,7 @@ for (let y = PASSO / 2; y < ALTURA; y += PASSO) {
   }
 }
 
-export default function Mascara() {
+export default function Mascara({ ref }: { ref?: Ref<SVGSVGElement> }) {
   // useId gera um id único por instância: ids de gradient, filter e mask são globais no documento, e dois iguais
   // colidiriam. Os caracteres que o React usa no id quebram o url(#...), então ficamos só com letras, números, - e _.
   const id = useId().replace(/[^\w-]/g, '')
@@ -79,9 +85,12 @@ export default function Mascara() {
   const bloom = `bloom-${id}`
   const profundidade = `profundidade-${id}`
   const claroNoOlho = `claro-${id}`
+  const tinta = `tinta-${id}`
+  const liquido = `liquido-${id}`
+  const brilhoCodigo = `brilho-codigo-${id}`
 
   return (
-    <svg className="mascara" viewBox={`0 0 ${LARGURA} ${ALTURA}`} fill="none" aria-hidden="true">
+    <svg ref={ref} className="mascara" viewBox={`0 0 ${LARGURA} ${ALTURA}`} fill="none" aria-hidden="true">
       <defs>
         {/* Luz que cai com a distância: branco-azulado no centro, apagando até a borda. */}
         <radialGradient id={luz}>
@@ -148,44 +157,91 @@ export default function Mascara() {
         </linearGradient>
 
         <clipPath id={recorteLente}>
-          <rect x={LENTE.x} y={LENTE.y} width={LENTE.largura} height={LENTE.altura} rx={LENTE.raio} />
+          <rect data-lente="" x={LENTE.x} y={LENTE.y} width={LENTE.largura} height={LENTE.altura} rx={LENTE.raio} />
         </clipPath>
 
         {/* Máscara alfa: usa a transparência do PNG como molde. Opaco = mostra, transparente = esconde. */}
         <mask id={silhueta} maskUnits="userSpaceOnUse" x="0" y="0" width={LARGURA} height={ALTURA} style={{ maskType: 'alpha' }}>
           <image href={mascaraPng} width={LARGURA} height={ALTURA} />
         </mask>
+
+        {/* Líquido: transforma gotas soltas numa poça de tinta.
+            1. feGaussianBlur borra as gotas: as vizinhas se misturam num borrão só;
+            2. feColorMatrix mexe só no alfa (última linha): alfa × 22 − 9. Onde o borrão é fraco, vira 0; onde é
+               forte, vira 1. A borda fica dura de novo, mas agora as gotas que se tocavam estão fundidas (o truque "gooey");
+            3. feTurbulence gera um ruído e feDisplacementMap empurra cada pixel conforme esse ruído: a borda deixa de
+               ser redonda e fica irregular, com cara de tinta respingada. */}
+        <filter id={liquido} filterUnits="userSpaceOnUse" x="0" y="0" width={LARGURA} height={ALTURA} colorInterpolationFilters="sRGB">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="28" result="borrao" />
+          <feColorMatrix in="borrao" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="poca" />
+          <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="2" seed="4" result="ruido" />
+          <feDisplacementMap in="poca" in2="ruido" scale="70" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+
+        {/* Brilho dos caracteres: o mesmo bloom dos LEDs, mais leve (dois borrões em vez de três), porque são até 60
+            textos se movendo e cada quadro refaz o filtro. */}
+        <filter id={brilhoCodigo} x="-50%" y="-50%" width="200%" height="200%" colorInterpolationFilters="sRGB">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="curto" />
+          <feGaussianBlur in="SourceGraphic" stdDeviation="14" result="largo" />
+          <feMerge>
+            <feMergeNode in="largo" />
+            <feMergeNode in="curto" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+
+        {/* A tinta: máscara de luminância. Fundo sem nada = preto = esconde a Máscara inteira; as gotas são brancas =
+            mostram. O pool de círculos começa com r=0 (invisível); src/efeitos/tinta.ts move e redimensiona cada um. */}
+        <mask id={tinta} maskUnits="userSpaceOnUse" x="0" y="0" width={LARGURA} height={ALTURA}>
+          <g filter={`url(#${liquido})`} fill="#ffffff">
+            {Array.from({ length: GOTAS }, (_, i) => (
+              <circle key={i} data-gota="" cx="0" cy="0" r="0" />
+            ))}
+          </g>
+        </mask>
       </defs>
 
-      {/* 1. A lente, por baixo do PNG. */}
-      <g clipPath={`url(#${recorteLente})`}>
-        {/* Vidro fumê: o rosto aparece escurecido atrás. */}
-        <rect x={LENTE.x} y={LENTE.y} width={LENTE.largura} height={LENTE.altura} fill="#11151b" fillOpacity="0.7" />
-        {/* Profundidade: mais escuro ainda longe dos olhos, para a luz ter contra o que brilhar. */}
-        <rect x={LENTE.x} y={LENTE.y} width={LENTE.largura} height={LENTE.altura} fill="#000000" fillOpacity="0.75" mask={`url(#${profundidade})`} />
-        {/* A matriz inteira, apagada. */}
-        <rect x={LENTE.x} y={LENTE.y} width={LENTE.largura} height={LENTE.altura} fill={`url(#${gradeApagada})`} />
-        {/* A luz do LED no vidro e nos pontos apagados vizinhos. */}
-        <g className="mascara__luz">
-          <circle cx={CENTRO_OLHOS.esq.x} cy={CENTRO_OLHOS.esq.y} r="230" fill={`url(#${luz})`} />
-          <circle cx={CENTRO_OLHOS.dir.x} cy={CENTRO_OLHOS.dir.y} r="230" fill={`url(#${luz})`} />
+      {/* Tudo abaixo só aparece onde há tinta. */}
+      <g mask={`url(#${tinta})`}>
+        {/* 1. A lente, por baixo do PNG. */}
+        <g clipPath={`url(#${recorteLente})`}>
+          {/* Vidro fumê: o rosto aparece escurecido atrás. */}
+          <rect x={LENTE.x} y={LENTE.y} width={LENTE.largura} height={LENTE.altura} fill="#11151b" fillOpacity="0.7" />
+          {/* Profundidade: mais escuro ainda longe dos olhos, para a luz ter contra o que brilhar. */}
+          <rect x={LENTE.x} y={LENTE.y} width={LENTE.largura} height={LENTE.altura} fill="#000000" fillOpacity="0.75" mask={`url(#${profundidade})`} />
+          {/* A matriz inteira, apagada. */}
+          <rect x={LENTE.x} y={LENTE.y} width={LENTE.largura} height={LENTE.altura} fill={`url(#${gradeApagada})`} />
+          {/* A luz do LED no vidro e nos pontos apagados vizinhos. */}
+          <g className="mascara__luz">
+            <circle cx={CENTRO_OLHOS.esq.x} cy={CENTRO_OLHOS.esq.y} r="230" fill={`url(#${luz})`} />
+            <circle cx={CENTRO_OLHOS.dir.x} cy={CENTRO_OLHOS.dir.y} r="230" fill={`url(#${luz})`} />
+          </g>
+          {/* Os pontos acesos, com bloom. */}
+          <g filter={`url(#${bloom})`}>
+            {PONTOS_ACESOS.map(({ x, y }) => (
+              <circle key={`${x}-${y}`} cx={x} cy={y} r={RAIO_PONTO} fill={`url(#${pontoAceso})`} />
+            ))}
+          </g>
+          <rect x={LENTE.x} y={LENTE.y} width={LENTE.largura} height={LENTE.altura} fill={`url(#${reflexo})`} />
         </g>
-        {/* Os pontos acesos, com bloom. */}
-        <g filter={`url(#${bloom})`}>
-          {PONTOS_ACESOS.map(({ x, y }) => (
-            <circle key={`${x}-${y}`} cx={x} cy={y} r={RAIO_PONTO} fill={`url(#${pontoAceso})`} />
-          ))}
+
+        {/* 2. O corpo da máscara: a foto. */}
+        <image href={mascaraPng} width={LARGURA} height={ALTURA} />
+
+        {/* 3. Luz no corpo: grande e fraca, o reflexo do LED no plástico em volta do visor. */}
+        <g className="mascara__luz mascara__luz--corpo" mask={`url(#${silhueta})`}>
+          <circle cx={CENTRO_OLHOS.esq.x} cy={CENTRO_OLHOS.esq.y} r="360" fill={`url(#${luz})`} />
+          <circle cx={CENTRO_OLHOS.dir.x} cy={CENTRO_OLHOS.dir.y} r="360" fill={`url(#${luz})`} />
         </g>
-        <rect x={LENTE.x} y={LENTE.y} width={LENTE.largura} height={LENTE.altura} fill={`url(#${reflexo})`} />
       </g>
 
-      {/* 2. O corpo da máscara: a foto. */}
-      <image href={mascaraPng} width={LARGURA} height={ALTURA} />
-
-      {/* 3. Luz no corpo: grande e fraca, o reflexo do LED no plástico em volta do visor. */}
-      <g className="mascara__luz mascara__luz--corpo" mask={`url(#${silhueta})`}>
-        <circle cx={CENTRO_OLHOS.esq.x} cy={CENTRO_OLHOS.esq.y} r="360" fill={`url(#${luz})`} />
-        <circle cx={CENTRO_OLHOS.dir.x} cy={CENTRO_OLHOS.dir.y} r="360" fill={`url(#${luz})`} />
+      {/* 4. O código arremessado: por cima de tudo, aceso no azul do LED, voando para fora da Máscara. text-anchor e
+          dominant-baseline centralizam cada caractere no ponto (x, y), em vez de alinhar pela esquerda e pela base.
+          src/efeitos/tinta.ts move, embaralha e apaga cada um; vazios, eles não desenham nada. */}
+      <g className="mascara__codigo" filter={`url(#${brilhoCodigo})`} textAnchor="middle" dominantBaseline="central">
+        {Array.from({ length: RESPINGOS }, (_, i) => (
+          <text key={i} data-respingo="" x="0" y="0" />
+        ))}
       </g>
     </svg>
   )

@@ -50,17 +50,6 @@
   user-select: none;
 }
 
-/* A Máscara começa invisível e aparece com um fade quando o mouse entra no retrato (:hover é na moldura, não no SVG,
-   porque o SVG tem pointer-events: none e não recebe o mouse). transition anima a mudança de opacity. */
-.mascara {
-  opacity: 0;
-  transition: opacity 0.35s ease;
-}
-
-.abertura__retrato:hover .mascara {
-  opacity: 1;
-}
-
 /* A luz que o LED joga em volta. mix-blend-mode: screen soma luz ao que está embaixo: preto vira azul, azul vira mais
    claro, e nada escurece. É assim que luz de verdade se comporta, ao contrário de uma tinta azul semitransparente. */
 .mascara__luz {
@@ -112,4 +101,13 @@
     height: auto;
     width: 150vw;
   }
+}
+
+/* O código arremessado: fonte monoespaçada (a de editor de código) no azul do LED. ui-monospace pega a fonte mono do
+   sistema (SF Mono, Cascadia...), com Consolas e monospace como reserva. O azul é o do LED, mas saturado: o azul quase
+   branco do brilho some contra o fundo creme do site. */
+.mascara__codigo {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-weight: 600;
+  fill: #1f7fe0;
 }
