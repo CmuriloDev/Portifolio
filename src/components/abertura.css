@@ -7,24 +7,6 @@
   background: var(--fundo);
 }
 
-/* Camada 1: o nome. Fica centralizado e atrás da foto (z-index menor). clamp(mín, ideal, máx) faz a fonte crescer
-   com a largura da tela (vw), mas nunca abaixo de 4rem nem acima de 18rem. */
-.abertura__nome {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  margin: 0;
-  display: grid;
-  place-content: center;
-  text-align: center;
-  font-size: clamp(4rem, 17vw, 18rem);
-  font-weight: 900;
-  line-height: 0.85;
-  letter-spacing: -0.04em;
-  text-transform: uppercase;
-  color: var(--tinta);
-}
-
 /* Camada 2: o retrato, preso ao pé da tela e centralizado. left: 50% + translateX(-50%) é o jeito clássico de
    centralizar um elemento absoluto: empurra a borda esquerda até o meio e depois puxa de volta metade da própria largura.
    aspect-ratio com o tamanho da foto (3517 × 2467) faz a moldura ter sempre a proporção dela: assim a foto e a Máscara,
@@ -62,7 +44,7 @@
 }
 
 /* Camada 3: os textos por cima de tudo. */
-.abertura__apresentacao,
+.abertura__topo,
 .abertura__rolar {
   position: absolute;
   z-index: 3;
@@ -70,10 +52,32 @@
   color: var(--tinta);
 }
 
-.abertura__apresentacao {
+/* O topo: nome e apresentação empilhados no canto superior esquerdo. flex-direction: column põe um embaixo do outro
+   e gap dá o respiro entre eles sem precisar de margin em cada filho. */
+.abertura__topo {
   top: 2rem;
   left: 2rem;
-  max-width: 22ch;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+/* O nome em Orbitron: geométrica e larga, cara de ficção científica. clamp(mín, ideal, máx) faz a fonte crescer com
+   a largura da tela (vw) dentro de um limite. A Orbitron já é bem larga, então o letter-spacing positivo só abre um
+   pouco as letras, no estilo de painel de nave. */
+.abertura__nome {
+  margin: 0;
+  font-family: 'Orbitron Variable', sans-serif;
+  font-size: clamp(1.75rem, 3.2vw, 3.25rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.abertura__apresentacao {
+  margin: 0;
+  max-width: 28ch;
   font-size: clamp(1rem, 1.4vw, 1.25rem);
   line-height: 1.4;
 }
@@ -88,13 +92,15 @@
 
 /* No celular a foto é larga demais para a altura: limitamos pela largura. */
 @media (max-width: 640px) {
-  /* No celular a foto ocupa só a metade de baixo, então o nome sobe para a metade de cima, que estava vazia.
-     align-content: start leva o conteúdo do grid para o topo; o padding-top abre espaço para a apresentação.
-     22vw: "CARLOS" tem 6 letras de ~0,65 da fonte cada → 6 × 0,65 × 22vw ≈ 86vw, quase a largura toda. */
+  /* No celular o topo encosta menos na borda, para o nome caber numa linha. */
+  .abertura__topo {
+    top: 1.25rem;
+    left: 1.25rem;
+    right: 1.25rem;
+  }
+
   .abertura__nome {
-    align-content: start;
-    padding-top: 9rem;
-    font-size: 22vw;
+    font-size: 6.5vw;
   }
 
   .abertura__retrato {
