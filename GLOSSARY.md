@@ -5,7 +5,7 @@ O portfólio pessoal do autor: uma página única, muito animada, que conta em f
 ## Obras
 
 **Obra**:
-Um projeto que o autor construiu, apresentado no portfólio como peça visual. Inclui projetos sem interface própria: o visual está na apresentação, não no projeto.
+Um projeto que o autor construiu, apresentado no portfólio como peça visual. Inclui projetos sem interface própria (o visual está na apresentação, não no projeto) e publicações, como o artigo do TCC.
 _Avoid_: Work, peça, projeto, item, trabalho
 
 ## Trajetória
@@ -33,7 +33,7 @@ A página inteira entendida como uma história contada pela rolagem, em **Capít
 _Avoid_: Scroll, landing, página
 
 **Capítulo**:
-Uma parte da **Narrativa** que ocupa a tela inteira e tem um assunto só: a **Abertura**, uma **Experiência**, uma **Obra**, a **Formação** inteira ou o contato. Ele mostra o resumo do assunto, e cada Capítulo tem um endereço próprio, que dá para compartilhar.
+Uma parte da **Narrativa** que ocupa a tela inteira e tem um assunto só, na ordem: a **Abertura**, o Sobre, a Stack, as **Experiências**, as **Obras**, as **Formações** e o Contato. Um Capítulo agrupa todos os itens do seu assunto e mostra o resumo de cada um; o completo fica no **Detalhe**. Cada Capítulo tem um endereço próprio, que dá para compartilhar.
 _Avoid_: Seção, slide, bloco
 
 **Detalhe**:
