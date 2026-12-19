@@ -1,0 +1,368 @@
+/* Cores dos Capítulos: o verde é o mesmo neon da Máscara e da grade. */
+.capitulo {
+  --verde: #4dff6a;
+  --verde-fundo: #1fbf45; /* neon some no creme: no fundo claro usamos o verde mais fundo */
+  --destaque: var(--verde-fundo);
+  min-height: 100svh;
+  box-sizing: border-box;
+  padding: clamp(4rem, 10vh, 8rem) clamp(1.25rem, 6vw, 6rem);
+  background: var(--fundo);
+  color: var(--tinta);
+}
+
+/* Capítulos alternados em escuro: o ritmo claro/escuro marca a troca de assunto, como no site do Lando. */
+.capitulo--escuro {
+  --destaque: var(--verde);
+  background: var(--tinta);
+  color: var(--fundo);
+}
+
+.capitulo__cabeca {
+  display: flex;
+  align-items: baseline;
+  gap: 1.5rem;
+  margin-bottom: clamp(2.5rem, 6vh, 4.5rem);
+}
+
+.capitulo__numero {
+  font-family: 'Orbitron Variable', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--destaque);
+}
+
+.capitulo__titulo {
+  margin: 0;
+  font-family: 'Orbitron Variable', sans-serif;
+  font-size: clamp(2.5rem, 8vw, 7rem);
+  font-weight: 900;
+  line-height: 0.9;
+  text-transform: uppercase;
+}
+
+/* O número gigante ao fundo, só contorno (color transparente + -webkit-text-stroke). Quem move é o Motion (parallax). */
+.capitulo {
+  position: relative;
+  overflow: hidden;
+}
+
+.capitulo__fundo {
+  position: absolute;
+  top: 10%;
+  right: -2vw;
+  z-index: 0;
+  font-family: 'Orbitron Variable', sans-serif;
+  font-size: 38vw;
+  font-weight: 900;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 2px color-mix(in srgb, currentColor 12%, transparent);
+  pointer-events: none;
+  user-select: none;
+}
+
+.capitulo > *:not(.capitulo__fundo) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Cada letra mora numa caixa com overflow: hidden: a letra nasce abaixo dela, invisível, e sobe. */
+.capitulo__letra-caixa {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+}
+
+.capitulo__letra {
+  display: inline-block;
+}
+
+/* ---------- Letreiro da Stack ---------- */
+.letreiro {
+  margin: 0 calc(-1 * clamp(1.25rem, 6vw, 6rem)) 4rem;
+  overflow: hidden;
+  border-block: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  padding-block: 1rem;
+}
+
+.letreiro__fita {
+  display: flex;
+  width: max-content;
+  gap: 3rem;
+  font-family: 'Orbitron Variable', sans-serif;
+  font-size: clamp(1.5rem, 4vw, 3rem);
+  font-weight: 800;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.letreiro__fita span:nth-child(odd) {
+  color: var(--destaque);
+}
+
+/* ---------- Sobre ---------- */
+.sobre {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: clamp(2rem, 6vw, 6rem);
+}
+
+.sobre__frase {
+  margin: 0 0 2rem;
+  font-size: clamp(1.75rem, 3.5vw, 3rem);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.sobre__texto {
+  max-width: 60ch;
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+
+.numeros {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2rem;
+}
+
+.numeros__item {
+  display: flex;
+  flex-direction: column;
+  border-top: 2px solid currentColor;
+  padding-top: 0.75rem;
+}
+
+.numeros__item strong {
+  font-family: 'Orbitron Variable', sans-serif;
+  font-size: clamp(2.5rem, 5vw, 4.5rem);
+  color: var(--destaque);
+}
+
+/* ---------- Stack ---------- */
+.stack {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 2.5rem;
+}
+
+.stack__grupo h3 {
+  margin: 0 0 1rem;
+  font-size: 0.875rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--destaque);
+}
+
+.stack__grupo ul,
+.etiquetas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.stack__grupo li,
+.etiquetas li {
+  padding: 0.4rem 0.8rem;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s;
+}
+
+.stack__grupo li {
+  cursor: default;
+}
+
+.stack__grupo li:hover {
+  background: var(--destaque);
+  border-color: var(--destaque);
+  color: var(--tinta);
+}
+
+/* ---------- Experiência e Educação (Marcos) ---------- */
+.trajetoria {
+  display: grid;
+}
+
+.marco {
+  display: grid;
+  grid-template-columns: 14rem 1fr;
+  gap: 2rem;
+  padding: 2rem 0;
+  border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+}
+
+.marco__lado {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+  opacity: 0.8;
+}
+
+.marco__periodo {
+  font-weight: 700;
+}
+
+.marco__agora {
+  align-self: flex-start;
+  color: var(--destaque);
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+}
+
+.marco__lugar {
+  margin: 0;
+  font-size: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.marco__papel {
+  margin: 0.25rem 0 1rem;
+  opacity: 0.7;
+}
+
+.marco__feitos {
+  margin: 0 0 1.25rem;
+  padding-left: 1.1rem;
+  line-height: 1.6;
+}
+
+/* ---------- Projetos (Obras) ---------- */
+.obras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: 2rem;
+}
+
+.obra {
+  position: relative;
+  padding: 2rem;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 1rem;
+  transition: border-color 0.3s;
+}
+
+.obra:hover {
+  border-color: var(--destaque);
+}
+
+.obra__periodo {
+  font-size: 0.8rem;
+  opacity: 0.6;
+}
+
+.obra__nome {
+  margin: 0.5rem 0;
+  font-family: 'Orbitron Variable', sans-serif;
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  text-transform: uppercase;
+}
+
+.obra__destaque strong {
+  font-family: 'Orbitron Variable', sans-serif;
+  font-size: 2rem;
+  color: var(--destaque);
+}
+
+.obra__link {
+  display: inline-block;
+  margin-top: 1.5rem;
+  color: var(--destaque);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* ---------- Publicação ---------- */
+.publicacao {
+  grid-column: 1 / -1;
+  border-left: 4px solid var(--destaque);
+  line-height: 1.6;
+}
+
+.publicacao h3 {
+  margin: 0.5rem 0 0;
+}
+
+.publicacao__rotulo {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--destaque);
+}
+
+/* ---------- Contato ---------- */
+.contato {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.contato__chamada {
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 4.5rem);
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.contato__whatsapp {
+  align-self: flex-start;
+  padding: 1.1rem 2.2rem;
+  border-radius: 999px;
+  background: var(--destaque);
+  color: var(--tinta);
+  font-family: 'Orbitron Variable', sans-serif;
+  font-size: clamp(1rem, 1.8vw, 1.4rem);
+  font-weight: 800;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.contato__canais {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2.5rem;
+}
+
+.contato__canais a {
+  color: var(--destaque);
+  font-size: clamp(1.1rem, 2vw, 1.6rem);
+  text-underline-offset: 0.3em;
+}
+
+.contato__redes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 2rem;
+}
+
+.contato__redes a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.contato__redes a:hover {
+  color: var(--destaque);
+}
+
+@media (max-width: 760px) {
+  .sobre,
+  .marco {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+}

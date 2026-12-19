@@ -1,10 +1,25 @@
+import { MotionConfig } from 'motion/react'
 import Abertura from './components/abertura'
+import { Contato, Experiencia, Formacao, Obras, Sobre, Stack } from './components/capitulos'
 
+/**
+ * A Narrativa: os 7 Capítulos, na ordem em que a rolagem os conta.
+ * MotionConfig reducedMotion="user": se o sistema pede menos movimento, o Motion corta sozinho as animações de
+ * transform em todo o site. É a "fonte única" de movimento reduzido que o ADR 0001 pede, do lado do Motion.
+ */
 function App() {
   return (
-    <main>
-      <Abertura />
-    </main>
+    <MotionConfig reducedMotion="user">
+      <main>
+        <Abertura />
+        <Sobre />
+        <Stack />
+        <Experiencia />
+        <Obras />
+        <Formacao />
+        <Contato />
+      </main>
+    </MotionConfig>
   )
 }
 
