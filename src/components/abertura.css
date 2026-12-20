@@ -149,9 +149,10 @@
   text-transform: uppercase;
 }
 
+/* white-space: nowrap proíbe a quebra de linha: a apresentação fica sempre numa linha só, embaixo do nome. */
 .abertura__apresentacao {
   margin: 0;
-  max-width: 28ch;
+  white-space: nowrap;
   font-size: clamp(1rem, 1.4vw, 1.25rem);
   line-height: 1.4;
 }
@@ -175,6 +176,11 @@
 
   .abertura__nome {
     font-size: 6.5vw;
+  }
+
+  /* Sem quebra de linha, no celular a fonte precisa encolher com a tela (vw) para a frase caber na largura. */
+  .abertura__apresentacao {
+    font-size: 4vw;
   }
 
   .abertura__retrato {

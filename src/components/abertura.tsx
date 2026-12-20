@@ -66,7 +66,7 @@ export default function Abertura() {
       <header className="abertura__topo">
         <h1 className="abertura__nome">Carlos Murilo</h1>
         <p className="abertura__apresentacao">
-          Desenvolvedor full-stack
+          Desenvolvedor Full-Stack e AI Engineer
         </p>
       </header>
 
