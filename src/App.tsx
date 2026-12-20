@@ -1,6 +1,6 @@
 import { MotionConfig } from 'motion/react'
-import Abertura from './components/abertura'
-import { Contato, Experiencia, Formacao, Obras, Sobre, Stack } from './components/capitulos'
+import Passagem from './components/passagem'
+import { Contato, Experiencia, Formacao, Obras, Stack } from './components/capitulos'
 
 /**
  * A Narrativa: os 7 Capítulos, na ordem em que a rolagem os conta.
@@ -11,8 +11,8 @@ function App() {
   return (
     <MotionConfig reducedMotion="user">
       <main>
-        <Abertura />
-        <Sobre />
+        {/* Abertura e Sobre moram dentro da Passagem: o scroll leva de um ao outro arrastando para o lado. */}
+        <Passagem />
         <Stack />
         <Experiencia />
         <Obras />
