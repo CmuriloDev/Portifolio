@@ -1,6 +1,6 @@
-/* O card: um quadrado (aspect-ratio: 1) no canto inferior esquerdo, por cima de tudo. O fundo é o creme do site,
-   levemente transparente, com backdrop-filter: blur, que borra o que está atrás dele (a grade): o card parece um
-   vidro fosco e o texto continua legível mesmo com as linhas passando por baixo. */
+/* O card: um quadrado (aspect-ratio: 1) no canto inferior esquerdo, por cima do cenário. Uma janela de jogo em pixel
+   art: cantos retos, contorno escuro de 4 px (o pixel do tema) e uma sombra dura, sem desfoque, deslocada 4 px para
+   baixo e para a direita. O fundo é creme e opaco: sobre a avenida animada, vidro fosco borraria o movimento. */
 .construindo {
   position: absolute;
   bottom: 2rem;
@@ -14,10 +14,9 @@
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  border: 1px solid color-mix(in srgb, var(--tinta) 18%, transparent);
-  border-radius: 0.75rem;
-  background: color-mix(in srgb, var(--fundo) 75%, transparent);
-  backdrop-filter: blur(6px);
+  border: 4px solid #0b0c0f;
+  background: var(--fundo);
+  box-shadow: 4px 4px 0 #0b0c0f;
   color: var(--tinta);
   text-align: center;
 }
@@ -30,17 +29,16 @@
   text-transform: uppercase;
 }
 
-/* O link: position: relative vira a referência do balão (que é absolute). cursor: pointer é o padrão de <a>, mas
-   deixamos explícito. A borda de foco some no clique, mas aparece na navegação por teclado (:focus-visible). */
+/* O link: position: relative vira a referência do balão (que é absolute). O cursor vem da regra global de <a>
+   (o cursor pixel vermelho, em index.css). A borda de foco some no clique, mas aparece na navegação por teclado (:focus-visible). */
 .construindo__link {
   position: relative;
   display: block;
   border-radius: 50%;
-  cursor: pointer;
 }
 
 .construindo__link:focus-visible {
-  outline: 2px solid #4dff6a;
+  outline: 4px solid var(--marca);
   outline-offset: 4px;
 }
 
@@ -52,16 +50,14 @@
   top: 50%;
   left: calc(100% + 0.875rem);
   padding: 0.4rem 0.7rem;
-  border: 1px solid #4dff6a;
-  border-radius: 0.4rem;
-  background: #000000;
-  color: #4dff6a;
-  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  border: 4px solid #0b0c0f;
+  background: var(--marca);
+  color: #fff;
+  font-family: 'Pixelify Sans Variable', sans-serif;
   font-size: 0.8125rem;
   white-space: nowrap;
-  /* O brilho neon: uma sombra verde borrada fora da borda e outra no texto. */
-  box-shadow: 0 0 10px color-mix(in srgb, #4dff6a 45%, transparent);
-  text-shadow: 0 0 6px color-mix(in srgb, #4dff6a 70%, transparent);
+  /* A mesma sombra dura de pixel art do card. */
+  box-shadow: 4px 4px 0 #0b0c0f;
   opacity: 0;
   transform: translate(-0.375rem, -50%);
   transition:
@@ -70,19 +66,18 @@
   pointer-events: none;
 }
 
-/* A setinha: um quadrado pequeno com a mesma borda, girado 45° e encostado na lateral esquerda do balão. Só as bordas
-   de baixo e da esquerda aparecem, formando a ponta virada para a moeda. */
+/* A setinha em pixel art: sem girar 45° (diagonal lisa não é pixel), dois blocos em degrau, de 4 px, encostados na
+   lateral esquerda do balão: um quadrado de 8 px e, à frente dele, um de 4 px. */
 .construindo__balao::before {
   content: '';
   position: absolute;
   top: 50%;
-  left: -5px;
+  left: -12px;
   width: 8px;
   height: 8px;
-  border-left: 1px solid #4dff6a;
-  border-bottom: 1px solid #4dff6a;
-  background: #000000;
-  transform: translateY(-50%) rotate(45deg);
+  background: #0b0c0f;
+  box-shadow: -4px 0 0 -2px #0b0c0f;
+  transform: translateY(-50%);
 }
 
 .construindo__link:hover .construindo__balao,
@@ -111,7 +106,7 @@
   border-radius: 50%;
   object-fit: cover;
   backface-visibility: hidden;
-  box-shadow: inset 0 0 0 3px #0b4d1c;
+  box-shadow: inset 0 0 0 3px #0b0c0f;
 }
 
 /* O verso já nasce de costas (meia volta). Quando a moeda gira 180°, ele fica de frente e com a logo legível. */

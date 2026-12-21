@@ -96,12 +96,12 @@ html {
   translate: 0 -50%;
   font-family: 'Pixelify Sans Variable', sans-serif;
   font-size: 22vw;
-  font-weight: 900;
+  font-weight: 700;
   line-height: 1;
   white-space: nowrap;
   text-transform: uppercase;
   color: transparent;
-  -webkit-text-stroke: 2px #1fbf45;
+  -webkit-text-stroke: 2px var(--marca);
   opacity: 0.5;
   pointer-events: none;
 }
