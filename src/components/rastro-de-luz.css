@@ -22,45 +22,29 @@
 }
 
 /* ---------- A pista ---------- */
-/* As camadas de traço da pista: sem preenchimento, com curvas arredondadas (round) como uma estrada de verdade. */
-.pista path {
-  fill: none;
-  stroke-linejoin: round;
-  stroke-linecap: butt;
-}
-
-.pista__zebra {
-  stroke: #f2f2f2;
-}
-
-/* Vermelho da F1 em blocos de 10 px: alternando com o branco de baixo, vira a zebra. */
-.pista__zebra--vermelha {
-  stroke: #e10600;
-  stroke-dasharray: 10 10;
-}
-
-.pista__asfalto {
-  stroke: #23262b;
-}
-
-.pista__faixa {
-  stroke: #d9d9d9;
-  stroke-width: 1.5;
-  stroke-dasharray: 12 12;
-  opacity: 0.7;
+/* A pista é uma imagem pequena ampliada: pixelated amplia cada pixel como um bloco nítido, sem suavizar. */
+.pista {
+  image-rendering: pixelated;
 }
 
 /* O rastro do LED do carro: o mesmo azul do neon, fino, com um traço largo e fraco por baixo fazendo o brilho. */
 .rastro__svg .pista__rastro {
   stroke: #2d8cff;
-  stroke-width: 2;
-  stroke-linejoin: round;
+  stroke-width: 4; /* 1 pixel da pixel art (PX) */
+  stroke-linejoin: miter;
+  stroke-linecap: square;
+  shape-rendering: crispEdges; /* sem suavizar as bordas: o traço cai inteiro nos pixels da pista */
   opacity: 0.9;
 }
 
 .rastro__svg .pista__rastro--brilho {
-  stroke-width: 8;
+  stroke-width: 12; /* 3 pixels: o brilho em volta, também em pixels */
   opacity: 0.25;
+}
+
+/* O rastro do rival, na cor do neon dele. */
+.rastro__svg .pista__rastro--rival {
+  stroke: #ff7a1a;
 }
 
 /* O neon respira devagar. Só a opacidade do grupo anima: o desenho dos pixels não muda. */
@@ -82,4 +66,15 @@
   .rastro__carro-neon {
     animation: none;
   }
+}
+
+/* ---------- A bandeira de chegada ---------- */
+.bandeira__mastro,
+.bandeira__ponta {
+  fill: #c9cfd6;
+}
+
+/* Os pixels da bandeira sem suavização nas bordas: ampliados, continuam blocos nítidos. */
+.bandeira {
+  shape-rendering: crispEdges;
 }

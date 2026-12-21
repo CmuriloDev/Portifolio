@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import {
   motion,
   useMotionValueEvent,
@@ -6,9 +6,13 @@ import {
   useScroll,
   useSpring,
   useTransform,
+  type MotionValue,
 } from 'motion/react'
 import skyline from '../../photos/skyline.png'
 import supra from '../../photos/supra.png'
+import { adicionar, remover } from '../lib/scheduler'
+import { COLUNAS, LINHAS, criarBandeira } from '../efeitos/bandeira'
+import { PX, naGrade } from '../efeitos/pixel'
 import './rastro-de-luz.css'
 
 /**
@@ -113,7 +117,7 @@ function vantagemDoRival(progresso: number) {
   return VANTAGEM_MAX * (1 - 2 * suave)
 }
 /** O rival corre numa faixa ao lado (px): deslocado para o lado do "teto" dos carros, ele fica visualmente atrás. */
-const FAIXA_RIVAL = 9
+const FAIXA_RIVAL = 8
 
 /** Para onde a moto aponta. Ela é desenhada de lado, olhando para a direita, então:
  *  - para a direita (0°): como está;
@@ -133,8 +137,8 @@ function teto(angulo: number, naEsquerda: boolean) {
 }
 
 /** A largura da pista, em px, de zebra a zebra. O asfalto é um pouco mais estreito (as zebras aparecem nas bordas). */
-const LARGURA_PISTA = 36
-const LARGURA_ASFALTO = 28
+const LARGURA_PISTA = 40
+const LARGURA_ASFALTO = 24
 
 /** O comprimento máximo do feixe quente atrás da moto, em px. */
 const CAUDA = 160
@@ -174,16 +178,17 @@ function medir(raiz: HTMLElement): Geometria | null {
   // As margens: o feixe corre no meio do respiro lateral dos Capítulos.
   // A pista tem LARGURA_PISTA de largura: a margem é no mínimo meia pista, para ela não sair da tela no celular.
   const margem = Math.max(LARGURA_PISTA / 2 + 4, Math.min(largura * 0.035, 56))
-  const xs = [margem, largura - margem]
+  // Tudo alinhado à grade de pixels (naGrade), para a pista pixelada e o rastro de LED caírem nos mesmos pixels.
+  const xs = [naGrade(margem), naGrade(largura - margem)]
 
   // Os vértices: começa no topo, à esquerda; em cada emenda vira para o outro lado.
-  const pontos: { x: number; y: number }[] = [{ x: xs[0], y: 0 }]
+  const pontos: { x: number; y: number }[] = [{ x: xs[0], y: PX / 2 }]
   let lado = 0
   for (const cap of capitulos.slice(1)) {
     const y = cap.offsetTop
-    pontos.push({ x: xs[lado], y })
+    pontos.push({ x: xs[lado], y: naGrade(y) })
     lado = 1 - lado
-    pontos.push({ x: xs[lado], y })
+    pontos.push({ x: xs[lado], y: naGrade(y) })
   }
   // O alcance: o scroll máximo da página leva a linha de leitura só até (altura - 40% da tela), e não até o fim do
   // rastro. Tudo o que o caminho precisa fazer tem de caber antes disso, senão a moto nunca chega.
@@ -196,9 +201,9 @@ function medir(raiz: HTMLElement): Geometria | null {
   const ultimo = capitulos[capitulos.length - 1]
   const conteudo = ultimo.lastElementChild as HTMLElement | null
   const fimDoConteudo = conteudo ? conteudo.offsetTop + conteudo.offsetHeight : ultimo.offsetHeight * 0.6
-  const yFim = Math.min(ultimo.offsetTop + fimDoConteudo + 90, altura - 30)
+  const yFim = naGrade(Math.min(ultimo.offsetTop + fimDoConteudo + 90, altura - 30))
   pontos.push({ x: xs[lado], y: yFim })
-  pontos.push({ x: largura / 2, y: yFim })
+  pontos.push({ x: naGrade(largura / 2), y: yFim })
 
   const segmentos: Segmento[] = []
   let total = 0
@@ -266,6 +271,31 @@ function pontoEm(geo: Geometria, comprimento: number) {
   }
 }
 
+/**
+ * O caminho do RIVAL: o mesmo zigue-zague, deslocado `faixa` px para o lado do teto (a faixa dele).
+ * Cada segmento tem o seu deslocamento (teto()). Como o caminho só tem retas horizontais e verticais, num canto basta
+ * SOMAR os deslocamentos das duas retas que se encontram ali: uma move o x, a outra move o y.
+ */
+function caminhoParalelo(geo: Geometria, faixa: number) {
+  const desloc = geo.segmentos.map((seg) => {
+    const angulo = (Math.atan2(seg.y2 - seg.y1, seg.x2 - seg.x1) * 180) / Math.PI
+    const t = teto(angulo, (seg.x1 + seg.x2) / 2 < geo.largura / 2)
+    return { x: t.x * faixa, y: t.y * faixa }
+  })
+  const pontos = geo.segmentos.map((seg, i) => {
+    const antes = desloc[i - 1] ?? { x: 0, y: 0 }
+    // Somar dois deslocamentos iguais (duas retas na mesma direção) dobraria: só soma o que é de outro eixo.
+    return {
+      x: seg.x1 + desloc[i].x + (antes.x !== desloc[i].x ? antes.x : 0),
+      y: seg.y1 + desloc[i].y + (antes.y !== desloc[i].y ? antes.y : 0),
+    }
+  })
+  const ultimo = geo.segmentos[geo.segmentos.length - 1]
+  const fim = desloc[desloc.length - 1]
+  pontos.push({ x: ultimo.x2 + fim.x, y: ultimo.y2 + fim.y })
+  return pontos.map((p, i) => `${i ? 'L' : 'M'}${p.x} ${p.y}`).join(' ')
+}
+
 export default function RastroDeLuz({ children }: { children: ReactNode }) {
   const raizRef = useRef<HTMLDivElement>(null)
   const [geo, setGeo] = useState<Geometria | null>(null)
@@ -307,6 +337,8 @@ function Feixe({
   estatico: boolean
 }) {
   const { scrollY } = useScroll()
+  // A pista só muda quando a geometria muda: pintada uma vez (useMemo), não a cada quadro.
+  const pista = useMemo(() => desenharPista(geo), [geo])
 
   // Passo 2 em ação: scroll da página → posição da linha de leitura dentro do rastro → comprimento do caminho.
   const alvo = useTransform(scrollY, (y) => {
@@ -319,7 +351,13 @@ function Feixe({
   // Passo 3: a mola. stiffness alto + damping alto = segue o scroll de perto, mas sem trancos da roda do mouse.
   const comprimento = useSpring(alvo, { stiffness: 140, damping: 28, mass: 0.6 })
   // O rastro aceso termina na TRASEIRA da moto (comprimento - MOTO): a luz sai de trás dela, nunca da frente.
+  // O rastro do rival: o mesmo cálculo, com a vantagem dele, num caminho paralelo (a faixa dele).
+  const caminhoRival = useMemo(() => caminhoParalelo(geo, FAIXA_RIVAL), [geo])
+  const progressoRival = useTransform(comprimento, (c) =>
+    estatico ? 1 : Math.min(1, Math.max(0, c - MOTO + vantagemDoRival(c / geo.total)) / geo.total),
+  )
   const progresso = useTransform(comprimento, (c) => (estatico ? 1 : Math.min(1, Math.max(0, c - MOTO) / geo.total)))
+
 
   // A moto "acelera" visualmente: quanto mais rápido o comprimento muda, mais longo o feixe quente atrás dela.
   const velocidade = useSpring(0, { stiffness: 200, damping: 30 })
@@ -396,10 +434,12 @@ function Feixe({
       <defs>
         {/* As cores vão no style, e não em stopColor="var(--neon)": atributos de apresentação do SVG não leem
             variáveis CSS, e o degradê ficava preto. O degradê da cauda: transparente atrás, branco-quente na moto. */}
-        <linearGradient id="rastro-cauda" x1="0" x2="1">
-          <stop offset="0" stopColor={SKYLINE.neon} stopOpacity="0" />
-          <stop offset="1" stopColor="#dceaff" stopOpacity="1" />
-        </linearGradient>
+        {[SKYLINE, SUPRA].map((carro) => (
+          <linearGradient key={carro.nome} id={`${carro.nome}-cauda`} x1="0" x2="1">
+            <stop offset="0" stopColor={carro.neon} stopOpacity="0" />
+            <stop offset="1" style={{ stopColor: `color-mix(in srgb, ${carro.neon} 25%, white)` }} />
+          </linearGradient>
+        ))}
         {/* Os recortes redondos das rodas de cada carro, nas coordenadas locais dele (a imagem começa em
             -largura/2, -chao). O id leva o nome do carro para os recortes de um não servirem no outro. */}
         {[SKYLINE, SUPRA].map((carro) =>
@@ -426,47 +466,38 @@ function Feixe({
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
-        {/* O xadrez da bandeira: um pattern é um "azulejo" que o SVG repete para preencher uma forma.
-            Este azulejo tem 4x4 px: dois quadrados pretos de 2x2 em diagonal sobre o fundo branco. */}
-        <pattern id="pista-xadrez" width="4" height="4" patternUnits="userSpaceOnUse">
-          <rect width="4" height="4" fill="#f2f2f2" />
-          <rect width="2" height="2" fill="#111" />
-          <rect x="2" y="2" width="2" height="2" fill="#111" />
-        </pattern>
       </defs>
 
-      {/* A PISTA, vista de cima: o mesmo caminho desenhado várias vezes, de baixo para cima, com larguras diferentes.
-          Não é preciso calcular as bordas da estrada: um traço largo por baixo e um mais estreito por cima deixam
-          aparecer só as beiradas do de baixo. stroke-linejoin: round arredonda as curvas de 90°. */}
-      <g className="pista">
-        {/* As zebras: um traço branco e, por cima, um vermelho tracejado (10 de traço, 10 de vão) da mesma largura. */}
-        <path className="pista__zebra" d={geo.d} strokeWidth={LARGURA_PISTA} />
-        <path className="pista__zebra pista__zebra--vermelha" d={geo.d} strokeWidth={LARGURA_PISTA} />
-        {/* O asfalto cobre o meio das zebras: sobram LARGURA_PISTA - LARGURA_ASFALTO px, metade de cada lado. */}
-        <path className="pista__asfalto" d={geo.d} strokeWidth={LARGURA_ASFALTO} />
-        {/* A faixa central tracejada. */}
-        <path className="pista__faixa" d={geo.d} />
+      {/* A PISTA, em pixel art: uma imagem de baixa resolução (1 pixel dela = PX px na tela), pintada pixel a pixel
+          por desenharPista() e ampliada sem suavizar (image-rendering: pixelated, no CSS). */}
+      <image className="pista" href={pista.url} x={0} y={0} width={pista.largura * PX} height={pista.altura * PX} />
 
-        {/* Largada e chegada: retângulos atravessados na pista, pintados com o xadrez (o pattern #pista-xadrez). */}
-        <rect
-          x={geo.segmentos[0].x1 - LARGURA_PISTA / 2}
-          y={16}
-          width={LARGURA_PISTA}
-          height={8}
-          fill="url(#pista-xadrez)"
-        />
-        <rect
-          x={geo.segmentos[geo.segmentos.length - 1].x2 - 4}
-          y={geo.segmentos[geo.segmentos.length - 1].y2 - LARGURA_PISTA / 2}
-          width={8}
-          height={LARGURA_PISTA}
-          fill="url(#pista-xadrez)"
-        />
-      </g>
+      {/* A bandeira de chegada, fincada na beirada da pista EM CIMA da linha quadriculada de chegada (que
+          desenharPista() pinta nos últimos CHEGADA px do caminho). Ela tremula no sentido em que o carro chega. */}
+      {(() => {
+        const ultimo = geo.segmentos[geo.segmentos.length - 1]
+        const sentido = ultimo.x2 >= ultimo.x1 ? 1 : -1
+        return (
+          <BandeiraDeChegada
+            x={naGrade(ultimo.x2 - sentido * (CHEGADA / 2))}
+            y={naGrade(ultimo.y2 - LARGURA_PISTA / 2) - PX / 2}
+            sentido={sentido}
+            comprimento={comprimento}
+            total={geo.total}
+            estatico={estatico}
+          />
+        )
+      })()}
 
       {/* O rastro do LED: uma luz azul fina no meio da pista, desenhada só até onde o carro já passou. */}
       {/* O brilho é um segundo traço, largo e transparente, por baixo: mais leve que um filtro de blur, que seria
           recalculado a cada quadro sobre um caminho do tamanho da página inteira. */}
+      <motion.path
+        className="pista__rastro pista__rastro--brilho pista__rastro--rival"
+        d={caminhoRival}
+        style={{ pathLength: progressoRival }}
+      />
+      <motion.path className="pista__rastro pista__rastro--rival" d={caminhoRival} style={{ pathLength: progressoRival }} />
       <motion.path className="pista__rastro pista__rastro--brilho" d={geo.d} style={{ pathLength: progresso }} />
       <motion.path className="pista__rastro" d={geo.d} style={{ pathLength: progresso }} />
 
@@ -474,33 +505,37 @@ function Feixe({
           põe sobre a pista. O rival vem ANTES no SVG: fica por baixo, como se estivesse na faixa de trás. */}
       {!estatico && (
         <g ref={rivalRef} className="rastro__moto">
+          <Cauda carro={SUPRA} escala={caudaEscala} brilho={brilho} />
           <ImagemDoCarro carro={SUPRA} rodasRef={rodasRivalRef} />
         </g>
       )}
       {!estatico && (
         <g ref={carroRef} className="rastro__moto">
-          {(() => {
-            const e = SKYLINE.comprimento / SKYLINE.largura
-            const L = SKYLINE.largura
-            return (
-              <g transform={`scale(${e})`}>
-                {/* O feixe quente que sai da traseira. originX: 1 ancora a escala na ponta colada no carro. */}
-                <motion.rect
-                  x={-L / 2 - CAUDA / e}
-                  y={-1.6 / e}
-                  width={CAUDA / e}
-                  height={3.2 / e}
-                  rx={1.6 / e}
-                  fill="url(#rastro-cauda)"
-                  style={{ scaleX: caudaEscala, originX: 1, opacity: brilho }}
-                />
-              </g>
-            )
-          })()}
+          <Cauda carro={SKYLINE} escala={caudaEscala} brilho={brilho} />
           <ImagemDoCarro carro={SKYLINE} rodasRef={rodasRef} />
         </g>
       )}
     </svg>
+  )
+}
+
+/** O feixe quente que sai da traseira de um carro, na cor do neon dele. Encolhe parado e estica em velocidade
+ *  (escala); originX: 1 ancora a escala na ponta colada no carro. */
+function Cauda({ carro, escala, brilho }: { carro: Carro; escala: MotionValue<number>; brilho: MotionValue<number> }) {
+  const e = carro.comprimento / carro.largura
+  const L = carro.largura
+  return (
+    <g transform={`scale(${e})`}>
+      <motion.rect
+        x={-L / 2 - CAUDA / e}
+        y={-1.6 / e}
+        width={CAUDA / e}
+        height={3.2 / e}
+        rx={1.6 / e}
+        fill={`url(#${carro.nome}-cauda)`}
+        style={{ scaleX: escala, originX: 1, opacity: brilho }}
+      />
+    </g>
   )
 }
 
@@ -545,4 +580,157 @@ function ImagemDoCarro({ carro, rodasRef }: { carro: Carro; rodasRef: RefObject<
       ))}
     </g>
   )
+}
+
+/** A altura do mastro da bandeira, em pixels da pixel art. */
+const MASTRO = 24
+
+/**
+ * A bandeira quadriculada de chegada, em pixel art: um mastro fincado na beirada da pista e o pano no alto dele.
+ * O pano é uma ilha rAF (src/efeitos/bandeira.ts, ADR 0001): este componente só cria as colunas de pixels, liga o
+ * efeito no scheduler enquanto a bandeira está na tela e entrega a ele um número, o quanto o carro já chegou.
+ */
+function BandeiraDeChegada({
+  x,
+  y,
+  sentido,
+  comprimento,
+  total,
+  estatico,
+}: {
+  x: number
+  y: number
+  sentido: number
+  comprimento: MotionValue<number>
+  total: number
+  estatico: boolean
+}) {
+  const panoRef = useRef<SVGGElement>(null)
+
+  useEffect(() => {
+    const pano = panoRef.current
+    if (!pano || estatico) return
+    const colunas = [...pano.children] as SVGGElement[]
+    // A chegada: 0 até faltarem 400 px para o fim, 1 quando o carro cruza a linha. Só um número atravessa a fronteira.
+    const modulo = criarBandeira(colunas, () => Math.min(1, Math.max(0, 1 - (total - comprimento.get()) / 400)))
+
+    // Só roda enquanto a bandeira está na tela: fora dela, o scheduler nem a chama.
+    const observador = new IntersectionObserver(([e]) => (e.isIntersecting ? adicionar(modulo) : remover(modulo)))
+    observador.observe(pano)
+    return () => {
+      observador.disconnect()
+      remover(modulo)
+    }
+  }, [comprimento, total, estatico])
+
+  // As colunas do pano: cada uma é um <g> com LINHAS pixels (rects de 1×1, em unidades de pixel da pixel art).
+  // O xadrez é em quadrados de 2×2 pixels. O efeito move e sombreia a coluna inteira.
+  const colunas = []
+  for (let i = 0; i < COLUNAS; i++) {
+    const pixels = []
+    for (let j = 0; j < LINHAS; j++) {
+      const branco = (Math.floor(i / 2) + Math.floor(j / 2)) % 2 === 0
+      pixels.push(<rect key={j} x={i} y={j} width={1} height={1} fill={branco ? '#f2f2f2' : '#16181c'} />)
+    }
+    colunas.push(<g key={i}>{pixels}</g>)
+  }
+
+  // O mastro está em px de tela. O pano está em pixels da pixel art (1 = um pixel) e o scale(PX) o amplia para a tela;
+  // por isso o efeito desloca as colunas em pixels inteiros do pano. scale(sentido): se o carro chega da direita para
+  // a esquerda, a bandeira é espelhada e tremula para a esquerda.
+  return (
+    <g className="bandeira" transform={`translate(${x} ${y}) scale(${sentido} 1)`}>
+      {/* O mastro: uma haste de 1 pixel de largura, com uma bolinha (2×2) no topo. */}
+      <rect className="bandeira__mastro" x={-PX / 2} y={-MASTRO * PX} width={PX} height={MASTRO * PX} />
+      <rect className="bandeira__ponta" x={-PX} y={-(MASTRO + 2) * PX} width={PX * 2} height={PX * 2} />
+      {/* O pano, preso no mastro pela borda esquerda, a partir do topo. */}
+      <g transform={`translate(${PX / 2} ${-MASTRO * PX}) scale(${PX})`}>
+        <g ref={panoRef} className="bandeira__pano">
+          {colunas}
+        </g>
+      </g>
+    </g>
+  )
+}
+
+/** A linha quadriculada de chegada: os últimos CHEGADA px do caminho. A largada: os primeiros LARGADA px. */
+const CHEGADA = 8
+const LARGADA = 8
+
+/**
+ * Pinta a pista em pixel art: um canvas de baixa resolução (1 pixel = PX px na tela), pixel a pixel.
+ * Para cada pixel, duas medidas em relação ao caminho decidem a cor:
+ *   - a DISTÂNCIA até o caminho: perto = asfalto; um pouco mais longe = zebra; na beirada = contorno escuro;
+ *     longe = vazio. Nos cantos, a distância forma um arco: as curvas saem arredondadas sozinhas;
+ *   - a POSIÇÃO AO LONGO do caminho (s): alterna os blocos vermelhos e brancos da zebra, o tracejado da faixa central
+ *     e marca a largada e a chegada quadriculadas.
+ * Devolve a imagem como data URL (um PNG dentro de uma string), para o <image> do SVG.
+ */
+function desenharPista(geo: Geometria) {
+  const L = Math.ceil(geo.largura / PX)
+  const A = Math.ceil(geo.altura / PX)
+  const meiaPista = LARGURA_PISTA / 2
+  const meioAsfalto = LARGURA_ASFALTO / 2
+
+  // Para cada pixel: a menor distância até o caminho e a posição s do ponto mais próximo.
+  const distancia = new Float32Array(L * A).fill(Infinity)
+  const posicao = new Float32Array(L * A)
+  for (const seg of geo.segmentos) {
+    // Só os pixels perto do segmento (a caixa dele, alargada pela pista e pelo contorno).
+    const folga = meiaPista + PX
+    const ix0 = Math.max(0, Math.floor((Math.min(seg.x1, seg.x2) - folga) / PX))
+    const ix1 = Math.min(L - 1, Math.ceil((Math.max(seg.x1, seg.x2) + folga) / PX))
+    const iy0 = Math.max(0, Math.floor((Math.min(seg.y1, seg.y2) - folga) / PX))
+    const iy1 = Math.min(A - 1, Math.ceil((Math.max(seg.y1, seg.y2) + folga) / PX))
+    const dx = seg.x2 - seg.x1
+    const dy = seg.y2 - seg.y1
+    const len2 = dx * dx + dy * dy || 1
+    for (let iy = iy0; iy <= iy1; iy++)
+      for (let ix = ix0; ix <= ix1; ix++) {
+        const cx = (ix + 0.5) * PX // o centro do pixel, em px de tela
+        const cy = (iy + 0.5) * PX
+        // Projeção do ponto no segmento (t de 0 a 1): o ponto mais próximo do segmento.
+        const t = Math.max(0, Math.min(1, ((cx - seg.x1) * dx + (cy - seg.y1) * dy) / len2))
+        const d = Math.hypot(cx - (seg.x1 + t * dx), cy - (seg.y1 + t * dy))
+        const k = iy * L + ix
+        if (d < distancia[k]) {
+          distancia[k] = d
+          posicao[k] = seg.inicio + t * seg.comprimento
+        }
+      }
+  }
+
+  const canvas = document.createElement('canvas')
+  canvas.width = L
+  canvas.height = A
+  const ctx = canvas.getContext('2d')!
+  const img = ctx.createImageData(L, A)
+  const pintar = (k: number, hex: number) => {
+    img.data[k * 4] = hex >> 16
+    img.data[k * 4 + 1] = (hex >> 8) & 255
+    img.data[k * 4 + 2] = hex & 255
+    img.data[k * 4 + 3] = 255
+  }
+
+  for (let k = 0; k < L * A; k++) {
+    const d = distancia[k]
+    if (d > meiaPista + PX) continue // longe: vazio (transparente)
+    const s = posicao[k]
+    const ix = k % L
+    const iy = Math.floor(k / L)
+    const xadrez = (ix + iy) % 2 === 0 ? 0xf2f2f2 : 0x16181c
+
+    if (d > meiaPista) pintar(k, 0x0b0c0f) // o contorno escuro de 1 pixel em volta da pista
+    else if (s < LARGADA || s > geo.total - CHEGADA) pintar(k, xadrez) // largada e chegada
+    else if (d > meioAsfalto) pintar(k, Math.floor(s / 8) % 2 ? 0xd62828 : 0xeeeeee) // zebra, blocos de 8 px
+    else if (d < PX / 2 && Math.floor(s / 16) % 2 === 0) pintar(k, 0xc8c8c8) // faixa central tracejada
+    else {
+      // O asfalto, com uma textura de pixels um pouco mais claros espalhados (um "ruído" fixo, sem sorteio:
+      // a mesma conta dá sempre o mesmo pixel, então a pista não "pisca" ao ser redesenhada).
+      const ruido = (ix * 73856093) ^ (iy * 19349663)
+      pintar(k, (ruido & 15) === 0 ? 0x34383f : 0x272a30)
+    }
+  }
+  ctx.putImageData(img, 0, 0)
+  return { url: canvas.toDataURL(), largura: L, altura: A }
 }
