@@ -34,7 +34,7 @@ html {
   top: 0;
   height: 100svh;
   overflow: hidden;
-  background: var(--tinta);
+  background: var(--preto);
 }
 
 /* A esteira: dois cartões lado a lado (flex), cada um com uma tela de largura. */

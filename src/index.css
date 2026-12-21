@@ -1,8 +1,15 @@
-/* Tokens: as cores do site num lugar só. Trocar aqui troca em todo lugar. */
+/* Tokens: as cores do site num lugar só. Trocar aqui troca em todo lugar.
+   Tema TRON: o site é o Grid, escuro, com o neon brilhando. Só a Abertura (o mundo de fora, com a foto) é creme. */
 :root {
-  --fundo: #f5f3ee; /* off-white */
-  --tinta: #111111; /* quase preto, para texto */
+  --fundo: #0a0d0b; /* o Grid: quase preto, puxado para o verde */
+  --tinta: #e6ede7; /* texto claro */
+  --preto: #030504; /* mais fundo que o fundo: o vão atrás dos cartões da Passagem */
+  --creme: #f5f3ee; /* a Abertura */
+  --tinta-creme: #111111; /* texto sobre o creme */
+  --neon: #4dff6a; /* a luz da marca */
+  --neon-quente: #eaffee; /* o centro "branco de quente" de um feixe de luz */
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color-scheme: dark;
 }
 
 html,
@@ -10,4 +17,5 @@ body {
   margin: 0;
   padding: 0;
   background: var(--fundo);
+  color: var(--tinta);
 }

@@ -1,8 +1,6 @@
-/* Cores dos Capítulos: o verde é o mesmo neon da Máscara e da grade. */
+/* Cores dos Capítulos: todos no Grid escuro, com o neon da marca como destaque. */
 .capitulo {
-  --verde: #4dff6a;
-  --verde-fundo: #1fbf45; /* neon some no creme: no fundo claro usamos o verde mais fundo */
-  --destaque: var(--verde-fundo);
+  --destaque: var(--neon);
   min-height: 100svh;
   box-sizing: border-box;
   padding: clamp(4rem, 10vh, 8rem) clamp(1.25rem, 6vw, 6rem);
@@ -10,11 +8,9 @@
   color: var(--tinta);
 }
 
-/* Capítulos alternados em escuro: o ritmo claro/escuro marca a troca de assunto, como no site do Lando. */
+/* Capítulos alternados num tom um pouco mais fundo: o ritmo marca a troca de assunto sem sair do Grid. */
 .capitulo--escuro {
-  --destaque: var(--verde);
-  background: var(--tinta);
-  color: var(--fundo);
+  background: var(--preto);
 }
 
 .capitulo__cabeca {
@@ -185,7 +181,7 @@
 .stack__grupo li:hover {
   background: var(--destaque);
   border-color: var(--destaque);
-  color: var(--tinta);
+  color: var(--fundo);
 }
 
 /* ---------- Experiência e Educação (Marcos) ---------- */
@@ -321,7 +317,7 @@
   padding: 1.1rem 2.2rem;
   border-radius: 999px;
   background: var(--destaque);
-  color: var(--tinta);
+  color: var(--fundo);
   font-family: 'Orbitron Variable', sans-serif;
   font-size: clamp(1rem, 1.8vw, 1.4rem);
   font-weight: 800;

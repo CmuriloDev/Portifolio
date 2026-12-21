@@ -1,6 +1,10 @@
 /* A seção ocupa exatamente uma tela e é o "palco" das camadas: position: relative faz os filhos absolutos se
    posicionarem em relação a ela, e overflow: hidden corta o que passar da borda. */
+/* A Abertura é o único lugar creme. Redefinir --fundo e --tinta AQUI vale só para ela e seus filhos (variáveis CSS
+   são herdadas pela árvore): o card Construindo, que usa var(--fundo), fica creme sem mudar uma linha dele. */
 .abertura {
+  --fundo: var(--creme);
+  --tinta: var(--tinta-creme);
   position: relative;
   height: 100svh;
   overflow: hidden;
