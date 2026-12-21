@@ -432,7 +432,7 @@ function Feixe({
       aria-hidden="true"
     >
       <defs>
-        {/* As cores vão no style, e não em stopColor="var(--neon)": atributos de apresentação do SVG não leem
+        {/* As cores vão no style, e não em stopColor="var(--marca)": atributos de apresentação do SVG não leem
             variáveis CSS, e o degradê ficava preto. O degradê da cauda: transparente atrás, branco-quente na moto. */}
         {[SKYLINE, SUPRA].map((carro) => (
           <linearGradient key={carro.nome} id={`${carro.nome}-cauda`} x1="0" x2="1">

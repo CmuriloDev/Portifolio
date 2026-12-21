@@ -1,34 +1,43 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 import foto from '../../photos/foto-portifolio.png'
 import Mascara from './mascara'
 import Construindo from './construindo'
 import { criarTinta } from '../efeitos/tinta'
-import { criarRastros, MOTOS, SEGMENTOS } from '../efeitos/rastros'
-// Importar o CSS do pacote registra o @font-face da Orbitron; o Vite copia os arquivos da fonte para o build.
-import '@fontsource-variable/orbitron'
+import { criarCenario } from '../efeitos/cenario'
+import { adicionar, remover } from '../lib/scheduler'
 import './abertura.css'
 
 /**
  * Abertura — o primeiro Capítulo da Narrativa.
  *
  * Camadas empilhadas (de trás para a frente):
- *   0. a grade: o chão da Grid do TRON, animado, ao fundo, com motos de luz passando de vez em quando;
+ *   0. o cenário: uma avenida em pseudo-3D pixelado, com a cidade no horizonte (src/efeitos/cenario.ts), e o
+ *      semáforo de largada (só CSS);
  *   1. o retrato: a foto e, por cima dela, a Máscara, que só aparece onde o ponteiro passa (efeito tinta);
  *   2. o topo (nome + apresentação, no canto superior esquerdo) e a dica de rolagem, por cima de tudo.
  */
 export default function Abertura() {
   const retratoRef = useRef<HTMLDivElement>(null)
   const mascaraRef = useRef<SVGSVGElement>(null)
-  const chaoRef = useRef<HTMLDivElement>(null)
-  const rastrosRef = useRef<SVGSVGElement>(null)
+  const cenarioRef = useRef<HTMLCanvasElement>(null)
 
-  // As motos de luz. matchMedia lê a mesma preferência que o @media do CSS: quem pediu menos movimento não as vê.
+  // O cenário: uma ilha rAF no scheduler, ligada só enquanto a Abertura está na tela (IntersectionObserver).
+  // Com movimento reduzido, ele é pintado uma vez, parado, e nunca entra no laço.
   useEffect(() => {
-    const chao = chaoRef.current
-    const rastros = rastrosRef.current
-    if (!chao || !rastros) return
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    return criarRastros(rastros, chao)
+    const canvas = cenarioRef.current
+    if (!canvas) return
+    const parado = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const cenario = criarCenario(canvas, parado)
+    if (parado) {
+      cenario.start()
+      return () => cenario.stop()
+    }
+    const observador = new IntersectionObserver(([e]) => (e.isIntersecting ? adicionar(cenario) : remover(cenario)))
+    observador.observe(canvas)
+    return () => {
+      observador.disconnect()
+      remover(cenario)
+    }
   }, [])
 
   // useEffect roda depois que o React montou o DOM: só aí os refs apontam para os elementos de verdade.
@@ -51,15 +60,15 @@ export default function Abertura() {
 
   return (
     <section className="abertura" id="abertura">
-      {/* O fundo: o chão da Grid do TRON, deslizando devagar na direção de quem olha. Só decoração. */}
-      <div className="abertura__grade" aria-hidden="true">
-        <div ref={chaoRef} className="abertura__chao" />
-        {/* As motos de luz: um plano deitado igual ao chão, com um pool fixo de linhas que src/efeitos/rastros.ts move. */}
-        <svg ref={rastrosRef} className="abertura__rastros">
-          {Array.from({ length: MOTOS * SEGMENTOS }, (_, i) => (
-            <line key={i} data-rastro="" opacity="0" />
-          ))}
-        </svg>
+      {/* O cenário em pseudo-3D pixelado, ocupando o fundo inteiro. Só decoração. */}
+      <canvas ref={cenarioRef} className="abertura__cenario" aria-hidden="true" />
+
+      {/* O semáforo de largada: 5 luzes que acendem vermelhas uma a uma e depois ficam verdes. A sequência é uma
+          animação CSS com atraso por luz (--i). */}
+      <div className="abertura__semaforo" aria-hidden="true">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <span key={i} className="abertura__luz" style={{ '--i': i } as CSSProperties} />
+        ))}
       </div>
 
       {/* Teste: o nome saiu do fundo e foi para o canto, como título, com a apresentação logo abaixo. */}
@@ -78,7 +87,7 @@ export default function Abertura() {
       <Construindo />
 
       <span className="abertura__rolar" aria-hidden="true">
-        role para baixo ↓
+        ▶ role para largar
       </span>
     </section>
   )

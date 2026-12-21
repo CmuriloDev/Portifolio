@@ -1,6 +1,6 @@
 /* Cores dos Capítulos: todos no Grid escuro, com o neon da marca como destaque. */
 .capitulo {
-  --destaque: var(--neon);
+  --destaque: var(--marca);
   min-height: 100svh;
   box-sizing: border-box;
   padding: clamp(4rem, 10vh, 8rem) clamp(1.25rem, 6vw, 6rem);
@@ -21,7 +21,7 @@
 }
 
 .capitulo__numero {
-  font-family: 'Orbitron Variable', sans-serif;
+  font-family: 'Pixelify Sans Variable', sans-serif;
   font-size: 1rem;
   font-weight: 700;
   color: var(--destaque);
@@ -29,7 +29,7 @@
 
 .capitulo__titulo {
   margin: 0;
-  font-family: 'Orbitron Variable', sans-serif;
+  font-family: 'Pixelify Sans Variable', sans-serif;
   font-size: clamp(2.5rem, 8vw, 7rem);
   font-weight: 900;
   line-height: 0.9;
@@ -47,7 +47,7 @@
   top: 10%;
   right: -2vw;
   z-index: 0;
-  font-family: 'Orbitron Variable', sans-serif;
+  font-family: 'Pixelify Sans Variable', sans-serif;
   font-size: 38vw;
   font-weight: 900;
   line-height: 1;
@@ -85,7 +85,7 @@
   display: flex;
   width: max-content;
   gap: 3rem;
-  font-family: 'Orbitron Variable', sans-serif;
+  font-family: 'Pixelify Sans Variable', sans-serif;
   font-size: clamp(1.5rem, 4vw, 3rem);
   font-weight: 800;
   text-transform: uppercase;
@@ -132,7 +132,7 @@
 }
 
 .numeros__item strong {
-  font-family: 'Orbitron Variable', sans-serif;
+  font-family: 'Pixelify Sans Variable', sans-serif;
   font-size: clamp(2.5rem, 5vw, 4.5rem);
   color: var(--destaque);
 }
@@ -260,13 +260,13 @@
 
 .obra__nome {
   margin: 0.5rem 0;
-  font-family: 'Orbitron Variable', sans-serif;
+  font-family: 'Pixelify Sans Variable', sans-serif;
   font-size: clamp(2rem, 4vw, 3.5rem);
   text-transform: uppercase;
 }
 
 .obra__destaque strong {
-  font-family: 'Orbitron Variable', sans-serif;
+  font-family: 'Pixelify Sans Variable', sans-serif;
   font-size: 2rem;
   color: var(--destaque);
 }
@@ -318,7 +318,7 @@
   border-radius: 999px;
   background: var(--destaque);
   color: var(--fundo);
-  font-family: 'Orbitron Variable', sans-serif;
+  font-family: 'Pixelify Sans Variable', sans-serif;
   font-size: clamp(1rem, 1.8vw, 1.4rem);
   font-weight: 800;
   text-decoration: none;

@@ -1,13 +1,14 @@
 /* Tokens: as cores do site num lugar só. Trocar aqui troca em todo lugar.
-   Tema TRON: o site é o Grid, escuro, com o neon brilhando. Só a Abertura (o mundo de fora, com a foto) é creme. */
+   Tema corrida pixelada: o site é a pista à noite, escura, com o vermelho da zebra como cor da marca (neutro entre
+   os dois carros). Só a Abertura (a largada, com a foto) é creme. */
 :root {
   --fundo: #0a0d0b; /* o Grid: quase preto, puxado para o verde */
   --tinta: #e6ede7; /* texto claro */
   --preto: #030504; /* mais fundo que o fundo: o vão atrás dos cartões da Passagem */
   --creme: #f5f3ee; /* a Abertura */
   --tinta-creme: #111111; /* texto sobre o creme */
-  --neon: #4dff6a; /* a luz da marca */
-  --neon-quente: #eaffee; /* o centro "branco de quente" de um feixe de luz */
+  --marca: #e10600; /* o vermelho da zebra: a cor da marca */
+  --marca-quente: #ffe3e0; /* a versão clara da marca, para brilhos */
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color-scheme: dark;
 }

@@ -20,7 +20,7 @@ import './passagem.css'
  *   0.64 – 1.00  a TRAVA: nada se move. O palco continua grudado e o Sobre fica parado, inteiro e centralizado,
  *                enquanto o visitante lê. Só depois desse platô o sticky solta e a página segue.
  *
- * ADR 0001: a Abertura tem ilhas rAF dentro dela (tinta, rastros). O Motion só anima o CONTÊINER de fora
+ * ADR 0001: a Abertura tem ilhas rAF dentro dela (a tinta da Máscara). O Motion só anima o CONTÊINER de fora
  * (.passagem__cartao), nunca um elemento lá dentro, então ninguém disputa o transform.
  */
 export default function Passagem() {
