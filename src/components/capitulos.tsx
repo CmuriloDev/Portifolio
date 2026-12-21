@@ -57,6 +57,9 @@ function Capitulo(props: { id: string; numero: string; titulo: string; escuro?: 
       ref={ref}
       id={props.id}
       className={`capitulo${props.escuro ? ' capitulo--escuro' : ''}`}
+      // A volta e o nome deste Capítulo, para o Painel da corrida ler sem precisar conhecer a lista de Capítulos.
+      data-volta={Number(props.numero)}
+      data-titulo={props.titulo}
       initial="oculto"
       whileInView="visivel"
       viewport={{ once: true, amount: 0.2 }}
@@ -295,36 +298,46 @@ export function Contato() {
   return (
     <Capitulo id="contato" numero="07" titulo="Contato" escuro>
       <motion.div className="contato" variants={grupo}>
+        {/* O fim da corrida: o letreiro de resultado, com uma faixa quadriculada em pixel art (CSS). */}
+        <motion.p className="contato__resultado" variants={item}>
+          Corrida concluída
+        </motion.p>
+
         <motion.p className="contato__chamada" variants={item}>
           Vamos construir algo juntos?
         </motion.p>
 
-        <motion.a
-          className="contato__whatsapp"
-          href={whatsapp}
-          target="_blank"
-          rel="noopener noreferrer"
-          variants={item}
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-        >
-          Chamar no WhatsApp ↗
-        </motion.a>
-
-        <motion.div className="contato__canais" variants={item}>
-          <a href={`mailto:${contato.email}`}>{contato.email}</a>
-          <a href={`tel:+${contato.whatsapp}`}>{contato.telefone}</a>
-        </motion.div>
-
-        <motion.ul className="contato__redes" variants={item}>
+        {/* Os contatos como o menu de um jogo: a seta ▶ marca a opção em que o mouse ou o teclado está. Sem ninguém
+            no menu, ela fica na primeira opção, como a opção pré-selecionada de um menu de jogo (CSS). */}
+        <motion.ul className="contato__menu" variants={item}>
           <li>
-            <a href={contato.linkedin} target="_blank" rel="noopener noreferrer">
-              LinkedIn ↗
+            <a className="contato__opcao" href={whatsapp} target="_blank" rel="noopener noreferrer">
+              <strong>WhatsApp</strong>
+              <span>Chamar agora ↗</span>
             </a>
           </li>
           <li>
-            <a href={contato.github} target="_blank" rel="noopener noreferrer">
-              GitHub ↗
+            <a className="contato__opcao" href={`mailto:${contato.email}`}>
+              <strong>Email</strong>
+              <span>{contato.email}</span>
+            </a>
+          </li>
+          <li>
+            <a className="contato__opcao" href={`tel:+${contato.whatsapp}`}>
+              <strong>Telefone</strong>
+              <span>{contato.telefone}</span>
+            </a>
+          </li>
+          <li>
+            <a className="contato__opcao" href={contato.linkedin} target="_blank" rel="noopener noreferrer">
+              <strong>LinkedIn</strong>
+              <span>Abrir perfil ↗</span>
+            </a>
+          </li>
+          <li>
+            <a className="contato__opcao" href={contato.github} target="_blank" rel="noopener noreferrer">
+              <strong>GitHub</strong>
+              <span>Ver código ↗</span>
             </a>
           </li>
         </motion.ul>
