@@ -1,8 +1,12 @@
-import { naGrade, PX } from '../../efeitos/pixel'
+import { naGrade } from '../../efeitos/pixel'
 import { COMPRIMENTO_CARRO, teto } from './carros'
 
 /* A geometria da corrida: medir a página, montar o caminho em zigue-zague, mapear o scroll para o comprimento do
    caminho e achar pontos nele. Só contas: nenhum componente. */
+
+/** A distância da pista até a borda da tela, em px: o meio do respiro lateral dos Capítulos. No mínimo meia pista,
+ *  para ela não sair da tela no celular. A Curva e a Corrida usam a mesma, para as pontas se encontrarem. */
+export const margemDaPista = (largura: number) => Math.max(LARGURA_PISTA / 2 + 4, Math.min(largura * 0.035, 56))
 
 /** Quantos px de scroll o carro leva para cruzar a tela numa curva. Maior = travessia mais lenta. */
 export const JANELA = 260
@@ -23,6 +27,13 @@ export interface Segmento {
   comprimento: number
 }
 
+/** A mola do scroll, a MESMA nos dois trechos (Curva e Corrida). Mesma entrada (scrollY) + mesma mola = o mesmo valor
+ *  no mesmo quadro: é isso que deixa os carros trocarem de trecho sem tranco. */
+export const MOLA = { stiffness: 140, damping: 28, mass: 0.6 }
+
+/** A altura da reta do topo da Stack, onde a Curva atravessa: a Corrida começa nela (veja `acima` em medir). */
+export const RETA_DO_TOPO = 52
+
 export interface Geometria {
   largura: number
   altura: number
@@ -34,26 +45,53 @@ export interface Geometria {
   /** A tabela do passo 2: scroll (relativo ao topo do rastro) → comprimento. */
   entrada: number[]
   saida: number[]
+  /** Quanto do caminho fica ACIMA do rastro, emprestado do trecho de cima (0 se nada). Ali a pista não é pintada. */
+  acima: number
 }
 
-/** Passo 1: monta o caminho a partir das posições dos Capítulos. */
-export function medir(raiz: HTMLElement): Geometria | null {
+/**
+ * Monta os segmentos, o comprimento total e o `d` do SVG a partir dos vértices de um caminho só com retas horizontais
+ * e verticais. Serve aos dois trechos: a Corrida (vértices medidos nos Capítulos) e a Curva (vértices na faixa).
+ */
+export function montar(pontos: { x: number; y: number }[]) {
+  const segmentos: Segmento[] = []
+  let total = 0
+  for (let i = 1; i < pontos.length; i++) {
+    const a = pontos[i - 1]
+    const b = pontos[i]
+    const comprimento = Math.abs(b.x - a.x) + Math.abs(b.y - a.y) // só retas na horizontal ou na vertical
+    segmentos.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, inicio: total, comprimento })
+    total += comprimento
+  }
+  const d = pontos.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')
+  return { segmentos, total, d }
+}
+
+/**
+ * Passo 1: monta o caminho a partir das posições dos Capítulos.
+ * @param ladoInicial por qual margem a pista começa (0 = esquerda, 1 = direita): a mesma em que o trecho de cima a
+ *   entregou, para as pontas se encontrarem.
+ */
+export function medir(raiz: HTMLElement, ladoInicial: 0 | 1 = 0, acima = 0): Geometria | null {
   const largura = raiz.clientWidth
-  const altura = raiz.scrollHeight
+  // acima: o caminho começa esse tanto ACIMA do rastro, sobre o fim do trecho de cima. O SVG sobe junto (top: -acima)
+  // e todo y aqui é medido do topo do SVG, por isso os offsetTop dos Capítulos ganham + acima.
+  const altura = raiz.scrollHeight + acima
   const capitulos = [...raiz.querySelectorAll<HTMLElement>(':scope > .corrida__conteudo > section')]
   if (capitulos.length === 0 || largura === 0) return null
 
   // As margens: a pista corre no meio do respiro lateral dos Capítulos.
   // A pista tem LARGURA_PISTA de largura: a margem é no mínimo meia pista, para ela não sair da tela no celular.
-  const margem = Math.max(LARGURA_PISTA / 2 + 4, Math.min(largura * 0.035, 56))
+  const margem = margemDaPista(largura)
   // Tudo alinhado à grade de pixels (naGrade), para a pista pixelada e o rastro de LED caírem nos mesmos pixels.
   const xs = [naGrade(margem), naGrade(largura - margem)]
 
-  // Os vértices: começa no topo, à esquerda; em cada emenda vira para o outro lado.
-  const pontos: { x: number; y: number }[] = [{ x: xs[0], y: PX / 2 }]
-  let lado = 0
+  // Os vértices: começa no topo, na margem do ladoInicial; em cada emenda vira para o outro lado.
+  // Começa em y = 0: a ponta encosta na ponta do trecho de cima.
+  const pontos: { x: number; y: number }[] = [{ x: xs[ladoInicial], y: 0 }]
+  let lado: number = ladoInicial
   for (const cap of capitulos.slice(1)) {
-    const y = cap.offsetTop
+    const y = cap.offsetTop + acima
     pontos.push({ x: xs[lado], y: naGrade(y) })
     lado = 1 - lado
     pontos.push({ x: xs[lado], y: naGrade(y) })
@@ -69,24 +107,18 @@ export function medir(raiz: HTMLElement): Geometria | null {
   const ultimo = capitulos[capitulos.length - 1]
   const conteudo = ultimo.lastElementChild as HTMLElement | null
   const fimDoConteudo = conteudo ? conteudo.offsetTop + conteudo.offsetHeight : ultimo.offsetHeight * 0.6
-  const yFim = naGrade(Math.min(ultimo.offsetTop + fimDoConteudo + 90, altura - 30))
+  const yFim = naGrade(Math.min(ultimo.offsetTop + acima + fimDoConteudo + 90, altura - 30))
   pontos.push({ x: xs[lado], y: yFim })
   pontos.push({ x: naGrade(largura / 2), y: yFim })
 
-  const segmentos: Segmento[] = []
-  let total = 0
-  for (let i = 1; i < pontos.length; i++) {
-    const a = pontos[i - 1]
-    const b = pontos[i]
-    const comprimento = Math.abs(b.x - a.x) + Math.abs(b.y - a.y) // só retas na horizontal ou na vertical
-    segmentos.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, inicio: total, comprimento })
-    total += comprimento
-  }
+  const { segmentos, total, d } = montar(pontos)
 
   // Passo 2: a tabela scroll → comprimento. Para cada segmento horizontal, abrimos a janela em volta da altura dele.
   // Os trechos verticais entre duas janelas ficam com o scroll que sobrou (interpolação linear).
-  const entrada: number[] = [0]
-  const saida: number[] = [0]
+  // No trecho emprestado, a tabela é a identidade (scroll = comprimento): a frente do carro fica EXATAMENTE na linha de
+  // leitura, a mesma regra que a Curva usa no fim dela. Os dois trechos põem o carro no mesmo ponto da tela.
+  const entrada: number[] = acima > 0 ? [0, acima] : [0]
+  const saida: number[] = acima > 0 ? [0, acima] : [0]
   const ultimoSegmento = segmentos[segmentos.length - 1]
   for (const s of segmentos) {
     if (s.y1 !== s.y2) continue // vertical: entra só pelos pontos das janelas
@@ -111,8 +143,7 @@ export function medir(raiz: HTMLElement): Geometria | null {
     return { ...p, em: s ? s.inicio : total }
   })
 
-  const d = pontos.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')
-  return { largura, altura, d, segmentos, total, curvas, entrada, saida }
+  return { largura, altura, d, segmentos, total, curvas, entrada, saida, acima }
 }
 
 /** Interpolação linear numa tabela crescente (o "entre dois pontos" do passo 2). */
@@ -163,4 +194,3 @@ export function caminhoParalelo(geo: Geometria, faixa: number) {
   pontos.push({ x: ultimo.x2 + fim.x, y: ultimo.y2 + fim.y })
   return pontos.map((p, i) => `${i ? 'L' : 'M'}${p.x} ${p.y}`).join(' ')
 }
-

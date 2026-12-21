@@ -14,7 +14,11 @@ export const LARGADA = 8
  *     e marca a largada e a chegada quadriculadas.
  * Devolve a imagem como data URL (um PNG dentro de uma string), para o <image> do SVG.
  */
-export function desenharPista(geo: Geometria) {
+export function desenharPista(
+  geo: Geometria,
+  /** Pintar a largada quadriculada no começo / a chegada no fim: só o trecho que começa / termina o percurso. */
+  { largada = true, chegada = true, desde = 0 }: { largada?: boolean; chegada?: boolean; desde?: number } = {},
+) {
   const L = Math.ceil(geo.largura / PX)
   const A = Math.ceil(geo.altura / PX)
   const meiaPista = LARGURA_PISTA / 2
@@ -64,14 +68,19 @@ export function desenharPista(geo: Geometria) {
     const d = distancia[k]
     if (d > meiaPista + PX) continue // longe: vazio (transparente)
     const s = posicao[k]
+    if (s < desde) continue // trecho emprestado: quem pinta a pista ali é o trecho de cima
     const ix = k % L
     const iy = Math.floor(k / L)
     const xadrez = (ix + iy) % 2 === 0 ? 0xf2f2f2 : 0x16181c
 
-    if (d > meiaPista) pintar(k, 0x0b0c0f) // o contorno escuro de 1 pixel em volta da pista
-    else if (s < LARGADA || s > geo.total - CHEGADA) pintar(k, xadrez) // largada e chegada
-    else if (d > meioAsfalto) pintar(k, Math.floor(s / 8) % 2 ? 0xd62828 : 0xeeeeee) // zebra, blocos de 8 px
-    else if (d < PX / 2 && Math.floor(s / 16) % 2 === 0) pintar(k, 0xc8c8c8) // faixa central tracejada
+    if (d > meiaPista)
+      pintar(k, 0x0b0c0f) // o contorno escuro de 1 pixel em volta da pista
+    else if ((largada && s < LARGADA) || (chegada && s > geo.total - CHEGADA))
+      pintar(k, xadrez) // largada e chegada
+    else if (d > meioAsfalto)
+      pintar(k, Math.floor(s / 8) % 2 ? 0xd62828 : 0xeeeeee) // zebra, blocos de 8 px
+    else if (d < PX / 2 && Math.floor(s / 16) % 2 === 0)
+      pintar(k, 0xc8c8c8) // faixa central tracejada
     else {
       // O asfalto, com uma textura de pixels um pouco mais claros espalhados (um "ruído" fixo, sem sorteio:
       // a mesma conta dá sempre o mesmo pixel, então a pista não "pisca" ao ser redesenhada).

@@ -83,10 +83,13 @@ export const FAIXA_RIVAL = 8
  *  - para a direita (0°): como está;
  *  - para a esquerda (180°): espelhada (scale -1, 1); girar 180° a deixaria de cabeça para baixo;
  *  - para baixo (90°): girada 90°. Depois do giro o "teto" do carro aponta para a direita; na margem direita da página
- *    espelhamos (scale 1, -1, antes do giro) para o corpo ficar virado para dentro da tela, e não cortado na borda. */
+ *    espelhamos (scale 1, -1, antes do giro) para o corpo ficar virado para dentro da tela, e não cortado na borda;
+ *  - para cima (-90°): girada -90°. Depois do giro o teto aponta para a ESQUERDA; na metade esquerda espelhamos, para
+ *    ele apontar para dentro (a direita). Sem este caso, um carro subindo seria desenhado virado para baixo, de ré. */
 export function orientacao(angulo: number, naEsquerda: boolean) {
   if (Math.abs(angulo) < 1) return ''
   if (Math.abs(Math.abs(angulo) - 180) < 1) return 'scale(-1 1)'
+  if (angulo < 0) return naEsquerda ? 'rotate(-90) scale(1 -1)' : 'rotate(-90)'
   return naEsquerda ? 'rotate(90)' : 'rotate(90) scale(1 -1)'
 }
 

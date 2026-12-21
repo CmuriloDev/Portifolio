@@ -14,21 +14,18 @@
   pointer-events: none;
 }
 
-/* Todos os traços: sem preenchimento, pontas e quinas retas, como a parede de luz de um carro. */
-.corrida__svg path {
-  fill: none;
-  stroke-linecap: square;
-  stroke-linejoin: miter;
-}
-
 /* ---------- A pista ---------- */
 /* A pista é uma imagem pequena ampliada: pixelated amplia cada pixel como um bloco nítido, sem suavizar. */
 .pista {
   image-rendering: pixelated;
 }
 
-/* O rastro do LED do carro: o mesmo azul do neon, fino, com um traço largo e fraco por baixo fazendo o brilho. */
-.corrida__svg .pista__rastro {
+/* Os rastros de LED: uma luz fina no meio da pista, azul (Skyline), com um traço largo e fraco por baixo (o brilho).
+   Os seletores são da Pista (.pista__rastro), e NÃO do SVG em volta: a Pista é desenhada em dois SVGs diferentes (o da
+   Curva e o da Corrida). Presos a um deles, os estilos não valiam no outro, e lá o SVG PREENCHIA o caminho de preto
+   (fill é preto por padrão): o caminho em L virava um polígono preto por cima da tela. */
+.pista__rastro {
+  fill: none;
   stroke: #2d8cff;
   stroke-width: 4; /* 1 pixel da pixel art (PX) */
   stroke-linejoin: miter;
@@ -37,13 +34,14 @@
   opacity: 0.9;
 }
 
-.corrida__svg .pista__rastro--brilho {
+/* As variações só sobrescrevem o que muda (mesma especificidade, vem depois: vence). */
+.pista__rastro--brilho {
   stroke-width: 12; /* 3 pixels: o brilho em volta, também em pixels */
   opacity: 0.25;
 }
 
 /* O rastro do rival, na cor do neon dele. */
-.corrida__svg .pista__rastro--rival {
+.pista__rastro--rival {
   stroke: #ff7a1a;
 }
 
