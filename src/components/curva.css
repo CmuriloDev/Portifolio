@@ -37,6 +37,7 @@
   top: 0;
   left: 0;
   pointer-events: none;
+  z-index: 0; /* por baixo do conteúdo dos painéis (z-index 1), por cima do fundo: como na Corrida */
 }
 
 /* Cada Capítulo da faixa: exatamente uma tela, com o conteúdo centralizado na vertical. Fixado, ele não rola por

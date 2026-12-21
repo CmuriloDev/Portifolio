@@ -4,13 +4,17 @@
   min-height: 100svh;
   box-sizing: border-box;
   padding: clamp(4rem, 10vh, 8rem) clamp(1.25rem, 6vw, 6rem);
-  background: var(--fundo);
+  /* A cor do fundo numa variável: os cards e as etiquetas a herdam e ficam OPACOS, da cor do Capítulo. Assim os carros
+     passam por baixo deles de verdade (transparentes, o carro apareceria através). */
+  --fundo-do-capitulo: var(--fundo);
+  background: var(--fundo-do-capitulo);
   color: var(--tinta);
 }
 
 /* Capítulos alternados num tom um pouco mais fundo: o ritmo marca a troca de assunto sem sair do Grid. */
 .capitulo--escuro {
-  background: var(--preto);
+  --fundo-do-capitulo: var(--preto);
+  background: var(--fundo-do-capitulo);
 }
 
 .capitulo__cabeca {
@@ -167,6 +171,7 @@
   padding: 0.4rem 0.8rem;
   border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
   border-radius: 999px;
+  background: var(--fundo-do-capitulo); /* opaca: o carro passa por baixo da etiqueta */
   font-size: 0.875rem;
   transition:
     background 0.2s,
@@ -245,6 +250,7 @@
   padding: 2rem;
   border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
   border-radius: 1rem;
+  background: var(--fundo-do-capitulo); /* opaco: o carro passa por baixo do card */
   transition: border-color 0.3s;
 }
 

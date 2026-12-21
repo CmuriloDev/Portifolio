@@ -3,13 +3,15 @@
   position: relative;
 }
 
-/* O SVG cobre todos os Capítulos, por cima deles (z-index), mas sem roubar clique nem seleção de texto
+/* O SVG cobre todos os Capítulos, mas POR BAIXO do conteúdo: z-index 0 fica acima do fundo dos Capítulos (que não têm
+   z-index) e abaixo do conteúdo deles (.capitulo > * tem z-index 1). Os carros passam por baixo do texto e dos cards.
+   Sem roubar clique nem seleção de texto
    (pointer-events: none). overflow: visible deixa o halo passar da borda do desenho. */
 .corrida__svg {
   position: absolute;
   top: 0;
   left: 0;
-  z-index: 5;
+  z-index: 0;
   overflow: visible;
   pointer-events: none;
 }
