@@ -1,11 +1,11 @@
 /* O rastro é o "palco" do SVG: position: relative faz o SVG absoluto se alinhar com o topo dos Capítulos. */
-.rastro {
+.corrida {
   position: relative;
 }
 
 /* O SVG cobre todos os Capítulos, por cima deles (z-index), mas sem roubar clique nem seleção de texto
    (pointer-events: none). overflow: visible deixa o halo passar da borda do desenho. */
-.rastro__svg {
+.corrida__svg {
   position: absolute;
   top: 0;
   left: 0;
@@ -14,8 +14,8 @@
   pointer-events: none;
 }
 
-/* Todos os traços: sem preenchimento, pontas e quinas retas, como a parede de luz de uma moto. */
-.rastro__svg path {
+/* Todos os traços: sem preenchimento, pontas e quinas retas, como a parede de luz de um carro. */
+.corrida__svg path {
   fill: none;
   stroke-linecap: square;
   stroke-linejoin: miter;
@@ -28,7 +28,7 @@
 }
 
 /* O rastro do LED do carro: o mesmo azul do neon, fino, com um traço largo e fraco por baixo fazendo o brilho. */
-.rastro__svg .pista__rastro {
+.corrida__svg .pista__rastro {
   stroke: #2d8cff;
   stroke-width: 4; /* 1 pixel da pixel art (PX) */
   stroke-linejoin: miter;
@@ -37,18 +37,18 @@
   opacity: 0.9;
 }
 
-.rastro__svg .pista__rastro--brilho {
+.corrida__svg .pista__rastro--brilho {
   stroke-width: 12; /* 3 pixels: o brilho em volta, também em pixels */
   opacity: 0.25;
 }
 
 /* O rastro do rival, na cor do neon dele. */
-.rastro__svg .pista__rastro--rival {
+.corrida__svg .pista__rastro--rival {
   stroke: #ff7a1a;
 }
 
 /* O neon respira devagar. Só a opacidade do grupo anima: o desenho dos pixels não muda. */
-.rastro__carro-neon {
+.carro__neon {
   animation: neon-respira 2.4s ease-in-out infinite;
 }
 
@@ -63,7 +63,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rastro__carro-neon {
+  .carro__neon {
     animation: none;
   }
 }
