@@ -21,40 +21,46 @@
   stroke-linejoin: miter;
 }
 
-.rastro__trilho {
-  stroke: var(--neon);
-  stroke-width: 1;
-  stroke-dasharray: 2 10; /* pontilhado: o trilho ainda não percorrido */
-  opacity: 0.18;
-}
-
-/* As três camadas da luz. O halo é largo e fraco; o corpo, o neon; o núcleo, fino e quase branco. */
-.rastro__halo {
-  stroke: var(--neon);
-  stroke-width: 14;
-  opacity: 0.12;
-}
-
-.rastro__corpo {
-  stroke: var(--neon);
-  stroke-width: 4;
-}
-
-.rastro__nucleo {
-  stroke: var(--neon-quente);
-  stroke-width: 1.2;
-}
-
-.rastro__curva {
-  fill: var(--fundo);
-  stroke: var(--neon);
-  stroke-width: 2;
-}
-
-.rastro__onda {
+/* ---------- A pista ---------- */
+/* As camadas de traço da pista: sem preenchimento, com curvas arredondadas (round) como uma estrada de verdade. */
+.pista path {
   fill: none;
-  stroke: var(--neon);
+  stroke-linejoin: round;
+  stroke-linecap: butt;
+}
+
+.pista__zebra {
+  stroke: #f2f2f2;
+}
+
+/* Vermelho da F1 em blocos de 10 px: alternando com o branco de baixo, vira a zebra. */
+.pista__zebra--vermelha {
+  stroke: #e10600;
+  stroke-dasharray: 10 10;
+}
+
+.pista__asfalto {
+  stroke: #23262b;
+}
+
+.pista__faixa {
+  stroke: #d9d9d9;
   stroke-width: 1.5;
+  stroke-dasharray: 12 12;
+  opacity: 0.7;
+}
+
+/* O rastro do LED do carro: o mesmo azul do neon, fino, com um traço largo e fraco por baixo fazendo o brilho. */
+.rastro__svg .pista__rastro {
+  stroke: #2d8cff;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  opacity: 0.9;
+}
+
+.rastro__svg .pista__rastro--brilho {
+  stroke-width: 8;
+  opacity: 0.25;
 }
 
 /* O neon respira devagar. Só a opacidade do grupo anima: o desenho dos pixels não muda. */

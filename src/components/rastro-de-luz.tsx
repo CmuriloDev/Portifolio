@@ -6,9 +6,9 @@ import {
   useScroll,
   useSpring,
   useTransform,
-  type MotionValue,
 } from 'motion/react'
 import skyline from '../../photos/skyline.png'
+import supra from '../../photos/supra.png'
 import './rastro-de-luz.css'
 
 /**
@@ -40,27 +40,80 @@ import './rastro-de-luz.css'
 
 /** Quantos px de scroll a moto leva para cruzar a tela numa curva. Maior = travessia mais lenta. */
 const JANELA = 260
-/** As medidas da moto, em px: comprimento total, raio da roda e distância de cada roda até o centro. */
-/** A imagem do carro (photos/skyline.png, recortada por scripts/recortar-fundo.ps1): tamanho em px da imagem. */
-const IMG_L = 360
-const IMG_A = 111
-/** A linha, na imagem, onde os pneus tocam o chão: é ela que fica sobre a pista. */
-const IMG_CHAO = 104
-/** O comprimento do carro na tela, em px. A escala sai daí: a imagem tem 360 px e é reduzida até esse tamanho. */
-const MOTO = 150
-const ESCALA = MOTO / IMG_L
+/**
+ * Um carro na pista: a imagem recortada (de lado, apontando para a direita) e as medidas tiradas dela.
+ * Tudo em px DA IMAGEM; a escala para a tela sai de comprimento / largura.
+ */
+interface Carro {
+  nome: string
+  imagem: string
+  largura: number
+  altura: number
+  /** A linha, na imagem, onde os pneus tocam o chão: é ela que fica sobre a pista. */
+  chao: number
+  /** O centro de cada roda (centro dos aros, que são simétricos: o centro deles é o eixo). */
+  rodas: { x: number; y: number }[]
+  /** O recorte que gira: o aro + um pouco do pneu, sem chegar no para-lama (senão ele giraria junto). */
+  giroR: number
+  /** O raio do pneu inteiro: é ele que rola no chão e define a velocidade de giro. */
+  pneuR: number
+  /** O comprimento do carro na tela, em px. */
+  comprimento: number
+  /** A cor do neon embaixo do carro. */
+  neon: string
+}
+
+/** O seu carro. photos/skyline.png, recortado por scripts/recortar-fundo.ps1. */
+const SKYLINE: Carro = {
+  nome: 'skyline',
+  imagem: skyline,
+  largura: 360,
+  altura: 111,
+  chao: 104,
+  rodas: [
+    { x: 77.5, y: 80.5 },
+    { x: 292, y: 80.5 },
+  ],
+  giroR: 23,
+  pneuR: 26.5,
+  comprimento: 150,
+  neon: '#2d8cff',
+}
+
+/** O rival. photos/supra.png, recortado por scripts/recortar-fundo-conectado.ps1 (fundo branco, flood fill):
+ *  -SombraDesdeY 345 -Espelhar, a partir de photos/supra-original.png, e reduzido para 360 px de largura. */
+const SUPRA: Carro = {
+  nome: 'supra',
+  imagem: supra,
+  largura: 360,
+  altura: 116,
+  chao: 113,
+  rodas: [
+    { x: 80, y: 86 },
+    { x: 292, y: 86.5 },
+  ],
+  giroR: 23,
+  pneuR: 26,
+  comprimento: 150,
+  neon: '#ff7a1a',
+}
+
+/** O comprimento do SEU carro na tela: é o que o rastro e o scroll usam. */
+const MOTO = SKYLINE.comprimento
 
 /**
- * As rodas, medidas na imagem (centro dos aros prateados, que são simétricos: o centro deles é o eixo).
- * GIRO_R é o recorte que gira: o aro + um pouco do pneu, sem chegar no para-lama (senão ele giraria junto).
- * PNEU_R é o raio do pneu inteiro: é ele que rola no chão e define a velocidade de giro.
+ * A disputa: quantos px o rival está à frente (+) ou atrás (-) de você, conforme o progresso do percurso (0 → 1).
+ * Ele larga na frente; entre 35% e 65% do percurso você o alcança e ultrapassa (smoothstep = transição suave, sem
+ * tranco); daí em diante ele fica para trás.
  */
-const RODAS_IMG = [
-  { x: 77.5, y: 80.5 },
-  { x: 292, y: 80.5 },
-]
-const GIRO_R = 23
-const PNEU_R = 26.5
+const VANTAGEM_MAX = 240
+function vantagemDoRival(progresso: number) {
+  const t = Math.min(1, Math.max(0, (progresso - 0.35) / 0.3))
+  const suave = t * t * (3 - 2 * t) // smoothstep: começa e termina devagar
+  return VANTAGEM_MAX * (1 - 2 * suave)
+}
+/** O rival corre numa faixa ao lado (px): deslocado para o lado do "teto" dos carros, ele fica visualmente atrás. */
+const FAIXA_RIVAL = 9
 
 /** Para onde a moto aponta. Ela é desenhada de lado, olhando para a direita, então:
  *  - para a direita (0°): como está;
@@ -72,6 +125,16 @@ function orientacao(angulo: number, naEsquerda: boolean) {
   if (Math.abs(Math.abs(angulo) - 180) < 1) return 'scale(-1 1)'
   return naEsquerda ? 'rotate(90)' : 'rotate(90) scale(1 -1)'
 }
+
+/** Para onde aponta o "teto" do carro na tela (um vetor unitário), conforme a orientação acima. */
+function teto(angulo: number, naEsquerda: boolean) {
+  if (Math.abs(angulo) < 1 || Math.abs(Math.abs(angulo) - 180) < 1) return { x: 0, y: -1 }
+  return naEsquerda ? { x: 1, y: 0 } : { x: -1, y: 0 }
+}
+
+/** A largura da pista, em px, de zebra a zebra. O asfalto é um pouco mais estreito (as zebras aparecem nas bordas). */
+const LARGURA_PISTA = 36
+const LARGURA_ASFALTO = 28
 
 /** O comprimento máximo do feixe quente atrás da moto, em px. */
 const CAUDA = 160
@@ -109,7 +172,8 @@ function medir(raiz: HTMLElement): Geometria | null {
   if (capitulos.length === 0 || largura === 0) return null
 
   // As margens: o feixe corre no meio do respiro lateral dos Capítulos.
-  const margem = Math.max(10, Math.min(largura * 0.03, 48))
+  // A pista tem LARGURA_PISTA de largura: a margem é no mínimo meia pista, para ela não sair da tela no celular.
+  const margem = Math.max(LARGURA_PISTA / 2 + 4, Math.min(largura * 0.035, 56))
   const xs = [margem, largura - margem]
 
   // Os vértices: começa no topo, à esquerda; em cada emenda vira para o outro lado.
@@ -267,29 +331,55 @@ function Feixe({
   // Por que não style={{ x, y, rotate }} do Motion: em SVG, o Motion gira o elemento em volta do CENTRO do desenho
   // (transform-box: fill-box), e o centro do desenho da moto não é o ponto que toca a pista: cada curva a jogava
   // para fora da linha. No atributo transform, tudo gira em volta da origem (0,0), que é exatamente o ponto da pista.
-  const motoRef = useRef<SVGGElement>(null)
+  const carroRef = useRef<SVGGElement>(null)
   const rodasRef = useRef<(SVGGElement | null)[]>([])
-  const posicionar = (c: number) => {
-    const el = motoRef.current
-    if (!el) return
-    // O centro da moto fica meia moto atrás da ponta (c), e a traseira, uma moto atrás: onde o rastro termina.
-    // No fim, c passa do total: a moto para com o centro na ponta do caminho (Math.min).
-    const { x, y, angulo } = pontoEm(geo, Math.min(geo.total, Math.max(0, c - MOTO / 2)))
-    el.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) ${orientacao(angulo, x < geo.largura / 2)}`)
-    // Aparece suavemente no começo; no fim, fica estacionada na ponta do caminho (não some mais).
-    el.setAttribute('opacity', String(Math.min(1, Math.max(0, c / 40))))
-    velocidade.set(Math.min(Math.abs(comprimento.getVelocity()) / 1500, 1))
+  const rivalRef = useRef<SVGGElement>(null)
+  const rodasRivalRef = useRef<(SVGGElement | null)[]>([])
 
-    // As rodas rolam sem deslizar: andar uma circunferência (2πr) = uma volta. Então o ângulo, em radianos, é a
-    // distância percorrida dividida pelo raio do pneu NA TELA (PNEU_R × ESCALA). Rolar para cima gira ao contrário.
-    const graus = ((c / (PNEU_R * ESCALA)) * 180) / Math.PI
-    RODAS_IMG.forEach((roda, i) => {
-      // O centro de giro em coordenadas locais: a imagem está deslocada por (-IMG_L/2, -IMG_CHAO).
-      rodasRef.current[i]?.setAttribute(
+  /**
+   * Põe um carro na pista: o centro dele na distância `centro` do caminho, deslocado `faixa` px para o lado do teto.
+   * As rodas rolam sem deslizar: andar uma circunferência (2πr) = uma volta. Então o ângulo, em radianos, é a
+   * distância percorrida dividida pelo raio do pneu NA TELA. Rolar para cima gira ao contrário.
+   */
+  const colocar = (
+    el: SVGGElement | null,
+    rodas: (SVGGElement | null)[],
+    carro: Carro,
+    centro: number,
+    faixa: number,
+  ) => {
+    if (!el) return
+    const escala = carro.comprimento / carro.largura
+    const { x, y, angulo } = pontoEm(geo, Math.min(geo.total, Math.max(0, centro)))
+    const naEsquerda = x < geo.largura / 2
+    const t = teto(angulo, naEsquerda)
+    el.setAttribute(
+      'transform',
+      `translate(${(x + t.x * faixa).toFixed(2)} ${(y + t.y * faixa).toFixed(2)}) ${orientacao(angulo, naEsquerda)}`,
+    )
+    const graus = ((centro / (carro.pneuR * escala)) * 180) / Math.PI
+    carro.rodas.forEach((roda, i) => {
+      // O centro de giro em coordenadas locais: a imagem está deslocada por (-largura/2, -chao).
+      rodas[i]?.setAttribute(
         'transform',
-        `rotate(${graus.toFixed(2)} ${roda.x - IMG_L / 2} ${roda.y - IMG_CHAO})`,
+        `rotate(${graus.toFixed(2)} ${roda.x - carro.largura / 2} ${roda.y - carro.chao})`,
       )
     })
+  }
+
+  const posicionar = (c: number) => {
+    // O SEU carro: o centro fica meia moto atrás da ponta (c), e a traseira, uma moto atrás: onde o rastro termina.
+    // No fim, c passa do total: o carro para com o centro na ponta do caminho (o Math.min dentro de colocar).
+    colocar(carroRef.current, rodasRef.current, SKYLINE, c - MOTO / 2, 0)
+    // Aparece suavemente no começo; no fim, fica estacionado na ponta do caminho.
+    const opacidade = String(Math.min(1, Math.max(0, c / 40)))
+    carroRef.current?.setAttribute('opacity', opacidade)
+    velocidade.set(Math.min(Math.abs(comprimento.getVelocity()) / 1500, 1))
+
+    // O RIVAL: a mesma conta, com a vantagem dele somada, na faixa ao lado.
+    const rival = c - MOTO / 2 + vantagemDoRival(c / geo.total)
+    colocar(rivalRef.current, rodasRivalRef.current, SUPRA, rival, FAIXA_RIVAL)
+    rivalRef.current?.setAttribute('opacity', opacidade)
   }
   useMotionValueEvent(comprimento, 'change', posicionar)
   // Posiciona já no primeiro quadro, antes de qualquer scroll (o evento 'change' só vem quando o valor muda).
@@ -307,21 +397,26 @@ function Feixe({
         {/* As cores vão no style, e não em stopColor="var(--neon)": atributos de apresentação do SVG não leem
             variáveis CSS, e o degradê ficava preto. O degradê da cauda: transparente atrás, branco-quente na moto. */}
         <linearGradient id="rastro-cauda" x1="0" x2="1">
-          <stop offset="0" style={{ stopColor: 'var(--neon)', stopOpacity: 0 }} />
-          <stop offset="1" style={{ stopColor: 'var(--neon-quente)', stopOpacity: 1 }} />
+          <stop offset="0" stopColor={SKYLINE.neon} stopOpacity="0" />
+          <stop offset="1" stopColor="#dceaff" stopOpacity="1" />
         </linearGradient>
-        {/* Os recortes redondos das rodas, nas coordenadas locais do carro (a imagem começa em -IMG_L/2, -IMG_CHAO). */}
-        {RODAS_IMG.map((roda, i) => (
-          <clipPath key={i} id={`carro-roda-${i}`}>
-            <circle cx={roda.x - IMG_L / 2} cy={roda.y - IMG_CHAO} r={GIRO_R} />
-          </clipPath>
+        {/* Os recortes redondos das rodas de cada carro, nas coordenadas locais dele (a imagem começa em
+            -largura/2, -chao). O id leva o nome do carro para os recortes de um não servirem no outro. */}
+        {[SKYLINE, SUPRA].map((carro) =>
+          carro.rodas.map((roda, i) => (
+            <clipPath key={`${carro.nome}-${i}`} id={`${carro.nome}-roda-${i}`}>
+              <circle cx={roda.x - carro.largura / 2} cy={roda.y - carro.chao} r={carro.giroR} />
+            </clipPath>
+          )),
+        )}
+        {/* A luz do neon no chão, um degradê por carro (cada um tem a sua cor): forte no centro, sumindo nas bordas. */}
+        {[SKYLINE, SUPRA].map((carro) => (
+          <radialGradient key={carro.nome} id={`${carro.nome}-neon-chao`}>
+            <stop offset="0" stopColor={carro.neon} stopOpacity="0.85" />
+            <stop offset="0.6" stopColor={carro.neon} stopOpacity="0.35" />
+            <stop offset="1" stopColor={carro.neon} stopOpacity="0" />
+          </radialGradient>
         ))}
-        {/* A luz do neon no chão: azul forte no centro, sumindo nas bordas. */}
-        <radialGradient id="carro-neon-chao">
-          <stop offset="0" stopColor="#2d8cff" stopOpacity="0.85" />
-          <stop offset="0.6" stopColor="#2d8cff" stopOpacity="0.35" />
-          <stop offset="1" stopColor="#2d8cff" stopOpacity="0" />
-        </radialGradient>
         {/* O brilho da fita de LED: o mesmo truque do glow (cópia borrada por baixo + a fita nítida por cima). */}
         <filter id="carro-neon-brilho" x="-20%" y="-400%" width="140%" height="900%">
           <feGaussianBlur in="SourceGraphic" stdDeviation="10" result="borrao" />
@@ -331,101 +426,123 @@ function Feixe({
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
+        {/* O xadrez da bandeira: um pattern é um "azulejo" que o SVG repete para preencher uma forma.
+            Este azulejo tem 4x4 px: dois quadrados pretos de 2x2 em diagonal sobre o fundo branco. */}
+        <pattern id="pista-xadrez" width="4" height="4" patternUnits="userSpaceOnUse">
+          <rect width="4" height="4" fill="#f2f2f2" />
+          <rect width="2" height="2" fill="#111" />
+          <rect x="2" y="2" width="2" height="2" fill="#111" />
+        </pattern>
       </defs>
 
-      {/* O trilho apagado: o caminho inteiro, quase invisível. Mostra para onde a moto vai. */}
-      <path className="rastro__trilho" d={geo.d} />
+      {/* A PISTA, vista de cima: o mesmo caminho desenhado várias vezes, de baixo para cima, com larguras diferentes.
+          Não é preciso calcular as bordas da estrada: um traço largo por baixo e um mais estreito por cima deixam
+          aparecer só as beiradas do de baixo. stroke-linejoin: round arredonda as curvas de 90°. */}
+      <g className="pista">
+        {/* As zebras: um traço branco e, por cima, um vermelho tracejado (10 de traço, 10 de vão) da mesma largura. */}
+        <path className="pista__zebra" d={geo.d} strokeWidth={LARGURA_PISTA} />
+        <path className="pista__zebra pista__zebra--vermelha" d={geo.d} strokeWidth={LARGURA_PISTA} />
+        {/* O asfalto cobre o meio das zebras: sobram LARGURA_PISTA - LARGURA_ASFALTO px, metade de cada lado. */}
+        <path className="pista__asfalto" d={geo.d} strokeWidth={LARGURA_ASFALTO} />
+        {/* A faixa central tracejada. */}
+        <path className="pista__faixa" d={geo.d} />
 
-      {/* O rastro aceso, em três camadas iguais e de larguras diferentes: luz de verdade tem um halo largo e fraco,
-          um corpo colorido e um núcleo quase branco. pathLength é a fração do caminho já desenhada (0 → 1). */}
-      <motion.path className="rastro__halo" d={geo.d} style={{ pathLength: progresso }} />
-      <motion.path className="rastro__corpo" d={geo.d} style={{ pathLength: progresso }} />
-      <motion.path className="rastro__nucleo" d={geo.d} style={{ pathLength: progresso }} />
+        {/* Largada e chegada: retângulos atravessados na pista, pintados com o xadrez (o pattern #pista-xadrez). */}
+        <rect
+          x={geo.segmentos[0].x1 - LARGURA_PISTA / 2}
+          y={16}
+          width={LARGURA_PISTA}
+          height={8}
+          fill="url(#pista-xadrez)"
+        />
+        <rect
+          x={geo.segmentos[geo.segmentos.length - 1].x2 - 4}
+          y={geo.segmentos[geo.segmentos.length - 1].y2 - LARGURA_PISTA / 2}
+          width={8}
+          height={LARGURA_PISTA}
+          fill="url(#pista-xadrez)"
+        />
+      </g>
 
-      {/* As curvas: cada uma acende e solta uma onda de choque quando a moto passa por ela. */}
-      {geo.curvas.map((c, i) => (
-        <Curva key={i} x={c.x} y={c.y} em={c.em} comprimento={comprimento} estatico={estatico} />
-      ))}
+      {/* O rastro do LED: uma luz azul fina no meio da pista, desenhada só até onde o carro já passou. */}
+      {/* O brilho é um segundo traço, largo e transparente, por baixo: mais leve que um filtro de blur, que seria
+          recalculado a cada quadro sobre um caminho do tamanho da página inteira. */}
+      <motion.path className="pista__rastro pista__rastro--brilho" d={geo.d} style={{ pathLength: progresso }} />
+      <motion.path className="pista__rastro" d={geo.d} style={{ pathLength: progresso }} />
 
-      {/* O carro em pixel art. Origem (0,0) = o centro do carro NO CHÃO, apontando para +x: é o ponto que a função
-          posicionar() coloca sobre a pista. Dentro, o sprite é ampliado (ESCALA) e deslocado para que o meio dele e a
-          linha dos pneus caiam na origem. */}
+      {/* Os carros. Origem (0,0) de cada um = o centro do carro NO CHÃO, apontando para +x: é o ponto que colocar()
+          põe sobre a pista. O rival vem ANTES no SVG: fica por baixo, como se estivesse na faixa de trás. */}
       {!estatico && (
-        <g ref={motoRef} className="rastro__moto">
-          <g transform={`scale(${ESCALA})`}>
-            {/* O feixe quente que sai da traseira. originX: 1 ancora a escala na ponta colada no carro. */}
-            <motion.rect
-              x={-IMG_L / 2 - CAUDA / ESCALA}
-              y={-1.6 / ESCALA}
-              width={CAUDA / ESCALA}
-              height={3.2 / ESCALA}
-              rx={1.6 / ESCALA}
-              fill="url(#rastro-cauda)"
-              style={{ scaleX: caudaEscala, originX: 1, opacity: brilho }}
-            />
-
-            {/* O neon embaixo do carro: a luz azul refletida no chão (uma elipse com degradê radial, forte no meio e
-                sumindo nas bordas) e a fita de LED em si, uma linha fina e forte entre as rodas, com brilho borrado.
-                Vem ANTES do carro no SVG, para ficar por baixo dele. A "respiração" é a animação CSS do grupo. */}
-            <g className="rastro__carro-neon">
-              <ellipse cx="0" cy={-6 / ESCALA} rx={IMG_L * 0.52} ry={14 / ESCALA} fill="url(#carro-neon-chao)" />
-              <rect
-                x={-IMG_L * 0.3}
-                y={-9 / ESCALA}
-                width={IMG_L * 0.6}
-                height={2 / ESCALA}
-                rx={1 / ESCALA}
-                fill="#7fbcff"
-                filter="url(#carro-neon-brilho)"
-              />
-            </g>
-
-            {/* O carro: a imagem recortada, deslocada para que o meio dela e a linha dos pneus caiam na origem. */}
-            <image href={skyline} x={-IMG_L / 2} y={-IMG_CHAO} width={IMG_L} height={IMG_A} />
-
-            {/* As rodas girando: a MESMA imagem, desenhada de novo por cima, mas recortada num círculo do tamanho do
-                aro (clipPath) e girada em volta do centro dele. Como a roda é redonda, girar o recorte = girar a roda.
-                O clipPath fica no grupo de fora (parado) e o giro no de dentro: assim o círculo do recorte não gira
-                junto, só o que aparece através dele. */}
-            {RODAS_IMG.map((_, i) => (
-              <g key={i} clipPath={`url(#carro-roda-${i})`}>
-                <g ref={(el) => void (rodasRef.current[i] = el)}>
-                  <image href={skyline} x={-IMG_L / 2} y={-IMG_CHAO} width={IMG_L} height={IMG_A} />
-                </g>
+        <g ref={rivalRef} className="rastro__moto">
+          <ImagemDoCarro carro={SUPRA} rodasRef={rodasRivalRef} />
+        </g>
+      )}
+      {!estatico && (
+        <g ref={carroRef} className="rastro__moto">
+          {(() => {
+            const e = SKYLINE.comprimento / SKYLINE.largura
+            const L = SKYLINE.largura
+            return (
+              <g transform={`scale(${e})`}>
+                {/* O feixe quente que sai da traseira. originX: 1 ancora a escala na ponta colada no carro. */}
+                <motion.rect
+                  x={-L / 2 - CAUDA / e}
+                  y={-1.6 / e}
+                  width={CAUDA / e}
+                  height={3.2 / e}
+                  rx={1.6 / e}
+                  fill="url(#rastro-cauda)"
+                  style={{ scaleX: caudaEscala, originX: 1, opacity: brilho }}
+                />
               </g>
-            ))}
-          </g>
+            )
+          })()}
+          <ImagemDoCarro carro={SKYLINE} rodasRef={rodasRef} />
         </g>
       )}
     </svg>
   )
 }
 
-function Curva({
-  x,
-  y,
-  em,
-  comprimento,
-  estatico,
-}: {
-  x: number
-  y: number
-  em: number
-  comprimento: MotionValue<number>
-  estatico: boolean
-}) {
-  // Antes da moto chegar: apagada. Ao passar: acende de vez (24 px de caminho) e fica acesa.
-  const aceso = useTransform(comprimento, [em - 24, em], [0.2, 1])
-  // A onda de choque: nos 220 px seguintes ao ponto, um anel cresce de 0 a 46 e some.
-  const raio = useTransform(comprimento, [em, em + 220], [0, 46])
-  const onda = useTransform(comprimento, [em - 1, em, em + 220], [0, 0.9, 0])
-
-  if (estatico) return <circle className="rastro__curva" cx={x} cy={y} r="5" />
-
+/**
+ * A imagem de um carro, com as rodas girando. Ampliada (escala) e deslocada para que o meio dela e a linha dos pneus
+ * caiam na origem.
+ *
+ * As rodas girando: a MESMA imagem, desenhada de novo por cima, mas recortada num círculo do tamanho do aro
+ * (clipPath) e girada em volta do centro dele. Como a roda é redonda, girar o recorte = girar a roda. O clipPath fica
+ * no grupo de fora (parado) e o giro no de dentro: assim o círculo do recorte não gira junto, só o que aparece através
+ * dele. Quem escreve o giro é colocar(), pelos refs.
+ */
+function ImagemDoCarro({ carro, rodasRef }: { carro: Carro; rodasRef: RefObject<(SVGGElement | null)[]> }) {
+  const imagem = (
+    <image href={carro.imagem} x={-carro.largura / 2} y={-carro.chao} width={carro.largura} height={carro.altura} />
+  )
+  const e = carro.comprimento / carro.largura
+  const L = carro.largura
   return (
-    <g>
-      <motion.circle className="rastro__onda" cx={x} cy={y} r={raio} style={{ opacity: onda }} />
-      <motion.circle className="rastro__curva" cx={x} cy={y} r="5" style={{ opacity: aceso }} />
+    <g transform={`scale(${e})`}>
+      {/* O neon embaixo do carro, na cor dele: a luz refletida no chão (elipse com degradê radial) e a fita de LED
+          em si, uma linha fina e forte entre as rodas, com brilho. Vem ANTES da imagem, para ficar por baixo.
+          A fita é a cor do neon misturada com branco (color-mix): LED aceso é mais claro no centro.
+          A "respiração" é a animação CSS do grupo. */}
+      <g className="rastro__carro-neon">
+        <ellipse cx="0" cy={-6 / e} rx={L * 0.52} ry={14 / e} fill={`url(#${carro.nome}-neon-chao)`} />
+        <rect
+          x={-L * 0.3}
+          y={-9 / e}
+          width={L * 0.6}
+          height={2 / e}
+          rx={1 / e}
+          style={{ fill: `color-mix(in srgb, ${carro.neon} 55%, white)` }}
+          filter="url(#carro-neon-brilho)"
+        />
+      </g>
+      {imagem}
+      {carro.rodas.map((_, i) => (
+        <g key={i} clipPath={`url(#${carro.nome}-roda-${i})`}>
+          <g ref={(el) => void (rodasRef.current[i] = el)}>{imagem}</g>
+        </g>
+      ))}
     </g>
   )
 }
