@@ -22,57 +22,6 @@
   image-rendering: pixelated;
 }
 
-/* Camada 0: o semáforo de largada, no canto superior direito. Uma caixa escura com 5 luzes quadradas (pixel art: sem
-   bordas arredondadas), cada uma com um contorno escuro de 4 px. */
-.abertura__semaforo {
-  position: absolute;
-  top: 2rem;
-  right: 2rem;
-  z-index: 3;
-  display: flex;
-  gap: 8px;
-  padding: 8px;
-  background: #16181c;
-  box-shadow: 0 0 0 4px #0b0c0f;
-}
-
-/* Cada luz começa apagada (cinza) e tem DUAS animações, cada uma com o seu atraso:
-     - luz-vermelha: acende em fila. O atraso cresce com --i (0,6 s + 0,5 s por luz), então a 1ª acende aos 0,6 s e
-       a 5ª aos 2,6 s. forwards mantém a luz acesa depois que a animação acaba;
-     - luz-verde: o mesmo atraso para todas (3,4 s), então as 5 ficam verdes no mesmo instante: a largada.
-   Quando duas animações mexem na mesma propriedade, vence a última da lista: por isso o verde vem depois. */
-.abertura__luz {
-  width: 20px;
-  height: 20px;
-  background: #3a3d44;
-  box-shadow: inset -4px -4px 0 rgb(0 0 0 / 0.35); /* a sombra de 1 pixel embaixo e à direita: volume de pixel art */
-  animation:
-    luz-vermelha 0.01s calc(0.6s + var(--i) * 0.5s) forwards,
-    luz-verde 0.01s 3.4s forwards;
-}
-
-@keyframes luz-vermelha {
-  to {
-    background: #e10600;
-    box-shadow: inset -4px -4px 0 rgb(0 0 0 / 0.35), 0 0 12px #e10600;
-  }
-}
-
-@keyframes luz-verde {
-  to {
-    background: #2bd94a;
-    box-shadow: inset -4px -4px 0 rgb(0 0 0 / 0.35), 0 0 12px #2bd94a;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  /* Sem a sequência: as luzes já aparecem verdes. */
-  .abertura__luz {
-    animation: none;
-    background: #2bd94a;
-  }
-}
-
 /* Camada 2: o retrato, preso ao pé da tela e centralizado. left: 50% + translateX(-50%) é o jeito clássico de
    centralizar um elemento absoluto: empurra a borda esquerda até o meio e depois puxa de volta metade da própria largura.
    aspect-ratio com o tamanho da foto (3517 × 2467) faz a moldura ter sempre a proporção dela: assim a foto e a Máscara,

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties } from 'react'
+import { useEffect, useRef } from 'react'
 import foto from '../../photos/foto-portifolio.png'
 import Mascara from './mascara'
 import Construindo from './construindo'
@@ -62,14 +62,6 @@ export default function Abertura() {
     <section className="abertura" id="abertura">
       {/* O cenário em pseudo-3D pixelado, ocupando o fundo inteiro. Só decoração. */}
       <canvas ref={cenarioRef} className="abertura__cenario" aria-hidden="true" />
-
-      {/* O semáforo de largada: 5 luzes que acendem vermelhas uma a uma e depois ficam verdes. A sequência é uma
-          animação CSS com atraso por luz (--i). */}
-      <div className="abertura__semaforo" aria-hidden="true">
-        {[0, 1, 2, 3, 4].map((i) => (
-          <span key={i} className="abertura__luz" style={{ '--i': i } as CSSProperties} />
-        ))}
-      </div>
 
       {/* Teste: o nome saiu do fundo e foi para o canto, como título, com a apresentação logo abaixo. */}
       <header className="abertura__topo">
