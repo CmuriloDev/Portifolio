@@ -57,9 +57,6 @@ function Capitulo(props: { id: string; numero: string; titulo: string; escuro?: 
       ref={ref}
       id={props.id}
       className={`capitulo${props.escuro ? ' capitulo--escuro' : ''}`}
-      // A volta e o nome deste Capítulo, para o Painel da corrida ler sem precisar conhecer a lista de Capítulos.
-      data-volta={Number(props.numero)}
-      data-titulo={props.titulo}
       initial="oculto"
       whileInView="visivel"
       viewport={{ once: true, amount: 0.2 }}

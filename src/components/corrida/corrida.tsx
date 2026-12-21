@@ -6,7 +6,6 @@ import { LARGURA_PISTA, LEITURA, caminhoParalelo, interpolar, medir, pontoEm, ty
 import { CHEGADA, desenharPista } from './pista-pixel'
 import { Cauda, ImagemDoCarro } from './carro'
 import { BandeiraDeChegada } from './bandeira-de-chegada'
-import { Painel, type PontosDoMapa } from './painel'
 import './corrida.css'
 
 /**
@@ -150,19 +149,6 @@ function Percurso({
     })
   }
 
-  // Os pontos do mini-mapa do Painel. Quem os move é o posicionar(), junto com os carros: os dois saem do mesmo
-  // número, então o ponto nunca se desencontra do carro.
-  const pontosRef = useRef<PontosDoMapa>({ skyline: null, supra: null })
-  const marcar = (ponto: SVGLineElement | null, centro: number) => {
-    if (!ponto) return
-    const { x, y } = pontoEm(geo, Math.min(geo.total, Math.max(0, centro)))
-    // Uma linha de comprimento zero (início = fim) com ponta quadrada: vira um quadrado de pixel.
-    ponto.setAttribute('x1', String(x))
-    ponto.setAttribute('x2', String(x))
-    ponto.setAttribute('y1', String(y))
-    ponto.setAttribute('y2', String(y))
-  }
-
   const posicionar = (c: number) => {
     // O Skyline: o centro fica meio carro atrás da ponta (c), e a traseira, um carro atrás: onde o rastro termina.
     // No fim, c passa do total: o carro para com o centro na ponta do caminho (o Math.min dentro de colocar).
@@ -176,118 +162,112 @@ function Percurso({
     const rival = c - COMPRIMENTO_CARRO / 2 + vantagemDoRival(c / geo.total)
     colocar(rivalRef.current, rodasRivalRef.current, SUPRA, rival, FAIXA_RIVAL)
     rivalRef.current?.setAttribute('opacity', opacidade)
-
-    marcar(pontosRef.current.skyline, c - COMPRIMENTO_CARRO / 2)
-    marcar(pontosRef.current.supra, rival)
   }
   useMotionValueEvent(comprimento, 'change', posicionar)
   // Posiciona já no primeiro quadro, antes de qualquer scroll (o evento 'change' só vem quando o valor muda).
   useLayoutEffect(() => posicionar(comprimento.get()))
 
   return (
-    <>
-      {!estatico && <Painel geo={geo} raiz={raiz} velocidade={velocidade} pontosRef={pontosRef} />}
-      <svg
-        className="corrida__svg"
-        width={geo.largura}
-        height={geo.altura}
-        viewBox={`0 0 ${geo.largura} ${geo.altura}`}
-        aria-hidden="true"
-      >
-        <defs>
-          {/* As cores vão no style, e não em stopColor="var(--marca)": atributos de apresentação do SVG não leem
+    <svg
+      className="corrida__svg"
+      width={geo.largura}
+      height={geo.altura}
+      viewBox={`0 0 ${geo.largura} ${geo.altura}`}
+      aria-hidden="true"
+    >
+      <defs>
+        {/* As cores vão no style, e não em stopColor="var(--marca)": atributos de apresentação do SVG não leem
             variáveis CSS, e o degradê ficava preto. O degradê da cauda: transparente atrás, branco-quente no carro. */}
-          {[SKYLINE, SUPRA].map((carro) => (
-            <linearGradient key={carro.nome} id={`${carro.nome}-cauda`} x1="0" x2="1">
-              <stop offset="0" stopColor={carro.neon} stopOpacity="0" />
-              <stop
-                offset="1"
-                style={{
-                  stopColor: `color-mix(in srgb, ${carro.neon} 25%, white)`,
-                }}
-              />
-            </linearGradient>
-          ))}
-          {/* Os recortes redondos das rodas de cada carro, nas coordenadas locais dele (a imagem começa em
-            -largura/2, -chao). O id leva o nome do carro para os recortes de um não servirem no outro. */}
-          {[SKYLINE, SUPRA].map((carro) =>
-            carro.rodas.map((roda, i) => (
-              <clipPath key={`${carro.nome}-${i}`} id={`${carro.nome}-roda-${i}`}>
-                <circle cx={roda.x - carro.largura / 2} cy={roda.y - carro.chao} r={carro.giroR} />
-              </clipPath>
-            )),
-          )}
-          {/* A luz do neon no chão, um degradê por carro (cada um tem a sua cor): forte no centro, sumindo nas bordas. */}
-          {[SKYLINE, SUPRA].map((carro) => (
-            <radialGradient key={carro.nome} id={`${carro.nome}-neon-chao`}>
-              <stop offset="0" stopColor={carro.neon} stopOpacity="0.85" />
-              <stop offset="0.6" stopColor={carro.neon} stopOpacity="0.35" />
-              <stop offset="1" stopColor={carro.neon} stopOpacity="0" />
-            </radialGradient>
-          ))}
-          {/* O brilho da fita de LED: o mesmo truque do glow (cópia borrada por baixo + a fita nítida por cima). */}
-          <filter id="carro-neon-brilho" x="-20%" y="-400%" width="140%" height="900%">
-            <feGaussianBlur in="SourceGraphic" stdDeviation="10" result="borrao" />
-            <feMerge>
-              <feMergeNode in="borrao" />
-              <feMergeNode in="borrao" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </defs>
-
-        {/* A PISTA, em pixel art: uma imagem de baixa resolução (1 pixel dela = PX px na tela), pintada pixel a pixel
-          por desenharPista() e ampliada sem suavizar (image-rendering: pixelated, no CSS). */}
-        <image className="pista" href={pista.url} x={0} y={0} width={pista.largura * PX} height={pista.altura * PX} />
-
-        {/* A bandeira de chegada, fincada na beirada da pista EM CIMA da linha quadriculada de chegada (que
-          desenharPista() pinta nos últimos CHEGADA px do caminho). Ela tremula no sentido em que o carro chega. */}
-        {(() => {
-          const ultimo = geo.segmentos[geo.segmentos.length - 1]
-          const sentido = ultimo.x2 >= ultimo.x1 ? 1 : -1
-          return (
-            <BandeiraDeChegada
-              x={naGrade(ultimo.x2 - sentido * (CHEGADA / 2))}
-              y={naGrade(ultimo.y2 - LARGURA_PISTA / 2) - PX / 2}
-              sentido={sentido}
-              comprimento={comprimento}
-              total={geo.total}
-              estatico={estatico}
+        {[SKYLINE, SUPRA].map((carro) => (
+          <linearGradient key={carro.nome} id={`${carro.nome}-cauda`} x1="0" x2="1">
+            <stop offset="0" stopColor={carro.neon} stopOpacity="0" />
+            <stop
+              offset="1"
+              style={{
+                stopColor: `color-mix(in srgb, ${carro.neon} 25%, white)`,
+              }}
             />
-          )
-        })()}
+          </linearGradient>
+        ))}
+        {/* Os recortes redondos das rodas de cada carro, nas coordenadas locais dele (a imagem começa em
+            -largura/2, -chao). O id leva o nome do carro para os recortes de um não servirem no outro. */}
+        {[SKYLINE, SUPRA].map((carro) =>
+          carro.rodas.map((roda, i) => (
+            <clipPath key={`${carro.nome}-${i}`} id={`${carro.nome}-roda-${i}`}>
+              <circle cx={roda.x - carro.largura / 2} cy={roda.y - carro.chao} r={carro.giroR} />
+            </clipPath>
+          )),
+        )}
+        {/* A luz do neon no chão, um degradê por carro (cada um tem a sua cor): forte no centro, sumindo nas bordas. */}
+        {[SKYLINE, SUPRA].map((carro) => (
+          <radialGradient key={carro.nome} id={`${carro.nome}-neon-chao`}>
+            <stop offset="0" stopColor={carro.neon} stopOpacity="0.85" />
+            <stop offset="0.6" stopColor={carro.neon} stopOpacity="0.35" />
+            <stop offset="1" stopColor={carro.neon} stopOpacity="0" />
+          </radialGradient>
+        ))}
+        {/* O brilho da fita de LED: o mesmo truque do glow (cópia borrada por baixo + a fita nítida por cima). */}
+        <filter id="carro-neon-brilho" x="-20%" y="-400%" width="140%" height="900%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="10" result="borrao" />
+          <feMerge>
+            <feMergeNode in="borrao" />
+            <feMergeNode in="borrao" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
 
-        {/* O rastro do LED: uma luz azul fina no meio da pista, desenhada só até onde o carro já passou. */}
-        {/* O brilho é um segundo traço, largo e transparente, por baixo: mais leve que um filtro de blur, que seria
+      {/* A PISTA, em pixel art: uma imagem de baixa resolução (1 pixel dela = PX px na tela), pintada pixel a pixel
+          por desenharPista() e ampliada sem suavizar (image-rendering: pixelated, no CSS). */}
+      <image className="pista" href={pista.url} x={0} y={0} width={pista.largura * PX} height={pista.altura * PX} />
+
+      {/* A bandeira de chegada, fincada na beirada da pista EM CIMA da linha quadriculada de chegada (que
+          desenharPista() pinta nos últimos CHEGADA px do caminho). Ela tremula no sentido em que o carro chega. */}
+      {(() => {
+        const ultimo = geo.segmentos[geo.segmentos.length - 1]
+        const sentido = ultimo.x2 >= ultimo.x1 ? 1 : -1
+        return (
+          <BandeiraDeChegada
+            x={naGrade(ultimo.x2 - sentido * (CHEGADA / 2))}
+            y={naGrade(ultimo.y2 - LARGURA_PISTA / 2) - PX / 2}
+            sentido={sentido}
+            comprimento={comprimento}
+            total={geo.total}
+            estatico={estatico}
+          />
+        )
+      })()}
+
+      {/* O rastro do LED: uma luz azul fina no meio da pista, desenhada só até onde o carro já passou. */}
+      {/* O brilho é um segundo traço, largo e transparente, por baixo: mais leve que um filtro de blur, que seria
           recalculado a cada quadro sobre um caminho do tamanho da página inteira. */}
-        <motion.path
-          className="pista__rastro pista__rastro--brilho pista__rastro--rival"
-          d={caminhoRival}
-          style={{ pathLength: progressoRival }}
-        />
-        <motion.path
-          className="pista__rastro pista__rastro--rival"
-          d={caminhoRival}
-          style={{ pathLength: progressoRival }}
-        />
-        <motion.path className="pista__rastro pista__rastro--brilho" d={geo.d} style={{ pathLength: progresso }} />
-        <motion.path className="pista__rastro" d={geo.d} style={{ pathLength: progresso }} />
+      <motion.path
+        className="pista__rastro pista__rastro--brilho pista__rastro--rival"
+        d={caminhoRival}
+        style={{ pathLength: progressoRival }}
+      />
+      <motion.path
+        className="pista__rastro pista__rastro--rival"
+        d={caminhoRival}
+        style={{ pathLength: progressoRival }}
+      />
+      <motion.path className="pista__rastro pista__rastro--brilho" d={geo.d} style={{ pathLength: progresso }} />
+      <motion.path className="pista__rastro" d={geo.d} style={{ pathLength: progresso }} />
 
-        {/* Os carros. Origem (0,0) de cada um = o centro do carro NO CHÃO, apontando para +x: é o ponto que colocar()
+      {/* Os carros. Origem (0,0) de cada um = o centro do carro NO CHÃO, apontando para +x: é o ponto que colocar()
           põe sobre a pista. O rival vem ANTES no SVG: fica por baixo, como se estivesse na faixa de trás. */}
-        {!estatico && (
-          <g ref={rivalRef} className="corrida__carro">
-            <Cauda carro={SUPRA} escala={caudaEscala} brilho={brilho} />
-            <ImagemDoCarro carro={SUPRA} rodasRef={rodasRivalRef} />
-          </g>
-        )}
-        {!estatico && (
-          <g ref={carroRef} className="corrida__carro">
-            <Cauda carro={SKYLINE} escala={caudaEscala} brilho={brilho} />
-            <ImagemDoCarro carro={SKYLINE} rodasRef={rodasRef} />
-          </g>
-        )}
-      </svg>
-    </>
+      {!estatico && (
+        <g ref={rivalRef} className="corrida__carro">
+          <Cauda carro={SUPRA} escala={caudaEscala} brilho={brilho} />
+          <ImagemDoCarro carro={SUPRA} rodasRef={rodasRivalRef} />
+        </g>
+      )}
+      {!estatico && (
+        <g ref={carroRef} className="corrida__carro">
+          <Cauda carro={SKYLINE} escala={caudaEscala} brilho={brilho} />
+          <ImagemDoCarro carro={SKYLINE} rodasRef={rodasRef} />
+        </g>
+      )}
+    </svg>
   )
 }
