@@ -57,92 +57,23 @@
   stroke-width: 1.5;
 }
 
-/* A moto. mix-blend-mode: screen soma luz ao fundo, como na Máscara: o brilho no chão clareia, nunca escurece. */
-.rastro__moto-halo {
-  mix-blend-mode: screen;
+/* O neon respira devagar. Só a opacidade do grupo anima: o desenho dos pixels não muda. */
+.rastro__carro-neon {
+  animation: neon-respira 2.4s ease-in-out infinite;
 }
 
-/* O casco: o degradê de verniz preto, com um contorno escuro só para recortar a silhueta. */
-.rastro__svg .rastro__moto-casco {
-  fill: url(#moto-casco);
-  stroke: #2a302d;
-  stroke-width: 0.6;
-  stroke-linejoin: round;
+@keyframes neon-respira {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 
-.rastro__svg .rastro__moto-banco {
-  fill: #0e100f;
-  stroke: #262b28;
-  stroke-width: 0.4;
-}
-
-.rastro__svg .rastro__moto-painel {
-  stroke: #262c29;
-  stroke-width: 0.5;
-}
-
-.rastro__svg .rastro__moto-reflexo {
-  stroke: url(#moto-reflexo);
-  stroke-width: 1.1;
-  stroke-linecap: round;
-}
-
-/* A roda: o cilindro claro, o aro verde aceso (com o filtro de brilho) e um núcleo branco fino por cima do aro,
-   que faz o verde parecer luz forte (luz intensa "estoura" para o branco no centro). */
-.rastro__moto-cilindro {
-  fill: none;
-  stroke: url(#moto-cilindro);
-  stroke-width: 3.2;
-}
-
-.rastro__moto-aro {
-  fill: none;
-  stroke: var(--neon);
-  stroke-width: 4.2;
-}
-
-.rastro__moto-aro-nucleo {
-  fill: none;
-  stroke: var(--neon-quente);
-  stroke-width: 0.8;
-  opacity: 0.8;
-}
-
-.rastro__svg .rastro__moto-acento {
-  stroke: var(--neon);
-  stroke-width: 1.8;
-  stroke-linecap: round;
-}
-
-.rastro__svg .rastro__moto-faixa {
-  fill: var(--neon);
-  stroke: none;
-}
-
-.rastro__moto-capsula-borda {
-  fill: none;
-  stroke: #0b0d0c;
-  stroke-width: 0.6;
-}
-
-.rastro__svg .rastro__moto-capsula-brilho {
-  stroke: #ffffff;
-  stroke-width: 0.9;
-  stroke-linecap: round;
-  opacity: 0.8;
-}
-
-.rastro__svg .rastro__moto-guidao {
-  stroke: #c3ccc7;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.rastro__svg .rastro__moto-guidao--fino {
-  stroke-width: 1;
-}
-
-.rastro__moto-farol {
-  fill: var(--neon-quente);
+@media (prefers-reduced-motion: reduce) {
+  .rastro__carro-neon {
+    animation: none;
+  }
 }
