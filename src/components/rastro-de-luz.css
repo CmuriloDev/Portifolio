@@ -1,0 +1,148 @@
+/* O rastro é o "palco" do SVG: position: relative faz o SVG absoluto se alinhar com o topo dos Capítulos. */
+.rastro {
+  position: relative;
+}
+
+/* O SVG cobre todos os Capítulos, por cima deles (z-index), mas sem roubar clique nem seleção de texto
+   (pointer-events: none). overflow: visible deixa o halo passar da borda do desenho. */
+.rastro__svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* Todos os traços: sem preenchimento, pontas e quinas retas, como a parede de luz de uma moto. */
+.rastro__svg path {
+  fill: none;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+.rastro__trilho {
+  stroke: var(--neon);
+  stroke-width: 1;
+  stroke-dasharray: 2 10; /* pontilhado: o trilho ainda não percorrido */
+  opacity: 0.18;
+}
+
+/* As três camadas da luz. O halo é largo e fraco; o corpo, o neon; o núcleo, fino e quase branco. */
+.rastro__halo {
+  stroke: var(--neon);
+  stroke-width: 14;
+  opacity: 0.12;
+}
+
+.rastro__corpo {
+  stroke: var(--neon);
+  stroke-width: 4;
+}
+
+.rastro__nucleo {
+  stroke: var(--neon-quente);
+  stroke-width: 1.2;
+}
+
+.rastro__curva {
+  fill: var(--fundo);
+  stroke: var(--neon);
+  stroke-width: 2;
+}
+
+.rastro__onda {
+  fill: none;
+  stroke: var(--neon);
+  stroke-width: 1.5;
+}
+
+/* A moto. mix-blend-mode: screen soma luz ao fundo, como na Máscara: o brilho no chão clareia, nunca escurece. */
+.rastro__moto-halo {
+  mix-blend-mode: screen;
+}
+
+/* O casco: o degradê de verniz preto, com um contorno escuro só para recortar a silhueta. */
+.rastro__svg .rastro__moto-casco {
+  fill: url(#moto-casco);
+  stroke: #2a302d;
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+}
+
+.rastro__svg .rastro__moto-banco {
+  fill: #0e100f;
+  stroke: #262b28;
+  stroke-width: 0.4;
+}
+
+.rastro__svg .rastro__moto-painel {
+  stroke: #262c29;
+  stroke-width: 0.5;
+}
+
+.rastro__svg .rastro__moto-reflexo {
+  stroke: url(#moto-reflexo);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+
+/* A roda: o cilindro claro, o aro verde aceso (com o filtro de brilho) e um núcleo branco fino por cima do aro,
+   que faz o verde parecer luz forte (luz intensa "estoura" para o branco no centro). */
+.rastro__moto-cilindro {
+  fill: none;
+  stroke: url(#moto-cilindro);
+  stroke-width: 3.2;
+}
+
+.rastro__moto-aro {
+  fill: none;
+  stroke: var(--neon);
+  stroke-width: 4.2;
+}
+
+.rastro__moto-aro-nucleo {
+  fill: none;
+  stroke: var(--neon-quente);
+  stroke-width: 0.8;
+  opacity: 0.8;
+}
+
+.rastro__svg .rastro__moto-acento {
+  stroke: var(--neon);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.rastro__svg .rastro__moto-faixa {
+  fill: var(--neon);
+  stroke: none;
+}
+
+.rastro__moto-capsula-borda {
+  fill: none;
+  stroke: #0b0d0c;
+  stroke-width: 0.6;
+}
+
+.rastro__svg .rastro__moto-capsula-brilho {
+  stroke: #ffffff;
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+
+.rastro__svg .rastro__moto-guidao {
+  stroke: #c3ccc7;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rastro__svg .rastro__moto-guidao--fino {
+  stroke-width: 1;
+}
+
+.rastro__moto-farol {
+  fill: var(--neon-quente);
+}

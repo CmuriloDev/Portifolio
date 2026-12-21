@@ -1,5 +1,6 @@
 import { MotionConfig } from 'motion/react'
 import Passagem from './components/passagem'
+import RastroDeLuz from './components/rastro-de-luz'
 import { Contato, Experiencia, Formacao, Obras, Stack } from './components/capitulos'
 
 /**
@@ -13,11 +14,14 @@ function App() {
       <main>
         {/* Abertura e Sobre moram dentro da Passagem: o scroll leva de um ao outro arrastando para o lado. */}
         <Passagem />
-        <Stack />
-        <Experiencia />
-        <Obras />
-        <Formacao />
-        <Contato />
+        {/* Do Stack ao Contato, uma moto de luz corre pela página e liga um Capítulo ao outro. */}
+        <RastroDeLuz>
+          <Stack />
+          <Experiencia />
+          <Obras />
+          <Formacao />
+          <Contato />
+        </RastroDeLuz>
       </main>
     </MotionConfig>
   )
