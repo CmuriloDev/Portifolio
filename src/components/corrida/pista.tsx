@@ -19,6 +19,9 @@ import { Cauda, ImagemDoCarro } from './carro'
  */
 /** A espessura de cada meio-fio, em px. */
 const MEIO_FIO = 3
+/** A calçada de cada lado, por fora do meio-fio (px): piso escuro, dividido em placas por juntas, com uma guia clara
+ *  de 1 px na borda de fora. */
+const CALCADA = 12
 
 /** O comprimento das linhas quadriculadas de largada e chegada, em px do caminho. */
 export const XADREZ = 16
@@ -207,6 +210,12 @@ export function Pista({
                  px de cada lado: os dois meios-fios cinza;
               3. as listras brancas no centro, tracejadas (stroke-dasharray: traço e vão). */}
       <g className="pista">
+        {/* Calçada em três camadas, da mais larga para a mais estreita: a guia (borda de fora), o piso, e as juntas.
+            As juntas são um tracejado com traços de 1 px atravessando toda a largura; o asfalto, desenhado por cima,
+            esconde a parte do meio e sobram só os risquinhos na calçada, como placas de concreto. */}
+        <path className="pista__guia" d={dPista} strokeWidth={LARGURA_PISTA + CALCADA * 2} />
+        <path className="pista__calcada" d={dPista} strokeWidth={LARGURA_PISTA + CALCADA * 2 - 2} />
+        <path className="pista__juntas" d={dPista} strokeWidth={LARGURA_PISTA + CALCADA * 2 - 2} />
         <path className="pista__meio-fio" d={dPista} strokeWidth={LARGURA_PISTA} />
         <path className="pista__leito" d={dPista} strokeWidth={LARGURA_PISTA - MEIO_FIO * 2} />
         <path className="pista__listras" d={dPista} />

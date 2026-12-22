@@ -83,13 +83,26 @@
 }
 
 /* A moeda: o palco 3D. transform-style: preserve-3d faz as faces viverem num espaço 3D de verdade (sem ele, o
-   navegador achata os filhos num plano e o verso nunca aparece). Ela fica parada, de frente: o site com menos
-   movimento disputando a atenção. */
+   navegador achata os filhos num plano e o verso nunca aparece). Ela gira sem parar no eixo Y (moeda-girar). */
 .construindo__moeda {
   position: relative;
   width: 4rem;
   height: 4rem;
   transform-style: preserve-3d;
+  animation: moeda-girar 4s linear infinite;
+}
+
+@keyframes moeda-girar {
+  to {
+    transform: rotateY(360deg);
+  }
+}
+
+/* Quem pediu menos movimento ao sistema vê a moeda parada, de frente. */
+@media (prefers-reduced-motion: reduce) {
+  .construindo__moeda {
+    animation: none;
+  }
 }
 
 /* As faces: empilhadas no mesmo lugar, recortadas em círculo (border-radius: 50%). backface-visibility: hidden

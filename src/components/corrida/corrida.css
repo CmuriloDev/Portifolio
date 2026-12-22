@@ -23,6 +23,17 @@
   stroke-linejoin: miter;
 }
 
+.pista__guia {
+  stroke: #33363d;
+}
+.pista__calcada {
+  stroke: #1b1d21;
+}
+.pista__juntas {
+  stroke: #2a2d33;
+  stroke-dasharray: 1 23;
+  stroke-linejoin: bevel;
+}
 .pista__meio-fio {
   stroke: #5c616b;
 }
