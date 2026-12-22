@@ -25,7 +25,7 @@
 }
 
 .capitulo__numero {
-  font-family: 'Pixelify Sans Variable', sans-serif;
+  font-family: var(--fonte-codigo);
   font-size: 1rem;
   font-weight: 700;
   color: var(--destaque);
@@ -33,7 +33,7 @@
 
 .capitulo__titulo {
   margin: 0;
-  font-family: 'Pixelify Sans Variable', sans-serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(2.5rem, 8vw, 7rem);
   font-weight: 900;
   line-height: 0.9;
@@ -51,7 +51,7 @@
   top: 10%;
   right: -2vw;
   z-index: 0;
-  font-family: 'Pixelify Sans Variable', sans-serif;
+  font-family: var(--fonte-titulo);
   font-size: 38vw;
   font-weight: 900;
   line-height: 1;
@@ -89,7 +89,7 @@
   display: flex;
   width: max-content;
   gap: 3rem;
-  font-family: 'Pixelify Sans Variable', sans-serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(1.5rem, 4vw, 3rem);
   font-weight: 800;
   text-transform: uppercase;
@@ -136,7 +136,7 @@
 }
 
 .numeros__item strong {
-  font-family: 'Pixelify Sans Variable', sans-serif;
+  font-family: var(--fonte-codigo);
   font-size: clamp(2.5rem, 5vw, 4.5rem);
   color: var(--destaque);
 }
@@ -265,13 +265,13 @@
 
 .obra__nome {
   margin: 0.5rem 0;
-  font-family: 'Pixelify Sans Variable', sans-serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(2rem, 4vw, 3.5rem);
   text-transform: uppercase;
 }
 
 .obra__destaque strong {
-  font-family: 'Pixelify Sans Variable', sans-serif;
+  font-family: var(--fonte-codigo);
   font-size: 2rem;
   color: var(--destaque);
 }
@@ -318,102 +318,78 @@
 }
 
 .contato__resultado {
+  /* O fim do percurso como um rótulo de telemetria: fonte de código, pequena, na cor da marca, com uma linha
+     quadriculada fina embaixo (a bandeira de chegada, sem virar letreiro de jogo). */
   align-self: flex-start;
-  margin: 0;
-  padding: 8px 16px;
-  font-family: 'Pixelify Sans Variable', sans-serif;
-  font-size: clamp(1rem, 2vw, 1.5rem);
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #ffd23f;
-  background: #0b0c0f;
-  box-shadow: 4px 4px 0 rgb(0 0 0 / 0.6);
   position: relative;
-  padding-bottom: 16px;
+  margin: 0;
+  padding-bottom: 12px;
+  font-family: var(--fonte-codigo);
+  font-size: 0.875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--destaque);
 }
 
-/* A faixa quadriculada no pé do letreiro. repeating-conic-gradient divide cada ladrilho de 8 × 8 px em 4 quartos,
-   alternando branco e preto: um xadrez de 2 × 2 casas de 4 px (o pixel do tema). Repetido, vira a linha de chegada. */
+/* O xadrez: repeating-conic-gradient divide cada ladrilho de 6 × 6 px em 4 quartos, alternando claro e escuro. */
 .contato__resultado::after {
   content: '';
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 8px;
-  background: repeating-conic-gradient(#f2f2f2 0 25%, #0b0c0f 0 50%) 0 0 / 8px 8px;
+  height: 6px;
+  background: repeating-conic-gradient(var(--tinta) 0 25%, transparent 0 50%) 0 0 / 6px 6px;
+  opacity: 0.5;
 }
 
+/* Os contatos: uma lista limpa, cada opção separada por uma linha fina. */
 .contato__menu {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
   max-width: 36rem;
+  border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent);
 }
 
-/* Cada opção: uma linha do menu. A seta ▶ é um ::before invisível que aparece na opção escolhida. */
 .contato__opcao {
-  position: relative;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.6rem 1rem 0.6rem 2.25rem;
+  padding: 1rem 0;
   color: inherit;
   text-decoration: none;
-  border: 4px solid transparent;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+  transition: padding 0.2s ease, color 0.2s ease;
 }
 
 .contato__opcao strong {
-  font-family: 'Pixelify Sans Variable', sans-serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(1.1rem, 2vw, 1.5rem);
-  text-transform: uppercase;
+  font-weight: 600;
 }
 
 .contato__opcao span {
   color: #9aa1aa;
-  font-size: 0.95rem;
+  font-family: var(--fonte-codigo);
+  font-size: 0.875rem;
   overflow-wrap: anywhere;
 }
 
-.contato__opcao::before {
-  content: '▶';
-  position: absolute;
-  left: 0.6rem;
-  color: var(--destaque);
-  visibility: hidden;
-  /* A seta "pisca" como o cursor de um menu de jogo: some e volta de uma vez (steps). */
-  animation: piscar-seta 0.8s steps(1) infinite;
-}
-
-/* A opção escolhida: a do mouse (hover), a do teclado (focus-visible) ou, sem ninguém no menu, a primeira. */
+/* A opção do mouse ou do teclado anda um pouco para a direita e ganha a cor da marca. */
 .contato__opcao:hover,
-.contato__opcao:focus-visible,
-.contato__menu:not(:hover, :focus-within) li:first-child .contato__opcao {
-  border-color: var(--destaque);
-  background: rgb(255 255 255 / 0.04);
+.contato__opcao:focus-visible {
+  padding-left: 0.75rem;
+  color: var(--destaque);
   outline: none;
 }
 
-.contato__opcao:hover::before,
-.contato__opcao:focus-visible::before,
-.contato__menu:not(:hover, :focus-within) li:first-child .contato__opcao::before {
-  visibility: visible;
-}
-
-@keyframes piscar-seta {
-  50% {
-    opacity: 0;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .contato__opcao::before {
-    animation: none;
+  .contato__opcao {
+    transition: none;
   }
 }
 

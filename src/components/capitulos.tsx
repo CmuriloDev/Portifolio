@@ -295,17 +295,16 @@ export function Contato() {
   return (
     <Capitulo id="contato" numero="07" titulo="Contato" escuro>
       <motion.div className="contato" variants={grupo}>
-        {/* O fim da corrida: o letreiro de resultado, com uma faixa quadriculada em pixel art (CSS). */}
+        {/* O fim do percurso: um rótulo de telemetria, com uma linha quadriculada fina (CSS). */}
         <motion.p className="contato__resultado" variants={item}>
-          Corrida concluída
+          Fim do percurso
         </motion.p>
 
         <motion.p className="contato__chamada" variants={item}>
           Vamos construir algo juntos?
         </motion.p>
 
-        {/* Os contatos como o menu de um jogo: a seta ▶ marca a opção em que o mouse ou o teclado está. Sem ninguém
-            no menu, ela fica na primeira opção, como a opção pré-selecionada de um menu de jogo (CSS). */}
+        {/* Os contatos: uma lista limpa; a opção do mouse ou do teclado se destaca (CSS). */}
         <motion.ul className="contato__menu" variants={item}>
           <li>
             <a className="contato__opcao" href={whatsapp} target="_blank" rel="noopener noreferrer">

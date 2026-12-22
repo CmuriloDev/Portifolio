@@ -11,8 +11,8 @@
   background: var(--fundo);
 }
 
-/* Camada 0: a zebra, colada no pé da tela, como a borda de uma pista: blocos vermelhos e brancos de 32 px (8 pixels
-   da arte), com um contorno escuro de 1 pixel (4 px) em cima. repeating-linear-gradient com paradas duras (0 32px,
+/* Camada 0: a zebra, colada no pé da tela, como a borda de uma pista: blocos vermelhos e brancos de 32 px, com um
+   contorno escuro de 4 px em cima. repeating-linear-gradient com paradas duras (0 32px,
    32px 64px) desenha os blocos sem nenhuma imagem: a faixa se repete pela largura inteira. Logo abaixo começa o Sobre,
    escuro: a zebra fica na divisa, como a zebra fica entre a pista e a grama. */
 .abertura__zebra {
@@ -81,15 +81,15 @@
   gap: 0.25rem;
 }
 
-/* O nome na fonte pixel (Pixelify Sans), a do tema. clamp(mín, ideal, máx) faz a fonte crescer com a largura da tela
+/* O nome na fonte dos títulos (Space Grotesk). clamp(mín, ideal, máx) faz a fonte crescer com a largura da tela
    (vw) dentro de um limite. */
 .abertura__nome {
   margin: 0;
-  font-family: 'Pixelify Sans Variable', sans-serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(1.75rem, 3.2vw, 3.25rem);
   font-weight: 700;
   line-height: 1;
-  letter-spacing: 0.04em;
+  letter-spacing: -0.01em;
   text-transform: uppercase;
 }
 
@@ -102,34 +102,22 @@
 }
 
 .abertura__rolar {
-  bottom: 2rem;
-  /* Em cima da avenida escura: texto creme, com uma sombra de 1 pixel (4 px, sem desfoque), sombra de pixel art. */
-  color: var(--creme);
-  text-shadow: 4px 4px 0 #0b0c0f;
+  bottom: 2.5rem;
   right: 2rem;
-  font-family: 'Pixelify Sans Variable', sans-serif;
-  font-size: 1rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  /* O "PRESS START" dos fliperamas: some e volta de uma vez (steps(1)), sem esmaecer. */
-  animation: piscar 1s steps(1) infinite;
-}
-
-@keyframes piscar {
-  50% {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .abertura__rolar {
-    animation: none;
-  }
+  /* A dica de rolagem como um comentário de código: mono, pequena, discreta. Parada: nada pisca. */
+  color: color-mix(in srgb, var(--tinta) 55%, transparent);
+  font-family: var(--fonte-codigo);
+  font-size: 0.8125rem;
+  letter-spacing: 0.02em;
 }
 
 /* No celular a foto é larga demais para a altura: limitamos pela largura. */
 @media (max-width: 640px) {
+  /* No celular a dica de rolagem cairia em cima da foto e do card; ali todo mundo já rola por instinto. */
+  .abertura__rolar {
+    display: none;
+  }
+
   /* No celular o topo encosta menos na borda, para o nome caber numa linha. */
   .abertura__topo {
     top: 1.25rem;

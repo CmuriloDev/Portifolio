@@ -17,9 +17,38 @@
 }
 
 /* ---------- A pista ---------- */
-/* A pista é uma imagem pequena ampliada: pixelated amplia cada pixel como um bloco nítido, sem suavizar. */
-.pista {
-  image-rendering: pixelated;
+/* As camadas da pista (veja pista.tsx): todas são traços sem preenchimento, com quinas retas nas curvas de 90°. */
+.pista path {
+  fill: none;
+  stroke-linejoin: miter;
+}
+
+.pista__contorno {
+  stroke: #0b0c0f;
+}
+
+.pista__zebra-base {
+  stroke: #f2f2f2;
+}
+
+.pista__zebra {
+  stroke: var(--marca);
+  stroke-dasharray: 14 14;
+}
+
+.pista__asfalto {
+  stroke: #2b2e35;
+}
+
+.pista__faixa {
+  stroke: #f2f2f2;
+  stroke-width: 2;
+  stroke-dasharray: 12 14;
+  opacity: 0.6;
+}
+
+.pista__xadrez {
+  stroke: url(#pista-xadrez);
 }
 
 /* Os rastros de LED: uma luz fina no meio da pista, azul (Skyline), com um traço largo e fraco por baixo (o brilho).
@@ -29,16 +58,15 @@
 .pista__rastro {
   fill: none;
   stroke: #2d8cff;
-  stroke-width: 4; /* 1 pixel da pixel art (PX) */
+  stroke-width: 3;
   stroke-linejoin: miter;
   stroke-linecap: square;
-  shape-rendering: crispEdges; /* sem suavizar as bordas: o traço cai inteiro nos pixels da pista */
   opacity: 0.9;
 }
 
 /* As variações só sobrescrevem o que muda (mesma especificidade, vem depois: vence). */
 .pista__rastro--brilho {
-  stroke-width: 12; /* 3 pixels: o brilho em volta, também em pixels */
+  stroke-width: 10;
   opacity: 0.25;
 }
 
@@ -47,7 +75,7 @@
   stroke: #ff7a1a;
 }
 
-/* O neon respira devagar. Só a opacidade do grupo anima: o desenho dos pixels não muda. */
+/* O neon respira devagar. Só a opacidade do grupo anima: o desenho não muda. */
 .carro__neon {
   animation: neon-respira 2.4s ease-in-out infinite;
 }
@@ -69,13 +97,9 @@
 }
 
 /* ---------- A bandeira de chegada ---------- */
-.bandeira__mastro,
-.bandeira__ponta {
-  fill: #c9cfd6;
-}
-
-/* Os pixels da bandeira sem suavização nas bordas: ampliados, continuam blocos nítidos. */
-.bandeira {
-  shape-rendering: crispEdges;
+.bandeira__mastro {
+  stroke: #c9cfd6;
+  stroke-width: 2;
+  stroke-linecap: round;
 }
 

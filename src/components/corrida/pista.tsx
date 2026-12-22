@@ -1,13 +1,11 @@
 import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 import { motion, useMotionValueEvent, useSpring, useTransform, type MotionValue } from 'motion/react'
-import { PX } from '../../efeitos/pixel'
 import { FAIXA_RIVAL, COMPRIMENTO_CARRO, SKYLINE, SUPRA, orientacao, teto, vantagemDoRival, type Carro } from './carros'
-import { LEITURA, RETA_DO_TOPO, caminhoParalelo, pontoEm, type Geometria } from './geometria'
-import { desenharPista } from './pista-pixel'
+import { LARGURA_ASFALTO, LARGURA_PISTA, LEITURA, RETA_DO_TOPO, caminhoParalelo, pontoEm, type Geometria } from './geometria'
 import { Cauda, ImagemDoCarro } from './carro'
 
 /**
- * A Pista: o desenho de UM trecho do percurso, com a pista pixelada, os rastros de LED e os dois carros. Vai dentro de
+ * A Pista: o desenho de UM trecho do percurso, com a pista, os rastros de LED e os dois carros. Vai dentro de
  * um <svg>, nas coordenadas da geometria.
  *
  * Ela não sabe de scroll. Recebe só duas coisas: a geometria do caminho e `comprimento`, o quanto já foi percorrido
@@ -19,6 +17,9 @@ import { Cauda, ImagemDoCarro } from './carro'
  * Os ids do <defs> (degradês, recortes das rodas) se repetem nos dois trechos. Como as definições são idênticas, o
  * url(#id) que pega a primeira da página desenha igual nos dois.
  */
+/** O comprimento das linhas quadriculadas de largada e chegada, em px do caminho. */
+export const XADREZ = 16
+
 export function Pista({
   geo,
   comprimento,
@@ -43,8 +44,27 @@ export function Pista({
   /** Desenhado por cima da pista e por baixo dos carros (a bandeira de chegada). */
   children?: ReactNode
 }) {
-  // A pista só muda quando a geometria muda: pintada uma vez (useMemo), não a cada quadro.
-  const pista = useMemo(() => desenharPista(geo, { largada, chegada, desde: geo.acima }), [geo, largada, chegada])
+  // O caminho da pista DESENHADA: o mesmo do percurso, mas começando em geo.acima. O trecho emprestado (acima) é
+  // desenhado pelo trecho de cima; aqui ele seria uma pista dupla. Recalculado só quando a geometria muda (useMemo).
+  const dPista = useMemo(() => {
+    let d = ''
+    for (const s of geo.segmentos) {
+      if (s.inicio + s.comprimento <= geo.acima) continue // inteiro dentro do trecho emprestado: pula
+      if (!d) {
+        const p = pontoEm(geo, Math.max(geo.acima, s.inicio))
+        d = `M${p.x} ${p.y}`
+      }
+      d += ` L${s.x2} ${s.y2}`
+    }
+    return d
+  }, [geo])
+
+  // As linhas quadriculadas de largada e chegada: um pedacinho do caminho (XADREZ px) pintado com o padrão xadrez.
+  const trecho = (de: number, ate: number) => {
+    const a = pontoEm(geo, de)
+    const b = pontoEm(geo, ate)
+    return `M${a.x} ${a.y} L${b.x} ${b.y}`
+  }
 
   // A troca de trecho. Antes do ponto emprestado (geo.acima), quem mostra os carros é o trecho de cima; depois de
   // `ate`, o de baixo. Sem fade: os dois calculam o MESMO ponto da tela no mesmo quadro, então a troca não aparece.
@@ -131,6 +151,13 @@ export function Pista({
   return (
     <>
       <defs>
+        {/* O xadrez das linhas de largada e chegada: um ladrilho de 8 × 8 px com dois quadrados escuros em diagonal
+            sobre o fundo claro. userSpaceOnUse: o ladrilho é medido em px da página, e não no tamanho do traço. */}
+        <pattern id="pista-xadrez" width="8" height="8" patternUnits="userSpaceOnUse">
+          <rect width="8" height="8" fill="#f2f2f2" />
+          <rect width="4" height="4" fill="#16181c" />
+          <rect x="4" y="4" width="4" height="4" fill="#16181c" />
+        </pattern>
         {/* As cores vão no style, e não em stopColor="var(--marca)": atributos de apresentação do SVG não leem
               variáveis CSS, e o degradê ficava preto. O degradê da cauda: transparente atrás, branco-quente no carro. */}
         {[SKYLINE, SUPRA].map((carro) => (
@@ -172,9 +199,24 @@ export function Pista({
         </filter>
       </defs>
 
-      {/* A PISTA, em pixel art: uma imagem de baixa resolução (1 pixel dela = PX px na tela), pintada pixel a pixel
-            por desenharPista() e ampliada sem suavizar (image-rendering: pixelated, no CSS). */}
-      <image className="pista" href={pista.url} x={0} y={0} width={pista.largura * PX} height={pista.altura * PX} />
+      {/* A PISTA, vetorial: quatro traços sobre o mesmo caminho, do mais largo (embaixo) ao mais fino (em cima).
+            Cada traço cobre o miolo do anterior, e o que sobra dele na borda vira uma camada:
+              1. o contorno escuro;
+              2. a zebra: um traço branco inteiro e, por cima, o vermelho TRACEJADO (stroke-dasharray: 14 px de
+                 vermelho, 14 de vão): os vãos mostram o branco, e os dois juntos fazem os blocos da zebra;
+              3. o asfalto, mais estreito: cobre o meio da zebra, que fica só nas beiradas;
+              4. a faixa central, fina e tracejada. */}
+      <g className="pista">
+        <path className="pista__contorno" d={dPista} strokeWidth={LARGURA_PISTA + 4} />
+        <path className="pista__zebra-base" d={dPista} strokeWidth={LARGURA_PISTA} />
+        <path className="pista__zebra" d={dPista} strokeWidth={LARGURA_PISTA} />
+        <path className="pista__asfalto" d={dPista} strokeWidth={LARGURA_ASFALTO} />
+        <path className="pista__faixa" d={dPista} />
+        {largada && <path className="pista__xadrez" d={trecho(0, XADREZ)} strokeWidth={LARGURA_PISTA} />}
+        {chegada && (
+          <path className="pista__xadrez" d={trecho(geo.total - XADREZ, geo.total)} strokeWidth={LARGURA_PISTA} />
+        )}
+      </g>
 
       {children}
 

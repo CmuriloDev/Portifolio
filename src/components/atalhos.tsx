@@ -1,24 +1,20 @@
 import type { ReactNode } from 'react'
 import { contato } from '../dados/curriculo'
-import './moedas.css'
+import './atalhos.css'
 
 /**
- * Moedas: os atalhos de contato da Abertura (GitHub, LinkedIn, Currículo, WhatsApp, E-mail), como moedas de jogo em pixel art.
- *
- * A regra do tema: a moeda é a FORMA (a borda em pixel, o dourado); o logo e o destino são a SUBSTÂNCIA. Por isso o
- * logo é um SVG vetorial nítido, e não pixelado: pelo mesmo motivo que os carros ficaram suaves (ADR 0002), um logo em
- * pixels fica ilegível nesse tamanho.
+ * Atalhos: os contatos da Abertura (GitHub, LinkedIn, Currículo, WhatsApp, E-mail), como botões redondos e discretos,
+ * logo abaixo do cargo: "quem é → onde achar" num bloco só.
  *
  * Os links vêm de `contato` (dados/curriculo.ts), os mesmos do Capítulo Contato: uma fonte só, nunca desencontram.
- * As moedas não giram: movimento contínuo ao lado do nome roubaria a atenção do título.
  */
 
-type Moeda = { nome: string; href: string; icone: ReactNode; externo?: boolean; baixar?: string }
+type Atalho = { nome: string; href: string; icone: ReactNode; externo?: boolean; baixar?: string }
 
 // O currículo mora em public/: o Vite o serve na raiz. BASE_URL é o prefixo do site (/ ou o caminho do repositório).
 const CURRICULO = `${import.meta.env.BASE_URL}curriculo-carlos-murilo.pdf`
 
-const MOEDAS: Moeda[] = [
+const ATALHOS: Atalho[] = [
   {
     nome: 'GitHub',
     href: contato.github,
@@ -83,13 +79,13 @@ const MOEDAS: Moeda[] = [
   },
 ]
 
-export default function Moedas() {
+export default function Atalhos() {
   return (
-    <nav className="moedas" aria-label="Contatos">
-      {MOEDAS.map((m) => (
+    <nav className="atalhos" aria-label="Contatos">
+      {ATALHOS.map((m) => (
         <a
           key={m.nome}
-          className="moeda"
+          className="atalho"
           href={m.href}
           aria-label={m.nome}
           data-nome={m.nome}
@@ -98,14 +94,9 @@ export default function Moedas() {
           // download: o navegador baixa o arquivo, com esse nome, em vez de abri-lo.
           {...(m.baixar ? { download: m.baixar } : {})}
         >
-          {/* A moeda: a borda escura (fora) e o dourado (dentro), as duas recortadas no mesmo círculo em degraus. */}
-          <span className="moeda__borda" aria-hidden="true">
-            <span className="moeda__face">
-              <svg className="moeda__icone" viewBox="0 0 24 24" fill="currentColor">
-                {m.icone}
-              </svg>
-            </span>
-          </span>
+          <svg className="atalho__icone" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            {m.icone}
+          </svg>
         </a>
       ))}
     </nav>

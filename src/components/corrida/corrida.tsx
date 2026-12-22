@@ -1,9 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react'
-import { PX, naGrade } from '../../efeitos/pixel'
 import { LARGURA_PISTA, LEITURA, MOLA, RETA_DO_TOPO, interpolar, medir, type Geometria } from './geometria'
-import { CHEGADA } from './pista-pixel'
-import { Pista } from './pista'
+import { Pista, XADREZ } from './pista'
 import { BandeiraDeChegada } from './bandeira-de-chegada'
 import './corrida.css'
 
@@ -12,7 +10,6 @@ import './corrida.css'
  * Este arquivo só COMPÕE as peças; cada uma mora no seu módulo:
  *   - carros.ts: os dados dos carros, a disputa entre eles e como ficam virados na pista;
  *   - geometria.ts: medir a página, montar o caminho e mapear o scroll para o comprimento dele;
- *   - pista-pixel.ts: pintar a pista em pixel art;
  *   - carro.tsx e bandeira-de-chegada.tsx: os desenhos.
  *
  * Como funciona, em quatro passos:
@@ -30,8 +27,7 @@ import './corrida.css'
  *
  * 4. RESPEITAR. Quem pede movimento reduzido vê a pista e os rastros inteiros, parados, sem os carros.
  *
- * ADR 0001: carros e rastros são do Motion (o scroll é a fonte). A única ilha rAF é o pano da bandeira, que é dono só
- * das colunas dele.
+ * ADR 0001: carros e rastros são do Motion (o scroll é a fonte).
  */
 
 /** Em que ponto do site inteiro (0 a 1) este trecho começa: antes dele vem a Curva. Só a disputa entre os carros usa. */
@@ -114,19 +110,16 @@ function Percurso({
         noSite={(c) => INICIO_NO_SITE + (1 - INICIO_NO_SITE) * Math.min(1, c / geo.total)}
         chegada
       >
-        {/* A bandeira de chegada, fincada na beirada da pista EM CIMA da linha quadriculada de chegada (que
-              desenharPista() pinta nos últimos CHEGADA px do caminho). Ela tremula no sentido em que o carro chega. */}
+        {/* A bandeira de chegada, fincada na beirada da pista EM CIMA da linha quadriculada de chegada (os últimos
+              XADREZ px do caminho), virada para o sentido em que o carro chega. */}
         {(() => {
           const ultimo = geo.segmentos[geo.segmentos.length - 1]
           const sentido = ultimo.x2 >= ultimo.x1 ? 1 : -1
           return (
             <BandeiraDeChegada
-              x={naGrade(ultimo.x2 - sentido * (CHEGADA / 2))}
-              y={naGrade(ultimo.y2 - LARGURA_PISTA / 2) - PX / 2}
+              x={ultimo.x2 - sentido * (XADREZ / 2)}
+              y={ultimo.y2 - LARGURA_PISTA / 2}
               sentido={sentido}
-              comprimento={comprimento}
-              total={geo.total}
-              estatico={estatico}
             />
           )
         })()}

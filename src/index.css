@@ -1,5 +1,5 @@
 /* Tokens: as cores do site num lugar só. Trocar aqui troca em todo lugar.
-   Tema corrida pixelada: o site é a pista à noite, escura, com o vermelho da zebra como cor da marca (neutro entre
+   Tema corrida: o site é a pista à noite, escura, com o vermelho da zebra como cor da marca (neutro entre
    os dois carros). Só a Abertura (a largada, com a foto) é creme. */
 :root {
   --fundo: #0a0d0b; /* o Grid: quase preto, puxado para o verde */
@@ -9,6 +9,9 @@
   --tinta-creme: #111111; /* texto sobre o creme */
   --marca: #e10600; /* o vermelho da zebra: a cor da marca */
   --marca-quente: #ffe3e0; /* a versão clara da marca, para brilhos */
+  /* As fontes (registradas em main.tsx). A de código serve aos números e rótulos: lembra programação e telemetria. */
+  --fonte-titulo: 'Space Grotesk Variable', system-ui, sans-serif;
+  --fonte-codigo: 'JetBrains Mono Variable', ui-monospace, monospace;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color-scheme: dark;
 }
@@ -21,14 +24,3 @@ body {
   color: var(--tinta);
 }
 
-/* O cursor em pixel art (src/assets): a seta creme no geral e a vermelha sobre o que dá para clicar, no lugar da
-   "mãozinha". "0 0" é o ponto que clica: a ponta da seta. auto e pointer são a reserva, se a imagem não carregar. */
-html {
-  cursor: url('./assets/cursor.svg') 0 0, auto;
-}
-
-a,
-button,
-[role='button'] {
-  cursor: url('./assets/cursor-link.svg') 0 0, pointer;
-}

@@ -1,0 +1,76 @@
+/* O Circuito cobre a Abertura inteira, atrás de tudo (z-index 0), sem roubar o mouse. A cor de tudo vem de --tinta
+   com pouca opacidade (color-mix): o desenho é uma marca d'água, nunca disputa com o texto. */
+.circuito {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  --traco: color-mix(in srgb, var(--tinta) 22%, transparent);
+}
+
+/* O ponto da malha. (Nada de fill no <rect> da malha pelo CSS: o CSS vence o atributo fill="url(...)" e apagaria o
+   padrão.) */
+#circuito-malha circle {
+  fill: color-mix(in srgb, var(--tinta) 14%, transparent);
+}
+
+.circuito__leito,
+.circuito__trilha,
+.circuito__setor,
+.circuito__ramal {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.circuito__leito {
+  stroke: color-mix(in srgb, var(--tinta) 5%, transparent);
+  stroke-width: 22;
+}
+
+.circuito__trilha {
+  stroke: var(--traco);
+  stroke-width: 1.5;
+}
+
+.circuito__setor {
+  stroke: color-mix(in srgb, var(--marca) 55%, transparent);
+  stroke-width: 2.5;
+}
+
+.circuito__largada {
+  stroke: color-mix(in srgb, var(--tinta) 40%, transparent);
+  stroke-width: 3;
+}
+
+.circuito__ramal {
+  stroke: var(--traco);
+  stroke-width: 1;
+}
+
+/* A via: um anel (preenchida com o fundo, contornada com o traço), como o furo metalizado da placa. */
+.circuito__via {
+  fill: var(--fundo);
+  stroke: var(--traco);
+  stroke-width: 1.5;
+}
+
+.circuito__pad {
+  fill: var(--traco);
+}
+
+.circuito__texto {
+  fill: color-mix(in srgb, var(--tinta) 42%, transparent);
+  font-family: var(--fonte-codigo);
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+
+/* No celular o desenho seria cortado demais pelo "slice": some, e fica só o creme. */
+@media (max-width: 640px) {
+  .circuito {
+    display: none;
+  }
+}

@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react'
 import foto from '../../photos/foto-portifolio.png'
 import Mascara from './mascara'
 import Construindo from './construindo'
-import Moedas from './moedas'
+import Atalhos from './atalhos'
+import Circuito from './circuito'
 import { criarTinta } from '../efeitos/tinta'
 import './abertura.css'
 
@@ -10,8 +11,8 @@ import './abertura.css'
  * Abertura — o primeiro Capítulo da Narrativa.
  *
  * Camadas empilhadas (de trás para a frente):
- *   0. o fundo creme liso e, no pé da tela, uma faixa de zebra parada (só CSS): o tema num traço só, para o
- *      conteúdo (nome, cargo, contatos) ser o protagonista;
+ *   0. o fundo: o Circuito (um autódromo em trilhas de placa eletrônica, parado e com pouco contraste) e, no pé da
+ *      tela, uma faixa de zebra parada (só CSS). O conteúdo (nome, cargo, contatos) é o protagonista;
  *   1. o retrato: a foto e, por cima dela, a Máscara, que só aparece onde o ponteiro passa (efeito tinta);
  *   2. o topo (nome + apresentação, no canto superior esquerdo) e a dica de rolagem, por cima de tudo.
  */
@@ -39,6 +40,9 @@ export default function Abertura() {
 
   return (
     <section className="abertura" id="abertura">
+      {/* O fundo: um autódromo desenhado como as trilhas de uma placa de circuito. Parado, com pouco contraste. */}
+      <Circuito />
+
       {/* A zebra no pé da tela: o único elemento de corrida da Abertura, parado. Só CSS. */}
       <div className="abertura__zebra" aria-hidden="true" />
 
@@ -49,7 +53,7 @@ export default function Abertura() {
           Desenvolvedor Full-Stack e AI Engineer
         </p>
         {/* Os atalhos de contato, logo abaixo de quem eu sou: "quem é → onde achar" num bloco só. */}
-        <Moedas />
+        <Atalhos />
       </header>
 
       <div ref={retratoRef} className="abertura__retrato">
@@ -60,7 +64,7 @@ export default function Abertura() {
       <Construindo />
 
       <span className="abertura__rolar" aria-hidden="true">
-        ▶ role para largar
+        {'// role para começar ↓'}
       </span>
     </section>
   )
