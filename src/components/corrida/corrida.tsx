@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react'
-import { LARGURA_PISTA, LEITURA, MOLA, RETA_DO_TOPO, interpolar, medir, type Geometria } from './geometria'
+import { useReducedMotion, useScroll, useTransform } from 'motion/react'
+import { LARGURA_PISTA, LEITURA, RETA_DO_TOPO, interpolar, medir, type Geometria } from './geometria'
 import { Pista, XADREZ } from './pista'
 import { BandeiraDeChegada } from './bandeira-de-chegada'
 import './corrida.css'
@@ -22,7 +22,7 @@ import './corrida.css'
  *    fica sempre perto dela. Um trecho horizontal não tem altura, então cada curva ganha uma "janela" de scroll
  *    (JANELA px) para o carro cruzar a tela. O resultado é uma tabela scroll → comprimento do caminho.
  *
- * 3. ANIMAR. Esse comprimento vira um MotionValue suavizado por mola (useSpring). Dele saem o pathLength dos rastros
+ * 3. ANIMAR. Esse comprimento vira um MotionValue, que segue o scroll real (a rolagem suave é do navegador). Dele saem o pathLength dos rastros
  *    de LED, a posição dos dois carros (o rival com a vantagem dele, numa faixa ao lado) e o giro das rodas.
  *
  * 4. RESPEITAR. Quem pede movimento reduzido vê a pista e os rastros inteiros, parados, sem os carros.
@@ -79,14 +79,11 @@ function Percurso({
   estatico: boolean
 }) {
   const { scrollY } = useScroll()
-  // Passo 3 (antes do 2): a mola vai no SCROLL, e não no comprimento, com a MESMA MOLA da Curva. Os dois trechos leem o
-  // mesmo scroll suavizado: na emenda, os carros dos dois estão no mesmo ponto no mesmo quadro.
-  const scrollSuave = useSpring(scrollY, MOLA)
-
   // Passo 2 em ação: scroll da página → posição da linha de leitura dentro do caminho → comprimento do caminho.
   // O topo do caminho é o topo do rastro menos o trecho emprestado (geo.acima). scrollY (o real) entra só para achar
-  // o topo na página: getBoundingClientRect é relativo à tela de AGORA, não à suavizada.
-  const comprimento = useTransform(scrollSuave, (y) => {
+  // o topo na página. O scroll é o REAL, o mesmo da Curva e do layout: na emenda, os carros dos dois trechos estão
+  // no mesmo ponto da tela no mesmo quadro, em qualquer velocidade (veja o comentário do progresso em curva.tsx).
+  const comprimento = useTransform(scrollY, (y) => {
     const el = raiz.current
     if (!el) return 0
     const topo = el.getBoundingClientRect().top + scrollY.get() - geo.acima

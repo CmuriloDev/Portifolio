@@ -1,9 +1,9 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
-import { motion, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react'
+import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react'
 import { naGrade } from '../efeitos/pixel'
 import { Sobre, Stack } from './capitulos'
 import { COMPRIMENTO_CARRO } from './corrida/carros'
-import { LEITURA, MOLA, RETA_DO_TOPO, margemDaPista, montar, type Geometria } from './corrida/geometria'
+import { RETA_DO_TOPO, margemDaPista, montar, type Geometria } from './corrida/geometria'
 import { Pista } from './corrida/pista'
 import './curva.css'
 
@@ -20,14 +20,16 @@ const FIM_NO_SITE = 0.25
  *   - dentro do palco, a faixa tem duas telas de largura; o progresso vertical do trilho vira translateX nela.
  *
  * A pista (com os carros) é desenhada DENTRO da faixa, então anda junto com o conteúdo. Ela:
- *   1. nasce no topo do Sobre, no centro (logo abaixo do pé da avenida da Abertura), desvia até a margem esquerda e
- *      desce até o pé do Sobre;
- *   2. vira para a direita e atravessa o Sobre e a Stack;
- *   3. vira para baixo na margem direita da Stack e desce até um carro ALÉM do pé da tela (o palco corta): os carros
- *      saem por baixo, e a Corrida os recebe no topo da Experiência, na mesma margem.
+ *   1. nasce no topo do Sobre, no centro, desvia até a margem esquerda e desce até o pé do Sobre;
+ *   2. vira para a direita e atravessa o Sobre até a divisa com a Stack;
+ *   3. sobe pela divisa, atravessa o topo da Stack e desce pela margem direita até o pé da tela.
  *
- * O progresso (de 0 a 1) usa offset ['start end', 'end end']: começa quando o topo do trilho aparece no pé da tela.
- * A primeira tela desse percurso é o Sobre SUBINDO (antes de fixar): é aí que os carros fazem a parte 1.
+ * A faixa NUNCA para: do momento em que o palco gruda até o fim do trilho, ela anda em velocidade constante. Quem se
+ * adapta são os carros, que andam mais rápido que a tela nas retas verticais para continuarem visíveis. A descida do
+ * passo 1 acontece antes de grudar, com o Sobre ainda subindo. No fim do trilho os carros estão na quina de cima à
+ * direita, e a Corrida os assume dali (veja RETA_DA_TROCA em geometria.ts).
+ *
+ * O progresso (de 0 a 1) vai de 'start end' a 'end end': começa quando o topo do trilho aparece no pé da tela.
  */
 export default function Curva() {
   const trilhoRef = useRef<HTMLElement>(null)
@@ -72,36 +74,29 @@ function Faixa({
   tela: { largura: number; altura: number; trilho: number }
   reduzido: boolean
 }) {
-  // O progresso (0 a 1) do trilho, de 'start end' (topo do trilho no pé da tela) a 'end end' (pé no pé). Calculado à
-  // mão sobre o scroll suavizado com a MESMA MOLA da Corrida: os dois trechos andam juntos, quadro a quadro.
+  // O progresso (0 a 1) do trilho, de 'start end' (topo do trilho no pé da tela) a 'end end' (pé no pé), do scroll
+  // REAL, sem mola, para a faixa E para os carros. O palco fixado (sticky) e a página são movidos pelo navegador na
+  // hora; se a faixa ou os carros seguissem um scroll suavizado (atrasado), rolando rápido eles ficariam fora de
+  // sincronia com o layout: a faixa deslizava depois de soltar, e na troca com a Corrida os carros pulavam de uma
+  // quina para a outra. A suavidade da rolagem fica com o navegador (rolagem suave), que já a faz antes de nós.
   const { scrollY } = useScroll()
-  const scrollSuave = useSpring(scrollY, MOLA)
-  const p = useTransform(scrollSuave, (y) => {
+  const progresso = (y: number) => {
     const el = trilho.current
     if (!el) return 0
     const topo = el.getBoundingClientRect().top + scrollY.get() // topo do trilho na página
     return (y - (topo - tela.altura)) / tela.trilho
-  })
+  }
+  const p = useTransform(scrollY, progresso)
 
   // O ponto em que o palco gruda: depois de uma tela inteira de subida, em fração do trilho.
   const gruda = tela.altura / tela.trilho
-  // A largada é dada com o Sobre na metade da subida: os carros não ficam esperando o Sobre grudar.
+  // A largada é dada com o Sobre na metade da subida.
   const partida = gruda * 0.5
-  // Os marcos do roteiro depois de grudar, em fração do trilho (R = o que sobra depois de grudar).
-  const R = 1 - gruda
-  const fimDescida = gruda + 0.14 * R // 1. desceu pela margem esquerda do Sobre
-  const naDivisa = gruda + 0.36 * R // 2. chegou à divisa Sobre | Stack (a faixa andou meia tela)
-  const noTopo = gruda + 0.5 * R // 3. subiu pela divisa até o topo
-  const naDireita = gruda + 0.82 * R // 4. atravessou o topo da Stack (a faixa andou a tela inteira)
-  //                                    5. desce pela margem direita até a linha de leitura, onde a Corrida assume
+  const R = 1 - gruda // o que sobra do trilho depois de grudar: a parte horizontal
 
-  // A faixa: parada na descida; anda meia tela até a divisa ficar no meio da tela; parada na subida (as duas metades
-  // visíveis); anda o resto pelo topo da Stack.
-  const x = useTransform(
-    p,
-    [fimDescida, naDivisa, noTopo, naDireita],
-    [0, -tela.largura / 2, -tela.largura / 2, -tela.largura],
-  )
+  // A faixa anda SEMPRE, em velocidade constante, do momento em que gruda até o fim do trilho: a tela nunca para.
+  // useTransform com duas listas é interpolação linear: de gruda a 1, x vai de 0 a uma tela inteira para a esquerda.
+  const x = useTransform(p, [gruda, 1], [0, -tela.largura])
 
   // O caminho da pista, em coordenadas da faixa (duas telas de largura).
   const L = tela.largura
@@ -129,7 +124,17 @@ function Faixa({
       // Até o pé do palco: dali para baixo, a pista é da Corrida.
       { x: direita, y: A },
     ]
-    return { largura: 2 * L, altura: A, ...montar(pontos), curvas: [], entrada: [], saida: [], acima: 0 }
+    return {
+      largura: 2 * L,
+      altura: A,
+      ...montar(pontos),
+      curvas: [],
+      entrada: [],
+      saida: [],
+      acima: 0,
+      emprestado: 0,
+      troca: 0,
+    }
   }, [L, A, centro, margem, desvio, baixo, divisa, topo, direita])
 
   // Onde cada trecho termina, em comprimento do caminho (s = segmentos: 0 a largada, 1 o desvio, 2 a descida...).
@@ -137,16 +142,18 @@ function Faixa({
   // Na largada, o Skyline já está na reta de cima, inteiro: a frente dele fica um carro e um respiro depois da curva.
   // O rival larga à frente (a vantagem dele), na mesma reta.
   const largada = fim(0) + COMPRIMENTO_CARRO + 24
-  // A entrega: a frente do Skyline na linha de leitura (LEITURA da tela), descendo a margem direita. É a regra da
-  // Corrida; no fim do trilho, quando o palco solta, as duas contas dão o mesmo ponto e a Corrida assume os carros.
-  const entrega = fim(5) + A * LEITURA - topo
-
-  // O comprimento percorrido (a frente do Skyline): parado na largada enquanto o Sobre sobe; depois cada trecho anda
-  // na sua fatia do scroll. useTransform com duas listas faz a interpolação linear entre os pares.
+  // O roteiro dos carros. Como a tela não para, eles andam mais rápido que ela nos trechos em que ela os deixaria para
+  // trás, e sempre ficam visíveis:
+  //   - antes de grudar, enquanto o Sobre ainda sobe: terminam a reta de cima e DESCEM a margem esquerda. A descida
+  //     acompanha a tela subindo (o pé do Sobre só aparece quando ele gruda, junto com os carros);
+  //   - na metade da parte horizontal, chegam à divisa (no meio da tela) pela reta de baixo;
+  //   - sobem a divisa rápido (até 65%) e atravessam o topo da Stack;
+  //   - no fim do trilho, estão na quina de cima à direita: a troca com a Corrida, que os leva para baixo já com a
+  //     página rolando na vertical.
   const comprimento = useTransform(
     p,
-    [0, partida, fimDescida, naDivisa, noTopo, naDireita, 1],
-    [largada, largada, fim(2), fim(3), fim(4), fim(5), entrega],
+    [0, partida, gruda * 0.65, gruda, gruda + 0.5 * R, gruda + 0.65 * R, 1],
+    [largada, largada, fim(1), fim(2), fim(3), fim(4), fim(5)],
   )
 
   return (
@@ -173,7 +180,7 @@ function Faixa({
           estatico={reduzido}
           noSite={(c) => FIM_NO_SITE * Math.min(1, c / geo.total)}
           largada
-          ate={entrega}
+          ate={fim(5)}
         />
       </svg>
     </motion.div>

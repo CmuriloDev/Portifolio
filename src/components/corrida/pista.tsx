@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 import { motion, useMotionValueEvent, useSpring, useTransform, type MotionValue } from 'motion/react'
 import { FAIXA_RIVAL, COMPRIMENTO_CARRO, SKYLINE, SUPRA, orientacao, teto, vantagemDoRival, type Carro } from './carros'
-import { LARGURA_ASFALTO, LARGURA_PISTA, LEITURA, RETA_DO_TOPO, caminhoParalelo, pontoEm, type Geometria } from './geometria'
+import { LARGURA_PISTA, caminhoParalelo, pontoEm, type Geometria } from './geometria'
 import { Cauda, ImagemDoCarro } from './carro'
 
 /**
@@ -17,6 +17,9 @@ import { Cauda, ImagemDoCarro } from './carro'
  * Os ids do <defs> (degradês, recortes das rodas) se repetem nos dois trechos. Como as definições são idênticas, o
  * url(#id) que pega a primeira da página desenha igual nos dois.
  */
+/** A espessura de cada meio-fio, em px. */
+const MEIO_FIO = 3
+
 /** O comprimento das linhas quadriculadas de largada e chegada, em px do caminho. */
 export const XADREZ = 16
 
@@ -44,14 +47,14 @@ export function Pista({
   /** Desenhado por cima da pista e por baixo dos carros (a bandeira de chegada). */
   children?: ReactNode
 }) {
-  // O caminho da pista DESENHADA: o mesmo do percurso, mas começando em geo.acima. O trecho emprestado (acima) é
+  // O caminho da pista DESENHADA: o mesmo do percurso, mas começando em geo.emprestado. O trecho emprestado (acima) é
   // desenhado pelo trecho de cima; aqui ele seria uma pista dupla. Recalculado só quando a geometria muda (useMemo).
   const dPista = useMemo(() => {
     let d = ''
     for (const s of geo.segmentos) {
-      if (s.inicio + s.comprimento <= geo.acima) continue // inteiro dentro do trecho emprestado: pula
+      if (s.inicio + s.comprimento <= geo.emprestado) continue // inteiro dentro do trecho emprestado: pula
       if (!d) {
-        const p = pontoEm(geo, Math.max(geo.acima, s.inicio))
+        const p = pontoEm(geo, Math.max(geo.emprestado, s.inicio))
         d = `M${p.x} ${p.y}`
       }
       d += ` L${s.x2} ${s.y2}`
@@ -66,11 +69,9 @@ export function Pista({
     return `M${a.x} ${a.y} L${b.x} ${b.y}`
   }
 
-  // A troca de trecho. Antes do ponto emprestado (geo.acima), quem mostra os carros é o trecho de cima; depois de
-  // `ate`, o de baixo. Sem fade: os dois calculam o MESMO ponto da tela no mesmo quadro, então a troca não aparece.
-  // A entrada: o comprimento em que a frente do carro chega à linha de leitura com o trecho de cima já solto. O caminho
-  // começa na reta do topo dele (RETA_DO_TOPO), então são LEITURA da tela menos essa reta.
-  const entrada = geo.acima > 0 ? innerHeight * LEITURA - RETA_DO_TOPO : -Infinity
+  // A troca de trecho. Antes de geo.troca, quem mostra os carros é o trecho de cima; depois de `ate`, o de baixo. Sem
+  // fade: na troca, os dois trechos põem o carro no mesmo lugar e na mesma direção (veja medir), então ela não aparece.
+  const entrada = geo.emprestado > 0 ? geo.troca : -Infinity
   const rastrosVisiveis = useTransform(comprimento, (c) => (estatico || c >= entrada ? 1 : 0))
 
   // O rastro aceso termina na TRASEIRA do carro (comprimento - COMPRIMENTO_CARRO): a luz sai de trás dele, nunca da frente.
@@ -135,7 +136,7 @@ export function Pista({
     // No fim, c passa do total: o carro para com o centro na ponta do caminho (o Math.min dentro de colocar).
     colocar(carroRef.current, rodasRef.current, SKYLINE, c - COMPRIMENTO_CARRO / 2, 0)
     // Num trecho sem nada antes (a Curva), aparece suavemente na largada; nos outros, só existe entre entrada e ate.
-    const opacidade = c < entrada || c >= ate ? '0' : String(geo.acima > 0 ? 1 : Math.min(1, Math.max(0, c / 40)))
+    const opacidade = c < entrada || c >= ate ? '0' : String(geo.emprestado > 0 ? 1 : Math.min(1, Math.max(0, c / 40)))
     carroRef.current?.setAttribute('opacity', opacidade)
     velocidade.set(Math.min(Math.abs(comprimento.getVelocity()) / 1500, 1))
 
@@ -199,19 +200,16 @@ export function Pista({
         </filter>
       </defs>
 
-      {/* A PISTA, vetorial: quatro traços sobre o mesmo caminho, do mais largo (embaixo) ao mais fino (em cima).
-            Cada traço cobre o miolo do anterior, e o que sobra dele na borda vira uma camada:
-              1. o contorno escuro;
-              2. a zebra: um traço branco inteiro e, por cima, o vermelho TRACEJADO (stroke-dasharray: 14 px de
-                 vermelho, 14 de vão): os vãos mostram o branco, e os dois juntos fazem os blocos da zebra;
-              3. o asfalto, mais estreito: cobre o meio da zebra, que fica só nas beiradas;
-              4. a faixa central, fina e tracejada. */}
+      {/* A PISTA, minimalista: três traços sobre o mesmo caminho, do mais largo (embaixo) ao mais fino (em cima).
+            Cada traço cobre o miolo do anterior; o que sobra dele na beirada vira uma camada:
+              1. o meio-fio: um traço cinza, LARGURA_PISTA de largura;
+              2. o leito: um traço escuro MEIO_FIO * 2 px mais estreito, que cobre o miolo do meio-fio. Sobram MEIO_FIO
+                 px de cada lado: os dois meios-fios cinza;
+              3. as listras brancas no centro, tracejadas (stroke-dasharray: traço e vão). */}
       <g className="pista">
-        <path className="pista__contorno" d={dPista} strokeWidth={LARGURA_PISTA + 4} />
-        <path className="pista__zebra-base" d={dPista} strokeWidth={LARGURA_PISTA} />
-        <path className="pista__zebra" d={dPista} strokeWidth={LARGURA_PISTA} />
-        <path className="pista__asfalto" d={dPista} strokeWidth={LARGURA_ASFALTO} />
-        <path className="pista__faixa" d={dPista} />
+        <path className="pista__meio-fio" d={dPista} strokeWidth={LARGURA_PISTA} />
+        <path className="pista__leito" d={dPista} strokeWidth={LARGURA_PISTA - MEIO_FIO * 2} />
+        <path className="pista__listras" d={dPista} />
         {largada && <path className="pista__xadrez" d={trecho(0, XADREZ)} strokeWidth={LARGURA_PISTA} />}
         {chegada && (
           <path className="pista__xadrez" d={trecho(geo.total - XADREZ, geo.total)} strokeWidth={LARGURA_PISTA} />

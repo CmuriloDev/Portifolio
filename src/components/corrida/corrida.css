@@ -23,28 +23,20 @@
   stroke-linejoin: miter;
 }
 
-.pista__contorno {
-  stroke: #0b0c0f;
+.pista__meio-fio {
+  stroke: #5c616b;
 }
 
-.pista__zebra-base {
-  stroke: #f2f2f2;
+.pista__leito {
+  stroke: var(--fundo);
 }
 
-.pista__zebra {
-  stroke: var(--marca);
-  stroke-dasharray: 14 14;
-}
-
-.pista__asfalto {
-  stroke: #2b2e35;
-}
-
-.pista__faixa {
+/* As listras brancas do centro: 14 px de traço e 16 de vão. */
+.pista__listras {
   stroke: #f2f2f2;
   stroke-width: 2;
-  stroke-dasharray: 12 14;
-  opacity: 0.6;
+  stroke-dasharray: 14 16;
+  opacity: 0.85;
 }
 
 .pista__xadrez {

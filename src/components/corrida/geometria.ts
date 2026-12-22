@@ -10,9 +10,8 @@ export const margemDaPista = (largura: number) => Math.max(LARGURA_PISTA / 2 + 4
 
 /** Quantos px de scroll o carro leva para cruzar a tela numa curva. Maior = travessia mais lenta. */
 export const JANELA = 260
-/** A largura da pista, em px, de zebra a zebra. O asfalto é um pouco mais estreito (as zebras aparecem nas bordas). */
+/** A largura da pista, em px, de borda a borda: cabem os dois carros lado a lado. */
 export const LARGURA_PISTA = 40
-export const LARGURA_ASFALTO = 24
 
 /** Onde fica a linha de leitura, em fração da altura da tela. */
 export const LEITURA = 0.6
@@ -27,9 +26,6 @@ export interface Segmento {
   comprimento: number
 }
 
-/** A mola do scroll, a MESMA nos dois trechos (Curva e Corrida). Mesma entrada (scrollY) + mesma mola = o mesmo valor
- *  no mesmo quadro: é isso que deixa os carros trocarem de trecho sem tranco. */
-export const MOLA = { stiffness: 140, damping: 28, mass: 0.6 }
 
 /** A altura da reta do topo da Stack, onde a Curva atravessa: a Corrida começa nela (veja `acima` em medir). */
 export const RETA_DO_TOPO = 52
@@ -45,9 +41,18 @@ export interface Geometria {
   /** A tabela do passo 2: scroll (relativo ao topo do rastro) → comprimento. */
   entrada: number[]
   saida: number[]
-  /** Quanto do caminho fica ACIMA do rastro, emprestado do trecho de cima (0 se nada). Ali a pista não é pintada. */
+  /** Quantos px de altura o caminho sobe ACIMA do rastro, sobre o trecho de cima (0 se nada). O SVG sobe junto. */
   acima: number
+  /** Quanto do COMPRIMENTO do caminho é emprestado do trecho de cima (0 se nada): ali a pista não é pintada, porque
+   *  quem a pinta é o trecho de cima. */
+  emprestado: number
+  /** O comprimento em que este trecho assume os carros do trecho de cima (antes disso, os carros dele ficam ocultos). */
+  troca: number
 }
+
+/** O pedaço da reta do topo da Stack que a Corrida também percorre, antes da quina: um carro e um respiro. Assim, na
+ *  troca, o carro está na MESMA posição e na MESMA direção nos dois trechos (deitado na reta, com a frente na quina). */
+export const RETA_DA_TROCA = COMPRIMENTO_CARRO + 40
 
 /**
  * Monta os segmentos, o comprimento total e o `d` do SVG a partir dos vértices de um caminho só com retas horizontais
@@ -88,7 +93,9 @@ export function medir(raiz: HTMLElement, ladoInicial: 0 | 1 = 0, acima = 0): Geo
 
   // Os vértices: começa no topo, na margem do ladoInicial; em cada emenda vira para o outro lado.
   // Começa em y = 0: a ponta encosta na ponta do trecho de cima.
+  // Com trecho emprestado, o caminho começa um pouco antes da quina, na reta do topo (RETA_DA_TROCA), e só então desce.
   const pontos: { x: number; y: number }[] = [{ x: xs[ladoInicial], y: 0 }]
+  if (acima > 0) pontos.unshift({ x: xs[ladoInicial] - RETA_DA_TROCA, y: 0 })
   let lado: number = ladoInicial
   for (const cap of capitulos.slice(1)) {
     const y = cap.offsetTop + acima
@@ -115,12 +122,17 @@ export function medir(raiz: HTMLElement, ladoInicial: 0 | 1 = 0, acima = 0): Geo
 
   // Passo 2: a tabela scroll → comprimento. Para cada segmento horizontal, abrimos a janela em volta da altura dele.
   // Os trechos verticais entre duas janelas ficam com o scroll que sobrou (interpolação linear).
-  // No trecho emprestado, a tabela é a identidade (scroll = comprimento): a frente do carro fica EXATAMENTE na linha de
-  // leitura, a mesma regra que a Curva usa no fim dela. Os dois trechos põem o carro no mesmo ponto da tela.
-  const entrada: number[] = acima > 0 ? [0, acima] : [0]
-  const saida: number[] = acima > 0 ? [0, acima] : [0]
+  // O trecho emprestado. Na hora em que a Curva solta a tela, a linha de leitura está a `solta` px do topo do caminho,
+  // e os carros estão na quina (comprimento RETA_DA_TROCA): é a troca. Antes disso o comprimento fica abaixo da troca
+  // (os carros da Corrida ficam ocultos). Depois, o carro desce MAIS RÁPIDO que o scroll até alcançar a linha de
+  // leitura no topo do rastro (comprimento = RETA_DA_TROCA + acima). Dali em diante, a regra de sempre.
+  const emprestado = acima > 0 ? RETA_DA_TROCA + acima : 0
+  const solta = innerHeight * LEITURA - RETA_DO_TOPO
+  const entrada: number[] = acima > 0 ? [0, solta, acima] : [0]
+  const saida: number[] = acima > 0 ? [0, RETA_DA_TROCA, emprestado] : [0]
   const ultimoSegmento = segmentos[segmentos.length - 1]
   for (const s of segmentos) {
+    if (s.inicio < emprestado) continue // o trecho emprestado já está na tabela
     if (s.y1 !== s.y2) continue // vertical: entra só pelos pontos das janelas
     let antes = s.y1 - JANELA / 2
     // A chegada (último segmento): a linha de leitura nunca alcança o fim da página, então a janela dela termina
@@ -143,7 +155,7 @@ export function medir(raiz: HTMLElement, ladoInicial: 0 | 1 = 0, acima = 0): Geo
     return { ...p, em: s ? s.inicio : total }
   })
 
-  return { largura, altura, d, segmentos, total, curvas, entrada, saida, acima }
+  return { largura, altura, d, segmentos, total, curvas, entrada, saida, acima, emprestado, troca: RETA_DA_TROCA }
 }
 
 /** Interpolação linear numa tabela crescente (o "entre dois pontos" do passo 2). */
