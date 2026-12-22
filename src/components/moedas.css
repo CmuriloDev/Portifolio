@@ -1,0 +1,89 @@
+.moedas {
+  display: flex;
+  gap: 12px;
+  margin-top: 0.75rem;
+}
+
+/* O "círculo" em pixel art: um polígono em degraus numa grade de 12 × 12 (cada degrau = 1/12 = um pixel da arte).
+   clip-path recorta o elemento nesse formato: o que sai do polígono some. */
+.moeda__borda,
+.moeda__face {
+  clip-path: polygon(
+    33.3% 0, 66.7% 0, 66.7% 8.3%, 83.3% 8.3%, 83.3% 16.7%, 91.7% 16.7%, 91.7% 33.3%, 100% 33.3%,
+    100% 66.7%, 91.7% 66.7%, 91.7% 83.3%, 83.3% 83.3%, 83.3% 91.7%, 66.7% 91.7%, 66.7% 100%, 33.3% 100%,
+    33.3% 91.7%, 16.7% 91.7%, 16.7% 83.3%, 8.3% 83.3%, 8.3% 66.7%, 0 66.7%, 0 33.3%, 8.3% 33.3%,
+    8.3% 16.7%, 16.7% 16.7%, 16.7% 8.3%, 33.3% 8.3%
+  );
+}
+
+.moeda {
+  position: relative;
+  display: block;
+  color: #2a1d05; /* o logo: um marrom bem escuro, que contrasta com o dourado */
+  transition:
+    transform 0.15s steps(2), /* steps: o movimento anda em saltos, como sprite, e não deslizando */
+    filter 0.15s;
+}
+
+/* A borda: o dourado escuro de fora. A face fica 4 px (1 pixel da arte) para dentro, com o mesmo recorte: o que sobra
+   da borda em volta vira o contorno em degraus. */
+.moeda__borda {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  padding: 4px;
+  box-sizing: border-box;
+  background: #8a5a00;
+}
+
+.moeda__face {
+  display: grid;
+  place-items: center;
+  /* O brilho de pixel art: claro em cima à esquerda, dourado no meio, mais escuro embaixo. Faixas duras, sem degradê. */
+  background: linear-gradient(135deg, #ffe680 0 30%, #f5c542 30% 72%, #d99a1e 72%);
+}
+
+.moeda__icone {
+  width: 20px;
+  height: 20px;
+}
+
+/* Parece clicável: no hover e no foco do teclado, a moeda sobe 1 pixel da arte e brilha. Não gira. */
+.moeda:hover,
+.moeda:focus-visible {
+  transform: translateY(-4px);
+  filter: brightness(1.12) drop-shadow(0 4px 0 rgb(0 0 0 / 0.35));
+}
+
+.moeda:focus-visible {
+  outline: 3px solid var(--marca);
+  outline-offset: 4px;
+}
+
+/* O rótulo: o nome aparece embaixo da moeda no hover/foco, numa plaquinha escura (data-nome vem do JSX). */
+.moeda::after {
+  content: attr(data-nome);
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  translate: -50% 0;
+  padding: 4px 8px;
+  background: #16181c;
+  color: #f2f2f2;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.moeda:hover::after,
+.moeda:focus-visible::after {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moeda {
+    transition: none;
+  }
+}

@@ -11,15 +11,19 @@
   background: var(--fundo);
 }
 
-/* Camada 0: o cenário. O canvas cobre a seção inteira; o tamanho real dele (em pixels) é 1/4 da tela, e
-   image-rendering: pixelated o amplia sem suavizar: cada pixel do canvas vira um bloco nítido de 4 × 4 px. */
-.abertura__cenario {
+/* Camada 0: a zebra, colada no pé da tela, como a borda de uma pista: blocos vermelhos e brancos de 32 px (8 pixels
+   da arte), com um contorno escuro de 1 pixel (4 px) em cima. repeating-linear-gradient com paradas duras (0 32px,
+   32px 64px) desenha os blocos sem nenhuma imagem: a faixa se repete pela largura inteira. Logo abaixo começa o Sobre,
+   escuro: a zebra fica na divisa, como a zebra fica entre a pista e a grama. */
+.abertura__zebra {
   position: absolute;
-  inset: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 0;
-  width: 100%;
-  height: 100%;
-  image-rendering: pixelated;
+  height: 16px;
+  border-top: 4px solid #16181c;
+  background: repeating-linear-gradient(90deg, var(--marca) 0 32px, #f2f2f2 32px 64px);
 }
 
 /* Camada 2: o retrato, preso ao pé da tela e centralizado. left: 50% + translateX(-50%) é o jeito clássico de

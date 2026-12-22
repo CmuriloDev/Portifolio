@@ -2,43 +2,22 @@ import { useEffect, useRef } from 'react'
 import foto from '../../photos/foto-portifolio.png'
 import Mascara from './mascara'
 import Construindo from './construindo'
+import Moedas from './moedas'
 import { criarTinta } from '../efeitos/tinta'
-import { criarCenario } from '../efeitos/cenario'
-import { adicionar, remover } from '../lib/scheduler'
 import './abertura.css'
 
 /**
  * Abertura — o primeiro Capítulo da Narrativa.
  *
  * Camadas empilhadas (de trás para a frente):
- *   0. o cenário: uma avenida em pseudo-3D pixelado, com a cidade no horizonte (src/efeitos/cenario.ts), e o
- *      semáforo de largada (só CSS);
+ *   0. o fundo creme liso e, no pé da tela, uma faixa de zebra parada (só CSS): o tema num traço só, para o
+ *      conteúdo (nome, cargo, contatos) ser o protagonista;
  *   1. o retrato: a foto e, por cima dela, a Máscara, que só aparece onde o ponteiro passa (efeito tinta);
  *   2. o topo (nome + apresentação, no canto superior esquerdo) e a dica de rolagem, por cima de tudo.
  */
 export default function Abertura() {
   const retratoRef = useRef<HTMLDivElement>(null)
   const mascaraRef = useRef<SVGSVGElement>(null)
-  const cenarioRef = useRef<HTMLCanvasElement>(null)
-
-  // O cenário: uma ilha rAF no scheduler, ligada só enquanto a Abertura está na tela (IntersectionObserver).
-  // Com movimento reduzido, ele é pintado uma vez, parado, e nunca entra no laço.
-  useEffect(() => {
-    const canvas = cenarioRef.current
-    if (!canvas) return
-    const parado = matchMedia('(prefers-reduced-motion: reduce)').matches
-    const cenario = criarCenario(canvas, parado)
-    if (parado) {
-      cenario.start()
-      return () => cenario.stop()
-    }
-    const observador = new IntersectionObserver(([e]) => (e.isIntersecting ? adicionar(cenario) : remover(cenario)))
-    observador.observe(canvas)
-    return () => {
-      observador.disconnect()
-      remover(cenario)
-    }
-  }, [])
 
   // useEffect roda depois que o React montou o DOM: só aí os refs apontam para os elementos de verdade.
   useEffect(() => {
@@ -60,8 +39,8 @@ export default function Abertura() {
 
   return (
     <section className="abertura" id="abertura">
-      {/* O cenário em pseudo-3D pixelado, ocupando o fundo inteiro. Só decoração. */}
-      <canvas ref={cenarioRef} className="abertura__cenario" aria-hidden="true" />
+      {/* A zebra no pé da tela: o único elemento de corrida da Abertura, parado. Só CSS. */}
+      <div className="abertura__zebra" aria-hidden="true" />
 
       {/* Teste: o nome saiu do fundo e foi para o canto, como título, com a apresentação logo abaixo. */}
       <header className="abertura__topo">
@@ -69,6 +48,8 @@ export default function Abertura() {
         <p className="abertura__apresentacao">
           Desenvolvedor Full-Stack e AI Engineer
         </p>
+        {/* Os atalhos de contato, logo abaixo de quem eu sou: "quem é → onde achar" num bloco só. */}
+        <Moedas />
       </header>
 
       <div ref={retratoRef} className="abertura__retrato">
