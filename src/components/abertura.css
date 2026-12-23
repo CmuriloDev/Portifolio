@@ -43,12 +43,29 @@
   initial-value: 0px;
 }
 
-/* O capacete só aparece dentro de um círculo em volta do ponteiro. mask-image usa a imagem como molde: onde o molde
+/* O capacete só aparece dentro de um círculo em volta do ponteiro, e só sobre a cabeça (veja a silhueta abaixo). mask-image usa a imagem como molde: onde o molde
    é opaco, o elemento aparece; onde é transparente, some. O molde é um degradê radial com centro no ponteiro (--x e
    --y, escritos pelo JS): opaco até 70% do raio e esmaecendo até a borda, para o círculo não ter uma quina dura. */
 .abertura__capacete {
-  -webkit-mask-image: radial-gradient(circle var(--raio) at var(--x, 50%) var(--y, 50%), #000 70%, transparent 100%);
-  mask-image: radial-gradient(circle var(--raio) at var(--x, 50%) var(--y, 50%), #000 70%, transparent 100%);
+  -webkit-mask-image:
+    radial-gradient(circle var(--raio) at var(--x, 50%) var(--y, 50%), #000 70%, transparent 100%),
+    url('/abertura/silhueta.svg');
+  mask-image:
+    radial-gradient(circle var(--raio) at var(--x, 50%) var(--y, 50%), #000 70%, transparent 100%),
+    url('/abertura/silhueta.svg');
+  /* Uma configuração por camada, na mesma ordem: o círculo ocupa a caixa inteira; a silhueta "cobre" a caixa
+     (cover + center), exatamente como a foto com object-fit: cover, então o contorno cai em cima da cabeça. */
+  mask-size: 100% 100%, cover;
+  mask-position: 0 0, center;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%, cover;
+  -webkit-mask-position: 0 0, center;
+  -webkit-mask-repeat: no-repeat;
+  /* intersect: o capacete só aparece onde as DUAS camadas são opacas (dentro do círculo E dentro da silhueta). Fora
+     da cabeça, a foto do capacete (que difere da do rosto em detalhes de textura e luz) nunca aparece. O
+     -webkit-mask-composite usa outro nome para a mesma operação: source-in. */
+  mask-composite: intersect;
+  -webkit-mask-composite: source-in;
   transition: --raio 0.35s ease;
 }
 
