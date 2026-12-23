@@ -126,7 +126,7 @@
 .sobre__areas {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(1.5rem, 6vh, 4.5rem) clamp(1.25rem, 3vw, 3.5rem);
+  gap: clamp(1rem, 4vh, 3.5rem) clamp(1.25rem, 3vw, 3.5rem);
   min-height: 0;
   align-content: center;
 }
@@ -168,9 +168,258 @@
 
 .modulo__texto {
   margin: 0;
-  font-size: clamp(0.9rem, min(1.3vw, 2.3vh), 1.35rem);
-  line-height: 1.6;
+  font-size: clamp(0.85rem, min(1.3vw, 2vh), 1.35rem);
+  line-height: 1.55;
   color: color-mix(in srgb, var(--tinta) 82%, transparent);
+}
+
+/* ---------- Os desenhos (desenhos.tsx) ----------
+   A faixa do desenho, acima do título: a altura acompanha a tela (vh), para caber também num notebook baixo. O SVG
+   preenche a faixa sem distorcer ("meet") e fica encostado à esquerda, junto do título (xMinYMid, no SVG). */
+.modulo__desenho {
+  height: clamp(44px, 8.5vh, 120px);
+  margin-bottom: clamp(0rem, 0.8vh, 0.75rem);
+}
+
+.desenho {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* As famílias de traço: o contorno principal, o traço fraco (detalhes) e o forte (o que acende). Todos sem
+   preenchimento; a espessura não escala com o desenho (non-scaling-stroke), como no esqueleto do capacete. */
+.desenho__linha,
+.desenho__fraca,
+.desenho__forte,
+.desenho__trilho,
+.desenho__peca,
+.desenho__eixo,
+.desenho__pacote {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.desenho__linha {
+  stroke: color-mix(in srgb, var(--neon) 75%, transparent);
+  stroke-width: 1.25;
+}
+
+.desenho__linha--tracejada {
+  stroke-dasharray: 4 3;
+}
+
+.desenho__fraca {
+  stroke: color-mix(in srgb, var(--neon) 35%, transparent);
+  stroke-width: 1;
+}
+
+.desenho__forte {
+  stroke: var(--neon);
+  stroke-width: 1.5;
+  filter: drop-shadow(0 0 3px var(--neon-forte));
+}
+
+.desenho__rotulo {
+  fill: color-mix(in srgb, var(--neon) 80%, transparent);
+  font-family: var(--fonte-codigo);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+.desenho__rotulo--canto {
+  fill: color-mix(in srgb, var(--tinta) 40%, transparent);
+  font-size: 7px;
+  letter-spacing: 0.2em;
+}
+
+.desenho__rotulo--forte {
+  fill: var(--neon);
+}
+
+/* O módulo com o mouse em cima: o desenho todo fica um pouco mais aceso, junto com a animação de cada um. */
+.modulo .desenho {
+  opacity: 0.8;
+  transition: opacity 0.3s;
+}
+
+.modulo:hover .desenho {
+  opacity: 1;
+}
+
+.desenho__farol {
+  stroke: #e6f6ff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 4px #7cc4ff);
+}
+
+/* Motor: as galerias de admissão e escape (o trilho, fraco) e o pacote que corre sobre elas. O pacote é um tracejado de um
+   traço só (7 de 100, pathLength); animar o stroke-dashoffset de 100 a 0 o leva do começo ao fim da rota. Parado, o
+   pacote fica apagado e a animação pausada; no hover, acende e corre. */
+.desenho__trilho {
+  stroke: color-mix(in srgb, var(--tinta) 22%, transparent);
+  stroke-width: 3;
+}
+
+.desenho__pacote {
+  stroke-width: 2.5;
+  stroke-dasharray: 7 93;
+  opacity: 0;
+  animation: desenho-pacote 1.6s linear infinite paused;
+  transition: opacity 0.3s;
+}
+
+.desenho__pacote--azul {
+  stroke: #5fb4ff;
+  filter: drop-shadow(0 0 4px #2d8cff);
+}
+
+.desenho__pacote--laranja {
+  stroke: #ff9a4a;
+  filter: drop-shadow(0 0 4px #ff6a00);
+}
+
+.desenho--ativo .desenho__pacote {
+  opacity: 1;
+  animation-play-state: running;
+}
+
+@keyframes desenho-pacote {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Motor: os pistões sobem e descem (translateY, em unidades do SVG) e a faísca pisca no ponto morto superior (o
+   começo do ciclo). Os dois com o mesmo ciclo e o mesmo atraso por cilindro (vem do componente), então cada faísca
+   acontece com o seu pistão em cima. Parados, ficam no meio do curso, sem faísca. */
+.desenho__pistao {
+  animation: desenho-pistao 0.8s ease-in-out infinite paused;
+}
+
+.desenho__faisca {
+  fill: none;
+  stroke: #ffd27a;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  opacity: 0;
+  filter: drop-shadow(0 0 3px #ff9a4a);
+  animation: desenho-faisca 0.8s linear infinite paused;
+}
+
+.desenho--ativo .desenho__pistao,
+.desenho--ativo .desenho__faisca {
+  animation-play-state: running;
+}
+
+/* Sem o hover a faísca não aparece nem pausada no meio de um piscar. */
+.desenho:not(.desenho--ativo) .desenho__faisca {
+  animation: none;
+}
+
+@keyframes desenho-pistao {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(20px);
+  }
+}
+
+@keyframes desenho-faisca {
+  0%,
+  10% {
+    opacity: 1;
+  }
+  14%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Visão: o leque do sensor (o degradê vem do SVG), fraco parado e aceso no hover; a linha de varredura gira de uma
+   borda à outra do leque, em volta do sensor (transform-origin no ponto do sensor, em unidades do SVG). As caixas de
+   detecção em neon tracejado, com a etiqueta cheia em cima, como as de um modelo de visão computacional. */
+.desenho__leque {
+  opacity: 0.35;
+  transition: opacity 0.3s;
+}
+
+.desenho--ativo .desenho__leque {
+  opacity: 1;
+}
+
+.desenho__varredura {
+  stroke: var(--neon);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  opacity: 0;
+  filter: drop-shadow(0 0 3px var(--neon-forte));
+  transform-origin: 70px 57px;
+  animation: desenho-varredura 1.6s ease-in-out infinite alternate paused;
+}
+
+.desenho--ativo .desenho__varredura {
+  opacity: 1;
+  animation-play-state: running;
+}
+
+@keyframes desenho-varredura {
+  from {
+    transform: rotate(-26deg);
+  }
+  to {
+    transform: rotate(26deg);
+  }
+}
+
+.desenho__deteccao {
+  fill: color-mix(in srgb, var(--neon) 8%, transparent);
+  stroke: var(--neon);
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.desenho__etiqueta {
+  fill: var(--neon);
+}
+
+.desenho__etiqueta-texto {
+  fill: #05121f;
+  font-family: var(--fonte-codigo);
+  font-size: 7px;
+  font-weight: 700;
+}
+
+/* Roda: as peças (contorno cheio) e o eixo traço-ponto (dasharray com um traço longo, um vão, um ponto, um vão). */
+.desenho__peca {
+  stroke: var(--neon);
+  stroke-width: 1.25;
+  fill: color-mix(in srgb, var(--neon-forte) 8%, transparent);
+}
+
+.desenho__eixo {
+  stroke: color-mix(in srgb, var(--tinta) 30%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 14 4 2 4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desenho__pacote,
+  .desenho__pistao,
+  .desenho__faisca,
+  .desenho__varredura {
+    animation: none;
+  }
 }
 
 /* ---------- Telas estreitas ----------
@@ -184,7 +433,9 @@
     gap: 1.25rem;
   }
 
-  .sobre__perfil {
+  /* Os desenhos também saem: quatro faixas a mais não cabem numa tela de celular junto com os textos. */
+  .sobre__perfil,
+  .modulo__desenho {
     display: none;
   }
 

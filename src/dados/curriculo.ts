@@ -42,6 +42,8 @@ export interface Instrumento {
 export interface Area {
   titulo: string
   texto: string
+  /** Qual desenho acompanha a área (desenhos.tsx). */
+  desenho: 'carroceria' | 'motor' | 'visao' | 'roda'
 }
 
 export const sobre = {
@@ -61,18 +63,22 @@ export const sobre = {
     {
       titulo: 'Front-end',
       texto: 'Desenvolvo interfaces web e aplicativos mobile responsivos, rápidos e acessíveis, principalmente com React, Next.js e React Native.',
+      desenho: 'carroceria',
     },
     {
       titulo: 'Back-end e dados',
       texto: 'Projeto APIs REST, modelo bancos de dados relacionais e integro sistemas externos, com Java, Spring Boot e Python.',
+      desenho: 'motor',
     },
     {
       titulo: 'IA aplicada',
       texto: 'Integro modelos de linguagem a produtos reais, como chatbots, transcrição de áudio e geração de conteúdo, atrás de uma camada própria que permite trocar de provedor sem reescrever o sistema.',
+      desenho: 'visao',
     },
     {
       titulo: 'Engenharia',
       texto: 'Escrevo código pensado para manutenção: princípios SOLID, padrões de projeto, testes automatizados, code review e ambientes conteinerizados com Docker.',
+      desenho: 'roda',
     },
   ] satisfies Area[],
 }
