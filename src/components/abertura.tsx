@@ -6,8 +6,8 @@ import Construindo from './construindo'
 import Atalhos from './atalhos'
 import './abertura.css'
 
-/** Quantos quadros o vídeo tem (public/abertura/quadros/001.webp a 241.webp) e a URL de cada um (i começa em 0). */
-const QUADROS = 241
+/** Quantos quadros o vídeo tem (public/abertura/quadros/001.webp a 240.webp) e a URL de cada um (i começa em 0). */
+const QUADROS = 240
 const urlDoQuadro = (i: number) => `/abertura/quadros/${String(i + 1).padStart(3, '0')}.webp`
 
 /** Até que fração do trilho o vídeo corre. Daí até o fim, o véu escurece a tela até o preto do Sobre. */
