@@ -47,6 +47,11 @@ const RAIO = 58
 const ESPACAMENTO = 12
 /** Com o ponteiro parado, uma gota nova a cada tantos ms: uma mancha pequena continua acesa sob o cursor. */
 const PARADO_MS = 90
+/** No toque (celular): quantas gotas formam o anel em volta do dedo, a que distância do centro (fração do RAIO), e
+ *  quantos respingos saem dele. */
+const TOQUE_GOTAS = 8
+const TOQUE_ANEL = 0.75
+const TOQUE_RESPINGOS = 14
 /** O atraso do seguidor (constante de tempo, em ms): maior = mais inércia. */
 const SEGUIR_MS = 60
 /** Os respingos: quantos podem existir ao mesmo tempo, e quantos nascem por unidade andada (gesto mais rápido =
@@ -251,12 +256,36 @@ export default function Capacete({ opacidade }: { opacidade: MotionValue<number>
       seguidor = null
     }
 
+    // O toque (celular, caneta): um toque rápido não gera pointermove, e arrastar o dedo vira rolagem da página (o
+    // navegador cancela o ponteiro). Então o toque é um evento próprio: um respingo de uma vez, no ponto tocado. Uma
+    // gota no centro e um anel em volta revelam uma área do capacete, e respingos saem para todos os lados (sem
+    // velocidade de gesto, só o arremesso para fora). Depois ele se desfaz sozinho, como o rastro. Sem
+    // preventDefault: começar a rolar em cima do rosto continua funcionando.
+    const tocar = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') return
+      const ponto = naFoto(e.clientX, e.clientY)
+      if (!ponto || !casco?.isPointInFill(new DOMPoint(ponto.x, ponto.y))) return
+      // performance.now() e o tempo que o requestAnimationFrame passa ao laço vêm do mesmo relógio.
+      const agora = performance.now()
+      soltar(ponto.x, ponto.y, agora)
+      for (let i = 0; i < TOQUE_GOTAS; i++) {
+        const angulo = (i / TOQUE_GOTAS) * Math.PI * 2
+        soltar(ponto.x + Math.cos(angulo) * RAIO * TOQUE_ANEL, ponto.y + Math.sin(angulo) * RAIO * TOQUE_ANEL, agora)
+      }
+      for (let i = 0; i < TOQUE_RESPINGOS; i++) jorrar(ponto.x, ponto.y, 0, 0, agora)
+      if (!quadro) quadro = requestAnimationFrame(passo)
+    }
+
     palco.addEventListener('pointermove', mover)
     palco.addEventListener('pointerleave', sair)
+    palco.addEventListener('pointercancel', sair)
+    palco.addEventListener('pointerdown', tocar)
     // A limpeza: roda quando a Abertura sai da página, para nada ficar escutando ou animando sem dono.
     return () => {
       palco.removeEventListener('pointermove', mover)
       palco.removeEventListener('pointerleave', sair)
+      palco.removeEventListener('pointercancel', sair)
+      palco.removeEventListener('pointerdown', tocar)
       cancelAnimationFrame(quadro)
     }
   }, [])
