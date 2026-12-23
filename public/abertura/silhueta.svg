@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
-  <!-- A silhueta do capacete, em coordenadas da foto: o mesmo casco do esqueleto (abertura.tsx), preenchido.
-       Serve de máscara para o capacete só aparecer sobre a cabeça. -->
-  <path fill="#000" d="M 960 600 C 915 600 878 588 855 565 C 830 540 815 505 808 470 C 799 425 796 365 800 300 C 806 230 875 171 960 171 C 1045 171 1114 230 1120 300 C 1124 365 1121 425 1112 470 C 1105 505 1090 540 1065 565 C 1042 588 1005 600 960 600 Z"/>
-</svg>

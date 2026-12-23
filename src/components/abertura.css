@@ -35,61 +35,17 @@
   user-select: none;
 }
 
-/* --raio é uma variável CSS registrada (@property): com o tipo declarado (<length>), o navegador sabe interpolar o
-   valor e a transição funciona. Uma variável comum é só texto, e pularia de 0 para 170px sem animar. */
-@property --raio {
-  syntax: '<length>';
-  inherits: true;
-  initial-value: 0px;
-}
-
-/* O capacete só aparece dentro de um círculo em volta do ponteiro, e só sobre a cabeça (veja a silhueta abaixo). mask-image usa a imagem como molde: onde o molde
-   é opaco, o elemento aparece; onde é transparente, some. O molde é um degradê radial com centro no ponteiro (--x e
-   --y, escritos pelo JS): opaco até 70% do raio e esmaecendo até a borda, para o círculo não ter uma quina dura. */
-.abertura__capacete {
-  -webkit-mask-image:
-    radial-gradient(circle var(--raio) at var(--x, 50%) var(--y, 50%), #000 70%, transparent 100%),
-    url('/abertura/silhueta.svg');
-  mask-image:
-    radial-gradient(circle var(--raio) at var(--x, 50%) var(--y, 50%), #000 70%, transparent 100%),
-    url('/abertura/silhueta.svg');
-  /* Uma configuração por camada, na mesma ordem: o círculo ocupa a caixa inteira; a silhueta "cobre" a caixa
-     (cover + center), exatamente como a foto com object-fit: cover, então o contorno cai em cima da cabeça. */
-  mask-size: 100% 100%, cover;
-  mask-position: 0 0, center;
-  mask-repeat: no-repeat;
-  -webkit-mask-size: 100% 100%, cover;
-  -webkit-mask-position: 0 0, center;
-  -webkit-mask-repeat: no-repeat;
-  /* intersect: o capacete só aparece onde as DUAS camadas são opacas (dentro do círculo E dentro da silhueta). Fora
-     da cabeça, a foto do capacete (que difere da do rosto em detalhes de textura e luz) nunca aparece. O
-     -webkit-mask-composite usa outro nome para a mesma operação: source-in. */
-  mask-composite: intersect;
-  -webkit-mask-composite: source-in;
-  transition: --raio 0.35s ease;
-}
-
-/* Com o ponteiro sobre o palco, o círculo abre; quando ele sai, fecha (a transição acima anima os dois sentidos). */
-.abertura__palco[data-revelando] {
-  --raio: 170px;
-}
-
-/* O esqueleto cobre o palco como as fotos. Ele é o negativo do capacete: some dentro do círculo do ponteiro (o
-   degradê é transparente no centro e opaco fora) e aparece no resto. */
-.abertura__esqueleto {
+/* O Capacete (capacete.tsx) cobre o palco como as fotos. pointer-events: none: ele não rouba eventos; o ponteiro é
+   ouvido no palco inteiro. */
+.capacete {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
-  -webkit-mask-image: radial-gradient(circle var(--raio) at var(--x, 50%) var(--y, 50%), transparent 70%, #000 100%);
-  mask-image: radial-gradient(circle var(--raio) at var(--x, 50%) var(--y, 50%), transparent 70%, #000 100%);
-  transition: --raio 0.35s ease;
-  /* O brilho do neon: drop-shadow segue a forma do traço (e não a caixa do SVG, como faria box-shadow). */
-  filter: drop-shadow(0 0 4px #2d8cff) drop-shadow(0 0 10px rgb(45 140 255 / 0.5));
 }
 
-.abertura__esqueleto path {
+.capacete__esqueleto path {
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -98,39 +54,39 @@
 }
 
 /* O trilho: o contorno inteiro, sempre visível, mas fraco, para não brigar com o rosto. */
-.abertura__esqueleto-trilho {
+.capacete__trilho {
   stroke: #8fd0ff;
   stroke-width: 1.25;
   opacity: 0.4;
 }
 
-/* O pulso: pathLength="1000" faz o navegador medir cada caminho como 1000 unidades. O tracejado "80 920" deixa um único
-   trecho aceso por volta; animar o stroke-dashoffset de 1000 a 0 desliza esse trecho pelo caminho, sem parar. */
-.abertura__esqueleto-pulso {
+/* O pulso: como cada caminho mede 1000 unidades (pathLength), o tracejado "80 920" deixa um único trecho aceso por
+   volta; animar o stroke-dashoffset de 1000 a 0 desliza esse trecho pelo caminho, sem parar. */
+.capacete__pulso {
   stroke: #e6f6ff;
   stroke-width: 2;
   stroke-dasharray: 80 920;
-  animation: esqueleto-pulso 4s linear infinite;
+  animation: capacete-pulso 4s linear infinite;
 }
 
 /* Cada linha com uma defasagem: os pulsos não correm juntos, o que parece mais vivo. */
-.abertura__esqueleto g:nth-child(2) .abertura__esqueleto-pulso {
+.capacete__esqueleto > g:nth-child(2) .capacete__pulso {
   animation-delay: -1s;
 }
-.abertura__esqueleto g:nth-child(3) .abertura__esqueleto-pulso {
+.capacete__esqueleto > g:nth-child(3) .capacete__pulso {
   animation-delay: -2s;
 }
-.abertura__esqueleto g:nth-child(4) .abertura__esqueleto-pulso {
+.capacete__esqueleto > g:nth-child(4) .capacete__pulso {
   animation-delay: -3s;
 }
-.abertura__esqueleto g:nth-child(5) .abertura__esqueleto-pulso {
+.capacete__esqueleto > g:nth-child(5) .capacete__pulso {
   animation-delay: -1.5s;
 }
-.abertura__esqueleto g:nth-child(6) .abertura__esqueleto-pulso {
+.capacete__esqueleto > g:nth-child(6) .capacete__pulso {
   animation-delay: -3.5s;
 }
 
-@keyframes esqueleto-pulso {
+@keyframes capacete-pulso {
   from {
     stroke-dashoffset: 1000;
   }
@@ -139,9 +95,20 @@
   }
 }
 
-/* Quem pediu menos movimento ao sistema fica só com o trilho, sem o pulso correndo. */
+/* Os respingos: núcleo quase branco com um toque de azul (luz forte "estoura" para branco no centro; a cor fica no
+   halo do filtro). stroke-linecap: round deixa as pontas arredondadas, como uma gota esticada. */
+.capacete__respingos line {
+  stroke: #d8eeff;
+  stroke-linecap: round;
+}
+
+/* Quem pediu menos movimento ao sistema fica só com o trilho, sem o pulso correndo, e sem respingos. */
 @media (prefers-reduced-motion: reduce) {
-  .abertura__esqueleto-pulso {
+  .capacete__respingos {
+    display: none;
+  }
+
+  .capacete__pulso {
     animation: none;
     opacity: 0;
   }
