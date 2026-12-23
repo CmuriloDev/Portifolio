@@ -4,7 +4,8 @@ import fotoCapacete from '../../photos/abertura-capacete.webp'
 
 /**
  * Capacete: o que fica por cima do rosto na Abertura. Um SVG só, nas coordenadas da foto (1920 × 1080), com:
- *   1. o esqueleto: o contorno do capacete em linhas finas de neon, com um pulso de luz correndo. É o convite;
+ *   1. o esqueleto: o contorno do capacete e uma malha de triângulos em linhas finas de neon, com uma onda de luz
+ *      que o varre de cima para baixo. É o convite (e, parado, o próprio capacete se revela sozinho de vez em quando);
  *   2. a foto do capacete, revelada por um RASTRO LÍQUIDO que segue o ponteiro, como o rastro de luz dos carros na
  *      pista. Ela é recortada pelo casco (clipPath), então nunca aparece fora da cabeça;
  *   3. os respingos: gotas de neon que jorram do capacete na direção do gesto, como riscos de luz.
@@ -35,6 +36,48 @@ const ESQUELETO = [
   'M 1015 185 L 1017.5 317.5',
   'M 902.5 505 L 903 580',
   'M 1012.5 505 L 1012 580',
+]
+
+/** A malha do esqueleto: pontos sobre um elipsoide do tamanho da cabeça (centro e raios em unidades da foto), em
+ *  LINHAS paralelos e COLUNAS meridianos, como um globo visto de frente. */
+const MALHA = { cx: 960, cy: 388, rx: 165, ry: 220, linhas: 12, colunas: 14 }
+
+/** Gera a malha como um único caminho SVG ("M x y L x y" por aresta). Cada ponto é a projeção de um ponto do
+ *  elipsoide: com latitude `lat` (de cima a baixo) e longitude `lon` (da esquerda à direita, só a metade da frente),
+ *  x = cx + rx·cos(lat)·sin(lon) e y = cy − ry·sin(lat). Cada quadrado da grade vira dois triângulos: as arestas
+ *  horizontal e vertical, mais uma diagonal, que alterna de lado para a malha não parecer uma grade de papel. */
+function gerarMalha() {
+  const { cx, cy, rx, ry, linhas, colunas } = MALHA
+  const ponto = (i: number, j: number) => {
+    const lat = (Math.PI / 2) * (1 - (2 * i) / linhas) * 0.97
+    const lon = (Math.PI / 2) * ((2 * j) / colunas - 1) * 0.97
+    return `${(cx + rx * Math.cos(lat) * Math.sin(lon)).toFixed(1)} ${(cy - ry * Math.sin(lat)).toFixed(1)}`
+  }
+  const arestas: string[] = []
+  for (let i = 0; i <= linhas; i++) {
+    for (let j = 0; j <= colunas; j++) {
+      if (j < colunas) arestas.push(`M ${ponto(i, j)} L ${ponto(i, j + 1)}`)
+      if (i < linhas) arestas.push(`M ${ponto(i, j)} L ${ponto(i + 1, j)}`)
+      if (i < linhas && j < colunas)
+        arestas.push((i + j) % 2 ? `M ${ponto(i, j)} L ${ponto(i + 1, j + 1)}` : `M ${ponto(i, j + 1)} L ${ponto(i + 1, j)}`)
+    }
+  }
+  return arestas.join(' ')
+}
+/** Calculada uma vez, quando o arquivo carrega: a malha não muda. */
+const MALHA_D = gerarMalha()
+
+/** A demonstração: sem mexer o mouse (nem tocar) por OCIOSO_MS, um gesto "fantasma" atravessa o capacete em
+ *  DEMO_MS, revelando-o como o rastro de verdade; depois espera de novo. */
+const OCIOSO_MS = 3500
+const DEMO_MS = 1100
+/** O caminho do gesto fantasma: uma curva de Bézier cúbica (4 pontos de controle) da têmpora esquerda até o lado
+ *  direito da queixeira, passando pela viseira. */
+const DEMO_CURVA = [
+  { x: 845, y: 285 },
+  { x: 935, y: 215 },
+  { x: 1000, y: 470 },
+  { x: 1085, y: 430 },
 ]
 
 /** Quantas gotas existem ao mesmo tempo (o pool reaproveitado em ciclo). */
@@ -85,6 +128,8 @@ export default function Capacete({ opacidade }: { opacidade: MotionValue<number>
   const brilho = `brilho-${id}`
   const rastro = `rastro-${id}`
   const gotas = `gotas-${id}`
+  const varredura = `varredura-${id}`
+  const faixa = `faixa-${id}`
   const brilhoRespingo = `brilho-respingo-${id}`
 
   useEffect(() => {
@@ -108,6 +153,10 @@ export default function Capacete({ opacidade }: { opacidade: MotionValue<number>
     let ultimaGota = 0
     let ultimo = 0
     let quadro = 0
+    // A demonstração: quando começou o gesto fantasma (null = não há), e quando houve o último sinal do visitante.
+    let demo: number | null = null
+    let ultimaAtividade = performance.now()
+    const reduzido = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
     /** Da tela para as coordenadas da foto. getScreenCTM é a matriz que leva do SVG para a tela (já com o "slice");
      *  a inversa faz o caminho contrário. */
@@ -160,6 +209,27 @@ export default function Capacete({ opacidade }: { opacidade: MotionValue<number>
     const passo = (agora: number) => {
       const dt = ultimo ? Math.min(agora - ultimo, 50) : 16
       ultimo = agora
+
+      // O gesto fantasma faz o papel do ponteiro: em cada quadro, o alvo é o ponto da curva no instante t. A
+      // suavização (1 − cos)/2 faz ele acelerar no começo e frear no fim, como uma mão.
+      if (demo !== null) {
+        const t = (agora - demo) / DEMO_MS
+        if (t >= 1) {
+          demo = null
+          alvo = null
+          seguidor = null
+          ultimaAtividade = agora
+        } else {
+          const s = (1 - Math.cos(t * Math.PI)) / 2
+          const [a, b, c, d] = DEMO_CURVA
+          const u = 1 - s
+          // Bézier cúbica: a média ponderada dos 4 pontos, com pesos u³, 3u²s, 3us² e s³.
+          alvo = {
+            x: u ** 3 * a.x + 3 * u * u * s * b.x + 3 * u * s * s * c.x + s ** 3 * d.x,
+            y: u ** 3 * a.y + 3 * u * u * s * b.y + 3 * u * s * s * c.y + s ** 3 * d.y,
+          }
+        }
+      }
 
       if (alvo) {
         if (!seguidor) seguidor = { ...alvo }
@@ -240,7 +310,7 @@ export default function Capacete({ opacidade }: { opacidade: MotionValue<number>
         r.desenhado = true
       }
 
-      if (alvo || vivas > 0) quadro = requestAnimationFrame(passo)
+      if (alvo || vivas > 0 || demo !== null) quadro = requestAnimationFrame(passo)
       else {
         quadro = 0
         ultimo = 0
@@ -248,13 +318,28 @@ export default function Capacete({ opacidade }: { opacidade: MotionValue<number>
     }
 
     const mover = (e: PointerEvent) => {
+      // Um movimento de verdade sempre vence o gesto fantasma.
+      ultimaAtividade = performance.now()
+      demo = null
       alvo = naFoto(e.clientX, e.clientY)
       if (!quadro) quadro = requestAnimationFrame(passo)
     }
     const sair = () => {
       alvo = null
       seguidor = null
+      ultimaAtividade = performance.now()
     }
+
+    // De meio em meio segundo: se o visitante está parado há OCIOSO_MS, o capacete está visível (topo da página) e a
+    // aba está aberta, começa um gesto fantasma. Quem pediu menos movimento ao sistema não recebe a demonstração.
+    const vigia = window.setInterval(() => {
+      const agora = performance.now()
+      if (reduzido || demo !== null || document.hidden || opacidade.get() < 0.5) return
+      if (agora - ultimaAtividade < OCIOSO_MS) return
+      demo = agora
+      seguidor = null
+      if (!quadro) quadro = requestAnimationFrame(passo)
+    }, 500)
 
     // O toque (celular, caneta): um toque rápido não gera pointermove, e arrastar o dedo vira rolagem da página (o
     // navegador cancela o ponteiro). Então o toque é um evento próprio: um respingo de uma vez, no ponto tocado. Uma
@@ -262,7 +347,9 @@ export default function Capacete({ opacidade }: { opacidade: MotionValue<number>
     // velocidade de gesto, só o arremesso para fora). Depois ele se desfaz sozinho, como o rastro. Sem
     // preventDefault: começar a rolar em cima do rosto continua funcionando.
     const tocar = (e: PointerEvent) => {
+      ultimaAtividade = performance.now()
       if (e.pointerType === 'mouse') return
+      demo = null
       const ponto = naFoto(e.clientX, e.clientY)
       if (!ponto || !casco?.isPointInFill(new DOMPoint(ponto.x, ponto.y))) return
       // performance.now() e o tempo que o requestAnimationFrame passa ao laço vêm do mesmo relógio.
@@ -286,9 +373,10 @@ export default function Capacete({ opacidade }: { opacidade: MotionValue<number>
       palco.removeEventListener('pointerleave', sair)
       palco.removeEventListener('pointercancel', sair)
       palco.removeEventListener('pointerdown', tocar)
+      window.clearInterval(vigia)
       cancelAnimationFrame(quadro)
     }
-  }, [])
+  }, [opacidade])
 
   return (
     <motion.svg
@@ -347,6 +435,17 @@ export default function Capacete({ opacidade }: { opacidade: MotionValue<number>
           </feMerge>
         </filter>
 
+        {/* A onda: uma faixa com degradê vertical (transparente → branco → transparente) que desce pelo capacete em
+            loop (a animação está no CSS). Como máscara, ela mostra a cópia brilhante do esqueleto só onde passa. */}
+        <linearGradient id={faixa} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity="0" />
+          <stop offset="0.5" stopColor="#fff" stopOpacity="1" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </linearGradient>
+        <mask id={varredura} maskUnits="userSpaceOnUse" x="0" y="0" width="1920" height="1080">
+          <rect className="capacete__faixa" x="700" y="0" width="520" height="170" fill={`url(#${faixa})`} />
+        </mask>
+
         {/* O rastro: máscara de luminância. Sem nada = preto = esconde a foto do capacete; as gotas são brancas =
             mostram. O pool começa com r=0 (invisível) e o efeito acima move e redimensiona cada gota. */}
         <mask id={rastro} maskUnits="userSpaceOnUse" x="0" y="0" width="1920" height="1080">
@@ -360,15 +459,22 @@ export default function Capacete({ opacidade }: { opacidade: MotionValue<number>
         </mask>
       </defs>
 
-      {/* 1. O esqueleto. pathLength="1000" faz o navegador medir cada caminho como 1000 unidades, qualquer que seja o
-          tamanho real: o pulso (no CSS) usa esses números. */}
+      {/* 1. O esqueleto, em duas camadas iguais: a base, sempre visível e fraca; e a onda, mais forte, que só aparece
+          onde a faixa da máscara passa. A malha é recortada pelo casco. O contorno é o primeiro trilho: o efeito o
+          usa (isPointInFill) para saber se um ponto está dentro da cabeça. */}
       <g className="capacete__esqueleto" filter={`url(#${brilho})`}>
-        {ESQUELETO.map((d) => (
-          <g key={d}>
-            <path className="capacete__trilho" d={d} />
-            <path className="capacete__pulso" d={d} pathLength="1000" />
-          </g>
-        ))}
+        <g className="capacete__base">
+          {ESQUELETO.map((d) => (
+            <path key={d} className="capacete__trilho" d={d} />
+          ))}
+          <path className="capacete__malha" d={MALHA_D} clipPath={`url(#${cabeca})`} />
+        </g>
+        <g className="capacete__onda" mask={`url(#${varredura})`}>
+          {ESQUELETO.map((d) => (
+            <path key={d} d={d} />
+          ))}
+          <path className="capacete__malha" d={MALHA_D} clipPath={`url(#${cabeca})`} />
+        </g>
       </g>
 
       {/* 2. Recortada pelo casco: nada aparece fora da cabeça. A foto cobre o esqueleto onde o rastro a revela. */}

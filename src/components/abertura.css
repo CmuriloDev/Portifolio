@@ -65,45 +65,46 @@
   vector-effect: non-scaling-stroke;
 }
 
-/* O trilho: o contorno inteiro, sempre visível, mas fraco, para não brigar com o rosto. */
+/* A base: o contorno e a malha sempre visíveis, mas fracos, para não brigar com o rosto. A malha é ainda mais fraca
+   que o contorno: ela é textura, o contorno é a forma. */
 .capacete__trilho {
   stroke: #8fd0ff;
   stroke-width: 1.25;
   opacity: 0.4;
 }
 
-/* O pulso: como cada caminho mede 1000 unidades (pathLength), o tracejado "80 920" deixa um único trecho aceso por
-   volta; animar o stroke-dashoffset de 1000 a 0 desliza esse trecho pelo caminho, sem parar. */
-.capacete__pulso {
+.capacete__base .capacete__malha {
+  stroke: #8fd0ff;
+  stroke-width: 0.75;
+  opacity: 0.22;
+}
+
+/* A onda: o mesmo desenho, quase branco e mais grosso. Só aparece pela máscara da faixa. */
+.capacete__onda path {
   stroke: #e6f6ff;
-  stroke-width: 2;
-  stroke-dasharray: 80 920;
-  animation: capacete-pulso 4s linear infinite;
+  stroke-width: 1.75;
 }
 
-/* Cada linha com uma defasagem: os pulsos não correm juntos, o que parece mais vivo. */
-.capacete__esqueleto > g:nth-child(2) .capacete__pulso {
-  animation-delay: -1s;
-}
-.capacete__esqueleto > g:nth-child(3) .capacete__pulso {
-  animation-delay: -2s;
-}
-.capacete__esqueleto > g:nth-child(4) .capacete__pulso {
-  animation-delay: -3s;
-}
-.capacete__esqueleto > g:nth-child(5) .capacete__pulso {
-  animation-delay: -1.5s;
-}
-.capacete__esqueleto > g:nth-child(6) .capacete__pulso {
-  animation-delay: -3.5s;
+.capacete__onda .capacete__malha {
+  stroke-width: 1.1;
+  opacity: 0.85;
 }
 
-@keyframes capacete-pulso {
-  from {
-    stroke-dashoffset: 1000;
+/* A faixa desce do topo do capacete (y ≈ 171) até abaixo da queixeira (y ≈ 600), com folga para entrar e sair
+   inteira (ela mede 170). Num elemento SVG, o translate do CSS anda em unidades do SVG, as mesmas da foto. As
+   pausas no começo (0–10%) e no fim (75–100%) fazem a onda "respirar" em vez de girar sem parar. */
+.capacete__faixa {
+  animation: capacete-onda 3.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes capacete-onda {
+  0%,
+  10% {
+    transform: translateY(0);
   }
-  to {
-    stroke-dashoffset: 0;
+  75%,
+  100% {
+    transform: translateY(620px);
   }
 }
 
@@ -114,15 +115,14 @@
   stroke-linecap: round;
 }
 
-/* Quem pediu menos movimento ao sistema fica só com o trilho, sem o pulso correndo, e sem respingos. */
+/* Quem pediu menos movimento ao sistema fica só com o esqueleto parado, sem a onda e sem respingos. */
 @media (prefers-reduced-motion: reduce) {
   .capacete__respingos {
     display: none;
   }
 
-  .capacete__pulso {
-    animation: none;
-    opacity: 0;
+  .capacete__onda {
+    display: none;
   }
 }
 
