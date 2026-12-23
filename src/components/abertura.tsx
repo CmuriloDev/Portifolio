@@ -225,7 +225,8 @@ export default function Abertura() {
           <Construindo />
 
           <span className="abertura__rolar" aria-hidden="true">
-            {'// role para começar ↓'}
+            {'// role para começar '}
+            <span className="abertura__seta">↓</span>
           </span>
         </motion.div>
       </div>

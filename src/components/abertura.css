@@ -196,11 +196,42 @@
 .abertura__rolar {
   bottom: 2.5rem;
   right: 2rem;
-  /* A dica de rolagem como um comentário de código: mono, pequena, discreta. Parada: nada pisca. */
-  color: color-mix(in srgb, var(--tinta) 55%, transparent);
+  /* A dica de rolagem como um comentário de código, em mono. Cor cheia e uma sombra escura atrás das letras: por
+     cima de uma foto escura e cheia de detalhe, sem a sombra o texto some. */
+  color: var(--tinta);
   font-family: var(--fonte-codigo);
-  font-size: 0.8125rem;
+  font-size: 0.9375rem;
   letter-spacing: 0.02em;
+  text-shadow:
+    0 0 6px rgb(0 0 0 / 0.9),
+    0 1px 2px rgb(0 0 0 / 0.9);
+}
+
+/* A seta: o azul neon do capacete, com brilho (o text-shadow azul), e um balanço suave para baixo, que é o que o
+   olho percebe primeiro. inline-block: transform não funciona num elemento inline. */
+.abertura__seta {
+  display: inline-block;
+  color: #7cc4ff;
+  text-shadow:
+    0 0 6px rgb(124 196 255 / 0.9),
+    0 0 14px rgb(45 140 255 / 0.7);
+  animation: abertura-seta 1.6s ease-in-out infinite;
+}
+
+@keyframes abertura-seta {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .abertura__seta {
+    animation: none;
+  }
 }
 
 /* No celular a foto é larga demais para a altura: limitamos pela largura. */
