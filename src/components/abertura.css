@@ -1,65 +1,79 @@
-/* A seção ocupa exatamente uma tela e é o "palco" das camadas: position: relative faz os filhos absolutos se
-   posicionarem em relação a ela, e overflow: hidden corta o que passar da borda. */
-/* A Abertura é o único lugar creme. Redefinir --fundo e --tinta AQUI vale só para ela e seus filhos (variáveis CSS
-   são herdadas pela árvore): o card Construindo, que usa var(--fundo), fica creme sem mudar uma linha dele. */
+/* O trilho: 3 telas de altura = 2 telas de rolagem enquanto o palco fica grudado (a 3ª é a do próprio palco). É esse
+   espaço que o vídeo percorre. O fundo é o escuro do site (sem redefinir --fundo e --tinta, a Abertura herda o tema
+   escuro), o mesmo preto em que o véu termina e o Sobre começa. */
 .abertura {
-  --fundo: var(--creme);
-  --tinta: var(--tinta-creme);
   position: relative;
-  height: 100svh;
-  overflow: hidden;
+  height: 300svh;
   background: var(--fundo);
 }
 
-/* Camada 0: a zebra, colada no pé da tela, como a borda de uma pista: blocos vermelhos e brancos de 32 px, com um
-   contorno escuro de 4 px em cima. repeating-linear-gradient com paradas duras (0 32px,
-   32px 64px) desenha os blocos sem nenhuma imagem: a faixa se repete pela largura inteira. Logo abaixo começa o Sobre,
-   escuro: a zebra fica na divisa, como a zebra fica entre a pista e a grama. */
-.abertura__zebra {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 0;
-  height: 16px;
-  border-top: 4px solid #16181c;
-  background: repeating-linear-gradient(90deg, var(--marca) 0 32px, #f2f2f2 32px 64px);
+/* O palco: grudado no topo enquanto o trilho passa. Um elemento sticky também é "posicionado": os filhos absolutos
+   (vídeo, fotos, textos) se posicionam em relação a ele, e não ao trilho de 3 telas. */
+.abertura__palco {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
 }
 
-/* Camada 2: o retrato, preso ao pé da tela e centralizado. left: 50% + translateX(-50%) é o jeito clássico de
-   centralizar um elemento absoluto: empurra a borda esquerda até o meio e depois puxa de volta metade da própria largura.
-   aspect-ratio com o tamanho da foto (3517 × 2467) faz a moldura ter sempre a proporção dela: assim a foto e a Máscara,
-   que ocupam a moldura inteira, ficam do mesmo tamanho e uma sobre a outra. */
-.abertura__retrato {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  z-index: 2;
-  height: 88svh;
-  aspect-ratio: 3517 / 2467;
-  transform: translateX(-50%);
-}
-
-/* Foto e Máscara preenchem a moldura inteira, empilhadas (inset: 0 = top, right, bottom e left em 0). */
+/* Vídeo, retrato, fotos e véu ocupam o palco inteiro, empilhados (inset: 0 = top, right, bottom e left em 0). */
+.abertura__video,
+.abertura__retrato,
 .abertura__foto,
-.mascara {
+.abertura__veu {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+}
+
+/* object-fit: cover faz a foto cobrir a caixa sem distorcer, cortando o que sobra nas bordas, por igual dos dois
+   lados. Como o rosto está no centro exato da foto, ele continua no centro em qualquer tela. */
+.abertura__foto {
+  object-fit: cover;
   pointer-events: none;
   user-select: none;
 }
 
-/* A luz que o LED joga em volta. mix-blend-mode: screen soma luz ao que está embaixo: preto vira azul, azul vira mais
-   claro, e nada escurece. É assim que luz de verdade se comporta, ao contrário de uma tinta azul semitransparente. */
-.mascara__luz {
-  mix-blend-mode: screen;
+/* --raio é uma variável CSS registrada (@property): com o tipo declarado (<length>), o navegador sabe interpolar o
+   valor e a transição funciona. Uma variável comum é só texto, e pularia de 0 para 170px sem animar. */
+@property --raio {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
 }
 
-/* No corpo a luz é um reflexo no plástico preto: bem mais fraca que no vidro. */
-.mascara__luz--corpo {
-  opacity: 0.35;
+/* O capacete só aparece dentro de um círculo em volta do ponteiro. mask-image usa a imagem como molde: onde o molde
+   é opaco, o elemento aparece; onde é transparente, some. O molde é um degradê radial com centro no ponteiro (--x e
+   --y, escritos pelo JS): opaco até 70% do raio e esmaecendo até a borda, para o círculo não ter uma quina dura. */
+.abertura__capacete {
+  -webkit-mask-image: radial-gradient(circle var(--raio) at var(--x, 50%) var(--y, 50%), #000 70%, transparent 100%);
+  mask-image: radial-gradient(circle var(--raio) at var(--x, 50%) var(--y, 50%), #000 70%, transparent 100%);
+  transition: --raio 0.35s ease;
+}
+
+/* Com o ponteiro sobre o palco, o círculo abre; quando ele sai, fecha (a transição acima anima os dois sentidos). */
+.abertura__palco[data-revelando] {
+  --raio: 170px;
+}
+
+.abertura__veu {
+  background: var(--fundo);
+  pointer-events: none;
+}
+
+/* Os textos: uma camada do tamanho do palco, por cima de tudo. pointer-events: none nela deixa o ponteiro passar
+   para o palco nas áreas vazias, e os filhos ligam de volta com --cliques: o JS a troca para none quando os textos
+   somem, para um link invisível não continuar clicável. */
+.abertura__textos {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.abertura__textos > * {
+  pointer-events: var(--cliques, auto);
 }
 
 /* Camada 3: os textos por cima de tudo. */
@@ -134,71 +148,5 @@
     font-size: 4vw;
   }
 
-  .abertura__retrato {
-    height: auto;
-    width: 150vw;
-  }
 }
 
-/* A marca: o contorno da Máscara no mesmo verde neon do código arremessado. Linhas finas que seguem a borda são lidas como volume, como um
-   exoesqueleto, e o pulso que corre por elas é o convite: o olho percebe movimento antes de perceber forma.
-   stroke-width em unidades do viewBox (≈ 1/3 de px na tela). round deixa as pontas e quinas do traço arredondadas. */
-.mascara__marca path {
-  fill: none;
-  stroke: #4dff6a;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-/* O trilho: o contorno inteiro, sempre visível, mas fraco. */
-.mascara__marca-trilho {
-  stroke-width: 4;
-  opacity: 0.45;
-}
-
-/* O pulso: stroke-dasharray "90 910" faz um tracejado de 90 unidades de traço e 910 de vão. Como o path tem
-   pathLength="1000", isso dá um único trecho aceso por volta. Animar stroke-dashoffset de 1000 a 0 desliza esse
-   trecho pelo caminho inteiro; com linear e infinite ele dá voltas em velocidade constante, sem parar. */
-.mascara__marca-pulso {
-  stroke: #b8ffc4;
-  stroke-width: 8;
-  stroke-dasharray: 90 910;
-  animation: marca-pulso 5s linear infinite;
-}
-
-/* O visor corre na metade do tempo de defasagem: os dois pulsos não andam juntos, o que parece mais vivo. */
-.mascara__marca g:nth-child(2) .mascara__marca-pulso {
-  animation-delay: -2.5s;
-}
-
-@keyframes marca-pulso {
-  from {
-    stroke-dashoffset: 1000;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-/* Quem pediu menos movimento ao sistema fica só com o trilho, sem o pulso correndo. */
-@media (prefers-reduced-motion: reduce) {
-  .mascara__marca-pulso {
-    animation: none;
-    opacity: 0;
-  }
-}
-
-/* O código arremessado: fonte monoespaçada (a de editor de código) em verde neon de terminal. ui-monospace pega a
-   fonte mono do sistema (SF Mono, Cascadia...), com Consolas e monospace como reserva.
-   Neon é luz: sozinho, some contra o fundo creme do site. O contorno verde-escuro (stroke) separa a letra do fundo;
-   paint-order: stroke desenha o contorno primeiro e o preenchimento por cima, então o contorno fica só do lado de fora
-   e não come o neon. O stroke-width está em unidades do viewBox (≈ 1 px na tela). */
-.mascara__codigo {
-  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
-  font-weight: 700;
-  fill: #4dff6a;
-  stroke: #0b4d1c;
-  stroke-width: 3;
-  stroke-linejoin: round;
-  paint-order: stroke;
-}
