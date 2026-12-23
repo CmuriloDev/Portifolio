@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 import { motion, useMotionValueEvent, useSpring, useTransform, type MotionValue } from 'motion/react'
 import { FAIXA_RIVAL, COMPRIMENTO_CARRO, SKYLINE, SUPRA, orientacao, teto, vantagemDoRival, type Carro } from './carros'
-import { LARGURA_PISTA, caminhoParalelo, pontoEm, type Geometria } from './geometria'
+import { CALCADA, LARGURA_PISTA, caminhoParalelo, pontoEm, type Geometria } from './geometria'
 import { Cauda, ImagemDoCarro } from './carro'
 
 /**
@@ -19,9 +19,6 @@ import { Cauda, ImagemDoCarro } from './carro'
  */
 /** A espessura de cada meio-fio, em px. */
 const MEIO_FIO = 3
-/** A calçada de cada lado, por fora do meio-fio (px): piso escuro, dividido em placas por juntas, com uma guia clara
- *  de 1 px na borda de fora. */
-const CALCADA = 12
 
 /** O comprimento das linhas quadriculadas de largada e chegada, em px do caminho. */
 export const XADREZ = 16

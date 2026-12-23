@@ -12,6 +12,9 @@ export const margemDaPista = (largura: number) => Math.max(LARGURA_PISTA / 2 + 4
 export const JANELA = 260
 /** A largura da pista, em px, de borda a borda: cabem os dois carros lado a lado. */
 export const LARGURA_PISTA = 40
+/** A calçada de cada lado, por fora do meio-fio (px): piso escuro, dividido em placas por juntas, com uma guia clara
+ *  de 1 px na borda de fora. */
+export const CALCADA = 12
 
 /** Onde fica a linha de leitura, em fração da altura da tela. */
 export const LEITURA = 0.6

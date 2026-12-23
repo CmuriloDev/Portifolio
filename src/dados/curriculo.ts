@@ -30,17 +30,51 @@ export interface Obra {
   destaque?: { valor: string; legenda: string }
 }
 
+/** Um número para um mostrador com ponteiro (medidor.tsx): o texto mostrado (valor), a legenda e a escala (de `min`
+ *  a `max`, com o ponteiro parando em `alvo`). A escala pode ser decrescente (min 0, max -100). */
+export interface Instrumento {
+  valor: string
+  legenda: string
+  escala: { min: number; max: number; alvo: number }
+}
+
+/** Uma área de atuação, no Sobre: o título e o que eu faço nela. As ferramentas em detalhe ficam na Stack. */
+export interface Area {
+  titulo: string
+  texto: string
+}
+
 export const sobre = {
-  titulo: 'Engenheiro de software que entrega de ponta a ponta.',
-  texto: [
-    'Sou estudante de Engenharia de Software no iCEV, em Teresina (PI), e trabalho como desenvolvedor full stack. Gosto de pegar um problema real, seja uma receita médica que precisa de assinatura digital ou uma frota que precisa de rota, e levar até produção.',
-    'Meu foco é arquitetura que aguenta mudança: padrões de projeto, SOLID, testes e code review. Foi esse o tema do meu TCC, publicado como artigo.',
+  /** A declaração do topo: quem eu sou e o que eu entrego. */
+  frase:
+    'Desenvolvedor full stack e AI engineer. Construo produtos web e mobile de ponta a ponta, da modelagem do banco à interface, com IA integrada onde ela resolve um problema real.',
+  /** A ficha do perfil, ao lado da foto. */
+  perfil: [
+    { rotulo: 'Função', valor: 'Full Stack & AI Engineer' },
+    { rotulo: 'Base', valor: 'Teresina, PI' },
+    { rotulo: 'Experiência', valor: '2+ anos' },
+    { rotulo: 'Formação', valor: 'Eng. de Software, iCEV' },
   ],
-  numeros: [
-    { valor: '600+', legenda: 'usuários no Hypi' },
-    { valor: '83%', legenda: 'menos trabalho manual na Rede Cacique' },
-    { valor: '-75%', legenda: 'linhas alteradas ao trocar de provedor de IA' },
-  ],
+  /** As áreas de atuação: o que eu faço, não com o quê (a Stack, logo depois, detalha as ferramentas) nem onde (os
+   *  projetos e as experiências têm capítulos próprios). */
+  areas: [
+    {
+      titulo: 'Front-end',
+      texto: 'Desenvolvo interfaces web e aplicativos mobile responsivos, rápidos e acessíveis, principalmente com React, Next.js e React Native.',
+    },
+    {
+      titulo: 'Back-end e dados',
+      texto: 'Projeto APIs REST, modelo bancos de dados relacionais e integro sistemas externos, com Java, Spring Boot e Python.',
+    },
+    {
+      titulo: 'IA aplicada',
+      texto: 'Integro modelos de linguagem a produtos reais, como chatbots, transcrição de áudio e geração de conteúdo, atrás de uma camada própria que permite trocar de provedor sem reescrever o sistema.',
+    },
+    {
+      titulo: 'Engenharia',
+      texto: 'Escrevo código pensado para manutenção: princípios SOLID, padrões de projeto, testes automatizados, code review e ambientes conteinerizados com Docker.',
+    },
+  ] satisfies Area[],
 }
 
 export const stack: { grupo: string; itens: string[] }[] = [

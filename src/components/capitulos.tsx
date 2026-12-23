@@ -1,36 +1,16 @@
-import { useEffect, useRef, type ReactNode } from 'react'
-import {
-  animate,
-  motion,
-  useInView,
-  useReducedMotion,
-  useScroll,
-  useTransform,
-  type Variants,
-} from 'motion/react'
-import { contato, experiencias, formacao, obras, publicacao, sobre, stack, type Marco } from '../dados/curriculo'
+import { useRef, type ReactNode } from 'react'
+import { motion, useScroll, useTransform, type Variants } from 'motion/react'
+import { contato, experiencias, formacao, obras, publicacao, stack, type Marco } from '../dados/curriculo'
+import Contador from './contador'
+import { grupo, item } from './variantes'
 import './capitulos.css'
 
 /**
- * Os Capítulos 2 a 7 da Narrativa: Sobre, Stack, Experiência, Projetos, Educação e Contato.
+ * Os Capítulos 3 a 7 da Narrativa: Stack, Experiência, Projetos, Educação e Contato.
  *
  * Quem anima aqui é o Motion (ver ADR 0001: interface, entradas e microinterações são dele). Nenhum elemento destes
  * Capítulos é tocado por laço rAF próprio, então não há disputa pelo transform.
  */
-
-// ---------- Variants: "estados com nome" que o Motion anima ----------
-// Um variant é um objeto { nomeDoEstado: valores }. O pai diz "vá para 'visivel'" e todos os filhos motion que
-// conhecem esse nome vão junto. staggerChildren atrasa cada filho um pouco mais que o anterior: o efeito cascata.
-
-const grupo: Variants = {
-  oculto: {},
-  visivel: { transition: { staggerChildren: 0.09, delayChildren: 0.15 } },
-}
-
-const item: Variants = {
-  oculto: { opacity: 0, y: 40 },
-  visivel: { opacity: 1, y: 0, transition: { duration: 0.7, ease: [0.2, 0.8, 0.2, 1] } },
-}
 
 /** Cada letra do título nasce abaixo da linha (y: 110%) e sobe; o overflow: hidden do pai esconde o que está abaixo. */
 const letras: Variants = { oculto: {}, visivel: { transition: { staggerChildren: 0.035 } } }
@@ -47,7 +27,7 @@ const letra: Variants = {
  *  - o número gigante ao fundo anda com o scroll (parallax): useScroll mede o progresso da seção passando pela tela
  *    (0 = entrando por baixo, 1 = saindo por cima) e useTransform converte esse progresso em deslocamento.
  */
-function Capitulo(props: { id: string; numero: string; titulo: string; escuro?: boolean; children: ReactNode }) {
+export function Capitulo(props: { id: string; numero: string; titulo: string; escuro?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null)
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] })
   const yFundo = useTransform(scrollYProgress, [0, 1], ['-25%', '25%'])
@@ -85,34 +65,6 @@ function Capitulo(props: { id: string; numero: string; titulo: string; escuro?: 
   )
 }
 
-/**
- * Contador: anima o número de 0 até o valor quando entra na tela ("600+" conta 0 → 600 e mantém o "+").
- * animate(de, para, { onUpdate }) é o Motion animando um número solto, não um elemento: a cada quadro ele nos entrega
- * o valor e nós escrevemos o texto. Valores sem número (ex.: "NDVI") aparecem como estão.
- */
-function Contador({ valor }: { valor: string }) {
-  const ref = useRef<HTMLElement>(null)
-  const naTela = useInView(ref, { once: true, amount: 0.6 })
-  const reduzido = useReducedMotion()
-  const partes = /^(-?)(\d+)(.*)$/.exec(valor)
-
-  useEffect(() => {
-    const el = ref.current
-    if (!el || !partes || !naTela || reduzido) return
-    const [, sinal, numero, sufixo] = partes
-    const controle = animate(0, Number(numero), {
-      duration: 1.6,
-      ease: 'easeOut',
-      onUpdate: (v) => (el.textContent = `${sinal}${Math.round(v)}${sufixo}`),
-    })
-    return () => controle.stop()
-  }, [naTela, reduzido]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Antes de animar, mostra 0 (com sinal e sufixo); com movimento reduzido, já mostra o valor final.
-  const inicial = partes && !reduzido ? `${partes[1]}0${partes[3]}` : valor
-  return <strong ref={ref}>{inicial}</strong>
-}
-
 function Etiquetas({ itens }: { itens: string[] }) {
   return (
     <ul className="etiquetas">
@@ -126,33 +78,6 @@ function Etiquetas({ itens }: { itens: string[] }) {
 const periodo = (m: { inicio: string; fim?: string }) => `${m.inicio} – ${m.fim ?? 'Presente'}`
 
 // ---------- Capítulos ----------
-
-export function Sobre() {
-  return (
-    <Capitulo id="sobre" numero="02" titulo="Sobre">
-      <div className="sobre">
-        <motion.div variants={grupo}>
-          <motion.p className="sobre__frase" variants={item}>
-            {sobre.titulo}
-          </motion.p>
-          {sobre.texto.map((p) => (
-            <motion.p key={p} className="sobre__texto" variants={item}>
-              {p}
-            </motion.p>
-          ))}
-        </motion.div>
-        <motion.ul className="numeros" variants={grupo}>
-          {sobre.numeros.map((n) => (
-            <motion.li key={n.legenda} className="numeros__item" variants={item}>
-              <Contador valor={n.valor} />
-              <span>{n.legenda}</span>
-            </motion.li>
-          ))}
-        </motion.ul>
-      </div>
-    </Capitulo>
-  )
-}
 
 /** Todas as tecnologias numa fita só, para o letreiro. */
 const todasTecnologias = stack.flatMap((g) => g.itens)

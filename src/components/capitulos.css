@@ -100,47 +100,6 @@
   color: var(--destaque);
 }
 
-/* ---------- Sobre ---------- */
-.sobre {
-  display: grid;
-  grid-template-columns: 1.4fr 1fr;
-  gap: clamp(2rem, 6vw, 6rem);
-}
-
-.sobre__frase {
-  margin: 0 0 2rem;
-  font-size: clamp(1.75rem, 3.5vw, 3rem);
-  font-weight: 700;
-  line-height: 1.1;
-}
-
-.sobre__texto {
-  max-width: 60ch;
-  font-size: 1.125rem;
-  line-height: 1.6;
-}
-
-.numeros {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 2rem;
-}
-
-.numeros__item {
-  display: flex;
-  flex-direction: column;
-  border-top: 2px solid currentColor;
-  padding-top: 0.75rem;
-}
-
-.numeros__item strong {
-  font-family: var(--fonte-codigo);
-  font-size: clamp(2.5rem, 5vw, 4.5rem);
-  color: var(--destaque);
-}
-
 /* ---------- Stack ---------- */
 .stack {
   display: grid;
@@ -394,7 +353,6 @@
 }
 
 @media (max-width: 760px) {
-  .sobre,
   .marco {
     grid-template-columns: 1fr;
     gap: 1rem;

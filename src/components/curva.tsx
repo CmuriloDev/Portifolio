@@ -1,9 +1,10 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react'
 import { naGrade } from '../efeitos/pixel'
-import { Sobre, Stack } from './capitulos'
+import { Stack } from './capitulos'
+import Sobre from './sobre'
 import { COMPRIMENTO_CARRO } from './corrida/carros'
-import { RETA_DO_TOPO, margemDaPista, montar, type Geometria } from './corrida/geometria'
+import { CALCADA, LARGURA_PISTA, RETA_DO_TOPO, margemDaPista, montar, type Geometria } from './corrida/geometria'
 import { Pista } from './corrida/pista'
 import './curva.css'
 
@@ -112,6 +113,8 @@ function Faixa({
   // A margem direita da Stack: a MESMA conta da Corrida (naGrade(largura - margem)), mais a tela que a faixa andou.
   // Assim as duas pistas caem na mesma coluna de pixels em qualquer largura.
   const direita = L + naGrade(L - margemDaPista(L))
+  // Do meio da pista até a borda de fora da calçada.
+  const bordaDaPista = LARGURA_PISTA / 2 + CALCADA
   const geo: Geometria = useMemo(() => {
     const pontos = [
       { x: centro, y: 0 },
@@ -160,7 +163,20 @@ function Faixa({
     <motion.div className="curva__faixa" style={{ x }}>
       {/* O respiro do topo de cada painel, do tamanho da pista que passa ali (calculado aqui, junto do caminho, para
           nunca desalinhar): no Sobre, o desvio da largada; na Stack, a reta do topo. */}
-      <div className="curva__painel" style={{ '--respiro': `${desvio + 40}px` } as CSSProperties}>
+      {/* No Sobre, a pista o contorna por três lados: a margem esquerda, a reta de baixo e a divisa (a borda direita).
+          A área livre de cada lado vem do mesmo cálculo do caminho: onde a pista passa + meia pista com a calçada +
+          uma folga. Assim o conteúdo nunca encosta nela, em qualquer tela. */}
+      <div
+        className="curva__painel"
+        style={
+          {
+            '--respiro': `${desvio + 40}px`,
+            '--livre-esquerda': `${margem + bordaDaPista + 20}px`,
+            '--livre-direita': `${bordaDaPista + 20}px`,
+            '--livre-baixo': `${A - baixo + bordaDaPista + 16}px`,
+          } as CSSProperties
+        }
+      >
         <Sobre />
       </div>
       <div className="curva__painel" style={{ '--respiro': `${topo + 40}px` } as CSSProperties}>
