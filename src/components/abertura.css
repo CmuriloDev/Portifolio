@@ -108,6 +108,15 @@
   }
 }
 
+/* Invisível (opacidade 0, depois do começo da rolagem): nada é pintado nem filtrado, e a onda para. */
+.capacete[data-oculto] {
+  visibility: hidden;
+}
+
+.capacete[data-oculto] .capacete__faixa {
+  animation-play-state: paused;
+}
+
 /* Os respingos: núcleo quase branco com um toque de azul (luz forte "estoura" para branco no centro; a cor fica no
    halo do filtro). stroke-linecap: round deixa as pontas arredondadas, como uma gota esticada. */
 .capacete__respingos line {

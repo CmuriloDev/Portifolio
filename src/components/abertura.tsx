@@ -14,21 +14,42 @@ import Construindo from './construindo'
 import Atalhos from './atalhos'
 import './abertura.css'
 
-/** Quantos quadros o vídeo tem (public/abertura/quadros/001.webp a 240.webp) e a URL de cada um (i começa em 0). */
+/** Quantos quadros o vídeo tem (001.webp a 240.webp) e a URL de cada um (i começa em 0), na pasta escolhida. */
 const QUADROS = 240
-const urlDoQuadro = (i: number) => `/abertura/quadros/${String(i + 1).padStart(3, '0')}.webp`
+const urlDoQuadro = (pasta: string, i: number) => `/abertura/${pasta}/${String(i + 1).padStart(3, '0')}.webp`
 
-/** O parallax: quanto a cena (fundo) e os textos (frente) andam, em px, com o ponteiro na borda da tela. Sentidos
- *  opostos: a cena foge do ponteiro e os textos o acompanham, e o olho lê isso como profundidade. A cena é ampliada
- *  (ZOOM_DA_CENA) para a borda nunca aparecer quando ela anda. */
-const PARALLAX_CENA = { x: 14, y: 10 }
-const PARALLAX_TEXTOS = { x: 6, y: 4 }
-/** Qual parallax usar na cena: 'deslocar' (ela anda, oposta ao ponteiro) ou 'inclinar' (ela vira em 3D na direção
- *  do ponteiro; o centro quase não sai do lugar, só as bordas se movem). */
-const MODO_PARALLAX: 'deslocar' | 'inclinar' = 'inclinar'
-/** A inclinação máxima, em graus, com o ponteiro na borda. */
+/** Qual versão do vídeo baixar: 1080p (quadros, ≈ 13 MB) ou 720p (quadros-720, ≈ 7,6 MB). A 720p vai para quem
+ *  pediu economia de dados ou está numa rede lenta, e para telas que não precisam de mais de 720 pixels de altura
+ *  (com o "cover", a altura necessária é a da tela ou, numa tela muito larga, largura × 9/16). Num celular em pé, a
+ *  1080p já é ampliada (a tela pede ≈ 1700 px de altura): a 720p ficaria borrada, então ela não vai por tamanho.
+ *  navigator.connection é a Network Information API: existe no Chrome e no Android, não no Safari nem no Firefox
+ *  (aí vale só o tamanho da tela). */
+function escolherPasta() {
+  const conexao = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
+  const economia = conexao?.saveData === true || ['slow-2g', '2g', '3g'].includes(conexao?.effectiveType ?? '')
+  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  const alturaNecessaria = Math.max(window.innerHeight, (window.innerWidth * 9) / 16) * dpr
+  return economia || alturaNecessaria <= 760 ? 'quadros-720' : 'quadros'
+}
+
+/** A ordem de download: primeiro um quadro a cada 8, depois os que faltam a cada 4, a cada 2 e o resto. Em poucos
+ *  segundos o vídeo inteiro já funciona "picotado" e vai ficando liso, em vez de a primeira metade estar perfeita e
+ *  a segunda vazia. */
+function ordemDeCarga() {
+  const ordem: number[] = []
+  for (const passo of [8, 4, 2, 1]) {
+    for (let i = 0; i < QUADROS; i += passo) if (!ordem.includes(i)) ordem.push(i)
+  }
+  return ordem
+}
+
+/** O parallax: a cena (vídeo + retrato) inclina em 3D na direção do ponteiro (o centro quase não sai do lugar, só
+ *  as bordas se movem) e os textos andam um pouco a favor dele, como se estivessem mais perto. INCLINACAO é o giro
+ *  máximo, em graus, com o ponteiro na borda; PARALLAX_TEXTOS, o deslocamento dos textos, em px. A cena é ampliada
+ *  (ZOOM_DA_CENA) porque, ao girar, o lado que recua encolhe e mostraria a borda. */
 const INCLINACAO = { x: 1.5, y: 2 }
-const ZOOM_DA_CENA = MODO_PARALLAX === 'inclinar' ? 1.06 : 1.03
+const PARALLAX_TEXTOS = { x: 6, y: 4 }
+const ZOOM_DA_CENA = 1.06
 /** A mola do parallax: a cena "atrasa" e se acomoda, em vez de seguir o ponteiro travada. */
 const MOLA_PARALLAX = { stiffness: 120, damping: 20, mass: 0.6 }
 
@@ -58,6 +79,8 @@ export default function Abertura() {
   // só o canvas precisa saber; com useState, o React renderizaria o componente inteiro a cada pixel rolado.
   const quadros = useRef<HTMLImageElement[]>([])
   const alvo = useRef(0)
+  // O quadro que está de fato no canvas agora (pode não ser o alvo, se o alvo ainda não chegou). -1 = nenhum.
+  const mostrado = useRef(-1)
 
   // offset ['start start', 'end end']: 0 quando o topo do trilho encosta no topo da tela, 1 quando o pé do trilho
   // encosta no pé da tela (o momento em que o palco desgruda).
@@ -77,13 +100,10 @@ export default function Abertura() {
   const my = useMotionValue(0)
   const sx = useSpring(mx, MOLA_PARALLAX)
   const sy = useSpring(my, MOLA_PARALLAX)
-  const inclinar = MODO_PARALLAX === 'inclinar'
-  const cenaX = useTransform(sx, (v) => (inclinar ? 0 : -v * PARALLAX_CENA.x))
-  const cenaY = useTransform(sy, (v) => (inclinar ? 0 : -v * PARALLAX_CENA.y))
   // Inclinação: rotateY gira em volta do eixo vertical (o lado do ponteiro "vem para a frente"); rotateX em volta do
   // horizontal (sinal invertido: ponteiro em cima, o topo vem para a frente).
-  const cenaGiroY = useTransform(sx, (v) => (inclinar ? v * INCLINACAO.y : 0))
-  const cenaGiroX = useTransform(sy, (v) => (inclinar ? -v * INCLINACAO.x : 0))
+  const cenaGiroY = useTransform(sx, (v) => v * INCLINACAO.y)
+  const cenaGiroX = useTransform(sy, (v) => -v * INCLINACAO.x)
   const textosX = useTransform(sx, (v) => v * PARALLAX_TEXTOS.x)
   const textosY = useTransform(sy, (v) => v * PARALLAX_TEXTOS.y)
 
@@ -99,12 +119,31 @@ export default function Abertura() {
     my.set(0)
   }
 
-  /** Desenha o quadro i "cobrindo" o canvas, como o object-fit: cover das fotos: escala pelo lado que falta e
-   *  centraliza. Assim o rosto (no centro do vídeo) fica no centro em qualquer proporção de tela. */
-  function desenhar(i: number) {
-    const canvas = canvasRef.current
+  /** Se o quadro i já chegou: complete diz que o download acabou, naturalWidth > 0 que ele não falhou. */
+  function pronto(i: number) {
     const img = quadros.current[i]
-    if (!canvas || !img?.complete || img.naturalWidth === 0) return
+    return !!img && img.complete && img.naturalWidth > 0
+  }
+
+  /** O quadro carregado mais próximo de i: procura em volta, um passo para cada lado de cada vez. Rolar antes de o
+   *  download acabar mostra um quadro vizinho (o vídeo "picota") em vez de uma tela vazia. -1 se nenhum chegou. */
+  function maisProximo(i: number) {
+    for (let d = 0; d < QUADROS; d++) {
+      if (i - d >= 0 && pronto(i - d)) return i - d
+      if (i + d < QUADROS && pronto(i + d)) return i + d
+    }
+    return -1
+  }
+
+  /** Desenha o quadro i (ou o vizinho carregado mais próximo) "cobrindo" o canvas, como o object-fit: cover das
+   *  fotos: escala pelo lado que falta e centraliza. Assim o rosto (no centro do vídeo) fica no centro em qualquer
+   *  proporção de tela. */
+  function desenhar(pedido: number) {
+    const canvas = canvasRef.current
+    const i = maisProximo(pedido)
+    const img = quadros.current[i]
+    if (!canvas || !img) return
+    mostrado.current = i
     const ctx = canvas.getContext('2d')
     if (!ctx) return
     const escala = Math.max(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight)
@@ -122,18 +161,23 @@ export default function Abertura() {
     desenhar(i)
   })
 
-  // Pré-carrega todos os quadros. new Image() baixa a imagem sem pô-la na página; quando o quadro que o scroll pede
-  // agora termina de chegar, desenha na hora (sem isso, rolar antes do download deixaria a tela velha).
+  // Pré-carrega todos os quadros, na ordem de ordemDeCarga. new Image() baixa a imagem sem pô-la na página. Quando um
+  // quadro chega e ele está mais perto do que o scroll pede do que o que está no canvas, redesenha: a imagem vai
+  // "afinando" sozinha enquanto o download continua.
   useEffect(() => {
-    quadros.current = Array.from({ length: QUADROS }, (_, i) => {
+    const pasta = escolherPasta()
+    const lista: HTMLImageElement[] = new Array(QUADROS)
+    quadros.current = lista
+    for (const i of ordemDeCarga()) {
       const img = new Image()
       img.decoding = 'async'
       img.onload = () => {
-        if (i === alvo.current) desenhar(i)
+        const pedido = alvo.current
+        if (mostrado.current === -1 || Math.abs(i - pedido) < Math.abs(mostrado.current - pedido)) desenhar(pedido)
       }
-      img.src = urlDoQuadro(i)
-      return img
-    })
+      img.src = urlDoQuadro(pasta, i)
+      lista[i] = img
+    }
   }, [])
 
   // O canvas tem dois tamanhos: o da caixa (CSS) e o da imagem (width/height, em pixels de verdade). Sem igualar os
@@ -158,7 +202,7 @@ export default function Abertura() {
       <div className="abertura__palco" onPointerMove={moverParallax} onPointerLeave={soltarParallax}>
         {/* A cena: o vídeo e o retrato andam JUNTOS no parallax. Se só o retrato andasse, na passagem para o vídeo
             (que começa no mesmo quadro) os dois estariam deslocados e apareceria uma imagem dupla. */}
-        <motion.div className="abertura__cena" style={{ x: cenaX, y: cenaY, rotateX: cenaGiroX, rotateY: cenaGiroY, scale: ZOOM_DA_CENA }}>
+        <motion.div className="abertura__cena" style={{ rotateX: cenaGiroX, rotateY: cenaGiroY, scale: ZOOM_DA_CENA }}>
           <canvas ref={canvasRef} className="abertura__video" aria-hidden="true" />
 
           <motion.div className="abertura__retrato" style={{ opacity: retratoOpacidade }}>

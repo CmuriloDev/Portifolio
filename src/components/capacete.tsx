@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from 'react'
-import { motion, type MotionValue } from 'motion/react'
+import { motion, useMotionValueEvent, type MotionValue } from 'motion/react'
 import fotoCapacete from '../../photos/abertura-capacete.webp'
 
 /**
@@ -131,6 +131,15 @@ export default function Capacete({ opacidade }: { opacidade: MotionValue<number>
   const varredura = `varredura-${id}`
   const faixa = `faixa-${id}`
   const brilhoRespingo = `brilho-respingo-${id}`
+
+  // Invisível = desligado. Com a opacidade em 0 (o visitante rolou), o navegador ainda animaria a onda e recalcularia
+  // o filtro de brilho a cada quadro, sem ninguém ver. data-oculto liga, no CSS, visibility: hidden (nada é pintado
+  // nem filtrado) e pausa a animação. toggleAttribute põe o atributo se o segundo argumento é true e tira se é false.
+  const ocultar = (v: number) => svgRef.current?.toggleAttribute('data-oculto', v <= 0.001)
+  useMotionValueEvent(opacidade, 'change', ocultar)
+  useEffect(() => {
+    svgRef.current?.toggleAttribute('data-oculto', opacidade.get() <= 0.001)
+  }, [opacidade])
 
   useEffect(() => {
     const svg = svgRef.current
