@@ -16,6 +16,18 @@
   overflow: hidden;
 }
 
+/* perspective: a distância do "olho" até a tela. Sem ela, rotateX/rotateY só achatam a cena; com ela, o lado que
+   gira para a frente fica maior e o de trás menor, que é o que dá a sensação de 3D. */
+.abertura__palco {
+  perspective: 1400px;
+}
+
+/* A cena (vídeo + retrato) também ocupa o palco inteiro; é ela que anda no parallax. */
+.abertura__cena {
+  position: absolute;
+  inset: 0;
+}
+
 /* Vídeo, retrato, fotos e véu ocupam o palco inteiro, empilhados (inset: 0 = top, right, bottom e left em 0). */
 .abertura__video,
 .abertura__retrato,
