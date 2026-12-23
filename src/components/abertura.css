@@ -57,6 +57,79 @@
   --raio: 170px;
 }
 
+/* O esqueleto cobre o palco como as fotos. Ele é o negativo do capacete: some dentro do círculo do ponteiro (o
+   degradê é transparente no centro e opaco fora) e aparece no resto. */
+.abertura__esqueleto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(circle var(--raio) at var(--x, 50%) var(--y, 50%), transparent 70%, #000 100%);
+  mask-image: radial-gradient(circle var(--raio) at var(--x, 50%) var(--y, 50%), transparent 70%, #000 100%);
+  transition: --raio 0.35s ease;
+  /* O brilho do neon: drop-shadow segue a forma do traço (e não a caixa do SVG, como faria box-shadow). */
+  filter: drop-shadow(0 0 4px #2d8cff) drop-shadow(0 0 10px rgb(45 140 255 / 0.5));
+}
+
+.abertura__esqueleto path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  /* Mantém a espessura em pixels de tela, qualquer que seja a escala do SVG. */
+  vector-effect: non-scaling-stroke;
+}
+
+/* O trilho: o contorno inteiro, sempre visível, mas fraco, para não brigar com o rosto. */
+.abertura__esqueleto-trilho {
+  stroke: #8fd0ff;
+  stroke-width: 1.25;
+  opacity: 0.4;
+}
+
+/* O pulso: pathLength="1000" faz o navegador medir cada caminho como 1000 unidades. O tracejado "80 920" deixa um único
+   trecho aceso por volta; animar o stroke-dashoffset de 1000 a 0 desliza esse trecho pelo caminho, sem parar. */
+.abertura__esqueleto-pulso {
+  stroke: #e6f6ff;
+  stroke-width: 2;
+  stroke-dasharray: 80 920;
+  animation: esqueleto-pulso 4s linear infinite;
+}
+
+/* Cada linha com uma defasagem: os pulsos não correm juntos, o que parece mais vivo. */
+.abertura__esqueleto g:nth-child(2) .abertura__esqueleto-pulso {
+  animation-delay: -1s;
+}
+.abertura__esqueleto g:nth-child(3) .abertura__esqueleto-pulso {
+  animation-delay: -2s;
+}
+.abertura__esqueleto g:nth-child(4) .abertura__esqueleto-pulso {
+  animation-delay: -3s;
+}
+.abertura__esqueleto g:nth-child(5) .abertura__esqueleto-pulso {
+  animation-delay: -1.5s;
+}
+.abertura__esqueleto g:nth-child(6) .abertura__esqueleto-pulso {
+  animation-delay: -3.5s;
+}
+
+@keyframes esqueleto-pulso {
+  from {
+    stroke-dashoffset: 1000;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Quem pediu menos movimento ao sistema fica só com o trilho, sem o pulso correndo. */
+@media (prefers-reduced-motion: reduce) {
+  .abertura__esqueleto-pulso {
+    animation: none;
+    opacity: 0;
+  }
+}
+
 .abertura__veu {
   background: var(--fundo);
   pointer-events: none;

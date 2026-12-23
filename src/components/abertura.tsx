@@ -10,6 +10,22 @@ import './abertura.css'
 const QUADROS = 240
 const urlDoQuadro = (i: number) => `/abertura/quadros/${String(i + 1).padStart(3, '0')}.webp`
 
+/** O esqueleto do capacete, em coordenadas da foto (1920 × 1080), traçado por cima de photos/abertura-capacete.webp:
+ *  o casco (de fora), a abertura da viseira e as duas faixas. É a "pista" de que há algo para revelar ali. */
+const ESQUELETO = [
+  // O casco: da base da queixeira (um pouco abaixo do queixo), subindo pela lateral esquerda, pelo topo, e descendo
+  // pela direita até a queixeira de novo.
+  'M 960 600 C 915 600 878 588 855 565 C 830 540 815 505 808 470 C 799 425 796 365 800 300 C 806 230 875 171 960 171 ' +
+    'C 1045 171 1114 230 1120 300 C 1124 365 1121 425 1112 470 C 1105 505 1090 540 1065 565 C 1042 588 1005 600 960 600 Z',
+  // A viseira: a borda de cima, quase reta, e a de baixo, arredondada.
+  'M 800 317.5 Q 960 307.5 1122.5 317.5 L 1120 415 C 1115 452 1070 474 960 477 C 850 474 805 452 800 415 Z',
+  // As duas faixas, do topo do casco até a viseira, e o trecho delas que continua na queixeira.
+  'M 905 180 L 901 317.5',
+  'M 1015 185 L 1017.5 317.5',
+  'M 902.5 505 L 903 580',
+  'M 1012.5 505 L 1012 580',
+]
+
 /** Até que fração do trilho o vídeo corre. Daí até o fim, o véu escurece a tela até o preto do Sobre. */
 const FIM_DO_VIDEO = 0.85
 
@@ -126,6 +142,24 @@ export default function Abertura() {
 
         <motion.div className="abertura__retrato" style={{ opacity: retratoOpacidade }}>
           <img className="abertura__foto" src={rosto} alt="Carlos Murilo dirigindo um carro à noite, iluminado por neon azul" />
+          {/* O esqueleto: o contorno do capacete em linhas finas de neon sobre o rosto, com um pulso de luz correndo. É o
+              convite para passar o ponteiro, e some dentro do círculo, onde o capacete de verdade aparece.
+              preserveAspectRatio "xMidYMid slice" é o object-fit: cover do SVG: ele cobre a caixa do mesmo jeito que as
+              fotos, então cada coordenada cai no mesmo pixel da foto em qualquer tela. */}
+          <motion.svg
+            className="abertura__esqueleto"
+            viewBox="0 0 1920 1080"
+            preserveAspectRatio="xMidYMid slice"
+            aria-hidden="true"
+            style={{ opacity: capaceteOpacidade }}
+          >
+            {ESQUELETO.map((d) => (
+              <g key={d}>
+                <path className="abertura__esqueleto-trilho" d={d} />
+                <path className="abertura__esqueleto-pulso" d={d} pathLength="1000" />
+              </g>
+            ))}
+          </motion.svg>
           <motion.img
             className="abertura__foto abertura__capacete"
             src={capacete}
