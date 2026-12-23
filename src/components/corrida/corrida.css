@@ -1,0 +1,108 @@
+/* O rastro é o "palco" do SVG: position: relative faz o SVG absoluto se alinhar com o topo dos Capítulos. */
+.corrida {
+  position: relative;
+}
+
+/* O SVG cobre todos os Capítulos, mas POR BAIXO do conteúdo: z-index 0 fica acima do fundo dos Capítulos (que não têm
+   z-index) e abaixo do conteúdo deles (.capitulo > * tem z-index 1). Os carros passam por baixo do texto e dos cards.
+   Sem roubar clique nem seleção de texto
+   (pointer-events: none). overflow: visible deixa o halo passar da borda do desenho. */
+.corrida__svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* ---------- A pista ---------- */
+/* As camadas da pista (veja pista.tsx): todas são traços sem preenchimento, com quinas retas nas curvas de 90°. */
+.pista path {
+  fill: none;
+  stroke-linejoin: miter;
+}
+
+.pista__guia {
+  stroke: #33363d;
+}
+.pista__calcada {
+  stroke: #1b1d21;
+}
+.pista__juntas {
+  stroke: #2a2d33;
+  stroke-dasharray: 1 23;
+  stroke-linejoin: bevel;
+}
+.pista__meio-fio {
+  stroke: #5c616b;
+}
+
+.pista__leito {
+  stroke: var(--fundo);
+}
+
+/* As listras brancas do centro: 14 px de traço e 16 de vão. */
+.pista__listras {
+  stroke: #f2f2f2;
+  stroke-width: 2;
+  stroke-dasharray: 14 16;
+  opacity: 0.85;
+}
+
+.pista__xadrez {
+  stroke: url(#pista-xadrez);
+}
+
+/* Os rastros de LED: uma luz fina no meio da pista, azul (Skyline), com um traço largo e fraco por baixo (o brilho).
+   Os seletores são da Pista (.pista__rastro), e NÃO do SVG em volta: a Pista é desenhada em dois SVGs diferentes (o da
+   Curva e o da Corrida). Presos a um deles, os estilos não valiam no outro, e lá o SVG PREENCHIA o caminho de preto
+   (fill é preto por padrão): o caminho em L virava um polígono preto por cima da tela. */
+.pista__rastro {
+  fill: none;
+  stroke: #2d8cff;
+  stroke-width: 3;
+  stroke-linejoin: miter;
+  stroke-linecap: square;
+  opacity: 0.9;
+}
+
+/* As variações só sobrescrevem o que muda (mesma especificidade, vem depois: vence). */
+.pista__rastro--brilho {
+  stroke-width: 10;
+  opacity: 0.25;
+}
+
+/* O rastro do rival, na cor do neon dele. */
+.pista__rastro--rival {
+  stroke: #ff7a1a;
+}
+
+/* O neon respira devagar. Só a opacidade do grupo anima: o desenho não muda. */
+.carro__neon {
+  animation: neon-respira 2.4s ease-in-out infinite;
+}
+
+@keyframes neon-respira {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carro__neon {
+    animation: none;
+  }
+}
+
+/* ---------- A bandeira de chegada ---------- */
+.bandeira__mastro {
+  stroke: #c9cfd6;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+

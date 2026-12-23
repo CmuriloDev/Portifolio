@@ -47,3 +47,21 @@ _Avoid_: Hero, banner, intro, sobre
 **Máscara**:
 A máscara com olhos de LED que aparece sobre o rosto do autor na **Abertura** só quando o visitante passa o mouse na foto. Os olhos acompanham o cursor. Ela é um efeito momentâneo: a foto continua sendo o autor.
 _Avoid_: Overlay, filtro, avatar
+
+## Corrida
+
+**Corrida**:
+O tema da **Narrativa**: uma pista em pixel art que atravessa os **Capítulos** depois da **Abertura**, em zigue-zague, percorrida por dois carros enquanto o visitante rola. Ela termina na **Chegada**.
+_Avoid_: Rastro de luz, feixe, trilha
+
+**Rival**:
+O carro que disputa a **Corrida**: larga na frente, é alcançado no meio do percurso e termina atrás. Nenhum dos dois carros representa o autor.
+_Avoid_: Inimigo, adversário, bot
+
+**Rastro**:
+A luz de LED que cada carro deixa sobre a pista, na cor do neon dele, só até onde ele já passou.
+_Avoid_: Feixe, trilha, linha
+
+**Chegada**:
+O fim da **Corrida**: a linha quadriculada no fim da pista, com a bandeira tremulando, onde os carros param.
+_Avoid_: Final, fim do scroll

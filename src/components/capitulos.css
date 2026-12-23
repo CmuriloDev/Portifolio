@@ -1,20 +1,20 @@
-/* Cores dos Capítulos: o verde é o mesmo neon da Máscara e da grade. */
+/* Cores dos Capítulos: todos no Grid escuro, com o neon da marca como destaque. */
 .capitulo {
-  --verde: #4dff6a;
-  --verde-fundo: #1fbf45; /* neon some no creme: no fundo claro usamos o verde mais fundo */
-  --destaque: var(--verde-fundo);
+  --destaque: var(--marca);
   min-height: 100svh;
   box-sizing: border-box;
   padding: clamp(4rem, 10vh, 8rem) clamp(1.25rem, 6vw, 6rem);
-  background: var(--fundo);
+  /* A cor do fundo numa variável: os cards e as etiquetas a herdam e ficam OPACOS, da cor do Capítulo. Assim os carros
+     passam por baixo deles de verdade (transparentes, o carro apareceria através). */
+  --fundo-do-capitulo: var(--fundo);
+  background: var(--fundo-do-capitulo);
   color: var(--tinta);
 }
 
-/* Capítulos alternados em escuro: o ritmo claro/escuro marca a troca de assunto, como no site do Lando. */
+/* Capítulos alternados num tom um pouco mais fundo: o ritmo marca a troca de assunto sem sair do Grid. */
 .capitulo--escuro {
-  --destaque: var(--verde);
-  background: var(--tinta);
-  color: var(--fundo);
+  --fundo-do-capitulo: var(--preto);
+  background: var(--fundo-do-capitulo);
 }
 
 .capitulo__cabeca {
@@ -25,7 +25,7 @@
 }
 
 .capitulo__numero {
-  font-family: 'Orbitron Variable', sans-serif;
+  font-family: var(--fonte-codigo);
   font-size: 1rem;
   font-weight: 700;
   color: var(--destaque);
@@ -33,7 +33,7 @@
 
 .capitulo__titulo {
   margin: 0;
-  font-family: 'Orbitron Variable', sans-serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(2.5rem, 8vw, 7rem);
   font-weight: 900;
   line-height: 0.9;
@@ -51,7 +51,7 @@
   top: 10%;
   right: -2vw;
   z-index: 0;
-  font-family: 'Orbitron Variable', sans-serif;
+  font-family: var(--fonte-titulo);
   font-size: 38vw;
   font-weight: 900;
   line-height: 1;
@@ -89,7 +89,7 @@
   display: flex;
   width: max-content;
   gap: 3rem;
-  font-family: 'Orbitron Variable', sans-serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(1.5rem, 4vw, 3rem);
   font-weight: 800;
   text-transform: uppercase;
@@ -136,7 +136,7 @@
 }
 
 .numeros__item strong {
-  font-family: 'Orbitron Variable', sans-serif;
+  font-family: var(--fonte-codigo);
   font-size: clamp(2.5rem, 5vw, 4.5rem);
   color: var(--destaque);
 }
@@ -171,6 +171,7 @@
   padding: 0.4rem 0.8rem;
   border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
   border-radius: 999px;
+  background: var(--fundo-do-capitulo); /* opaca: o carro passa por baixo da etiqueta */
   font-size: 0.875rem;
   transition:
     background 0.2s,
@@ -179,13 +180,12 @@
 }
 
 .stack__grupo li {
-  cursor: default;
 }
 
 .stack__grupo li:hover {
   background: var(--destaque);
   border-color: var(--destaque);
-  color: var(--tinta);
+  color: var(--fundo);
 }
 
 /* ---------- Experiência e Educação (Marcos) ---------- */
@@ -250,6 +250,7 @@
   padding: 2rem;
   border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
   border-radius: 1rem;
+  background: var(--fundo-do-capitulo); /* opaco: o carro passa por baixo do card */
   transition: border-color 0.3s;
 }
 
@@ -264,13 +265,13 @@
 
 .obra__nome {
   margin: 0.5rem 0;
-  font-family: 'Orbitron Variable', sans-serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(2rem, 4vw, 3.5rem);
   text-transform: uppercase;
 }
 
 .obra__destaque strong {
-  font-family: 'Orbitron Variable', sans-serif;
+  font-family: var(--fonte-codigo);
   font-size: 2rem;
   color: var(--destaque);
 }
@@ -316,47 +317,80 @@
   line-height: 1.05;
 }
 
-.contato__whatsapp {
+.contato__resultado {
+  /* O fim do percurso como um rótulo de telemetria: fonte de código, pequena, na cor da marca, com uma linha
+     quadriculada fina embaixo (a bandeira de chegada, sem virar letreiro de jogo). */
   align-self: flex-start;
-  padding: 1.1rem 2.2rem;
-  border-radius: 999px;
-  background: var(--destaque);
-  color: var(--tinta);
-  font-family: 'Orbitron Variable', sans-serif;
-  font-size: clamp(1rem, 1.8vw, 1.4rem);
-  font-weight: 800;
-  text-decoration: none;
+  position: relative;
+  margin: 0;
+  padding-bottom: 12px;
+  font-family: var(--fonte-codigo);
+  font-size: 0.875rem;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-}
-
-.contato__canais {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem 2.5rem;
-}
-
-.contato__canais a {
   color: var(--destaque);
-  font-size: clamp(1.1rem, 2vw, 1.6rem);
-  text-underline-offset: 0.3em;
 }
 
-.contato__redes {
+/* O xadrez: repeating-conic-gradient divide cada ladrilho de 6 × 6 px em 4 quartos, alternando claro e escuro. */
+.contato__resultado::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 6px;
+  background: repeating-conic-gradient(var(--tinta) 0 25%, transparent 0 50%) 0 0 / 6px 6px;
+  opacity: 0.5;
+}
+
+/* Os contatos: uma lista limpa, cada opção separada por uma linha fina. */
+.contato__menu {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
-  gap: 2rem;
+  flex-direction: column;
+  max-width: 36rem;
+  border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent);
 }
 
-.contato__redes a {
+.contato__opcao {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 0;
   color: inherit;
-  font-weight: 700;
   text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+  transition: padding 0.2s ease, color 0.2s ease;
 }
 
-.contato__redes a:hover {
+.contato__opcao strong {
+  font-family: var(--fonte-titulo);
+  font-size: clamp(1.1rem, 2vw, 1.5rem);
+  font-weight: 600;
+}
+
+.contato__opcao span {
+  color: #9aa1aa;
+  font-family: var(--fonte-codigo);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+/* A opção do mouse ou do teclado anda um pouco para a direita e ganha a cor da marca. */
+.contato__opcao:hover,
+.contato__opcao:focus-visible {
+  padding-left: 0.75rem;
   color: var(--destaque);
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contato__opcao {
+    transition: none;
+  }
 }
 
 @media (max-width: 760px) {

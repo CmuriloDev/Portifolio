@@ -1,120 +1,157 @@
-/* A seção ocupa exatamente uma tela e é o "palco" das camadas: position: relative faz os filhos absolutos se
-   posicionarem em relação a ela, e overflow: hidden corta o que passar da borda. */
+/* O trilho: 3 telas de altura = 2 telas de rolagem enquanto o palco fica grudado (a 3ª é a do próprio palco). É esse
+   espaço que o vídeo percorre. O fundo é o escuro do site (sem redefinir --fundo e --tinta, a Abertura herda o tema
+   escuro), o mesmo preto em que o véu termina e o Sobre começa. */
 .abertura {
   position: relative;
-  height: 100svh;
-  overflow: hidden;
+  height: 300svh;
   background: var(--fundo);
 }
 
-/* Camada 0: a grade do TRON. O palco tem perspective: a distância (em px) entre o olho e a tela; quanto menor, mais
-   forte a deformação de profundidade. perspective-origin é o ponto de fuga: para onde as linhas convergem.
-   mask-image em degradê apaga a grade de baixo para cima: forte no pé da tela, sumindo antes do rosto, para a grade
-   ser chão e não competir com a Máscara. */
-.abertura__grade {
+/* O palco: grudado no topo enquanto o trilho passa. Um elemento sticky também é "posicionado": os filhos absolutos
+   (vídeo, fotos, textos) se posicionam em relação a ele, e não ao trilho de 3 telas. */
+.abertura__palco {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+
+/* perspective: a distância do "olho" até a tela. Sem ela, rotateX/rotateY só achatam a cena; com ela, o lado que
+   gira para a frente fica maior e o de trás menor, que é o que dá a sensação de 3D. */
+.abertura__palco {
+  perspective: 1400px;
+}
+
+/* A cena (vídeo + retrato) também ocupa o palco inteiro; é ela que anda no parallax. */
+.abertura__cena {
   position: absolute;
   inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-  perspective: 500px;
-  perspective-origin: 50% 35%;
-  mask-image: linear-gradient(to top, #000 0%, #000 20%, transparent 60%);
 }
 
-/* O chão: um plano gigante quadriculado, deitado para trás. Dois linear-gradient cruzados desenham a grade: um faz as
-   linhas verticais, o outro as horizontais, e background-size repete o par a cada 80 px.
-   O verde é o da marca, só que um pouco mais fundo (#22c94a): neon puro some no creme, porque luz só brilha contra o
-   escuro. transform-origin no pé do plano faz ele girar como uma porta deitando no chão. */
-.abertura__chao {
-  --celula: 80px;
-  position: absolute;
-  left: -100%;
-  bottom: 0;
-  width: 300%;
-  height: 300%;
-  transform-origin: 50% 100%;
-  background-image:
-    linear-gradient(to right, #22c94a 2px, transparent 2px),
-    linear-gradient(to bottom, #22c94a 2px, transparent 2px);
-  background-size: var(--celula) var(--celula);
-  opacity: 0.55;
-  animation: grade-andar 2.5s linear infinite;
-}
-
-/* rotateX deita o plano; o translateY que vem depois anda no próprio plano (já deitado), ou seja, para a frente.
-   Andar exatamente uma célula faz o fim do ciclo ser idêntico ao começo: o loop não tem emenda visível. */
-@keyframes grade-andar {
-  from {
-    transform: rotateX(75deg) translateY(0);
-  }
-  to {
-    transform: rotateX(75deg) translateY(var(--celula));
-  }
-}
-
-/* O plano das motos: mesma geometria do chão (tamanho, posição e giro), mas parado; quem move as motos é o JS.
-   overflow: visible deixa o rastro passar da borda do SVG sem ser cortado. */
-.abertura__rastros {
-  position: absolute;
-  left: -100%;
-  bottom: 0;
-  width: 300%;
-  height: 300%;
-  overflow: visible;
-  transform-origin: 50% 100%;
-  transform: rotateX(75deg);
-}
-
-/* O rastro: mais grosso, sem a transparência do chão e num verde um pouco mais fundo que o da grade, para se destacar
-   das linhas no fundo creme. */
-.abertura__rastros line {
-  stroke: #1fbf45;
-  stroke-width: 7;
-  stroke-linecap: round;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .abertura__chao {
-    animation: none;
-    transform: rotateX(75deg);
-  }
-}
-
-/* Camada 2: o retrato, preso ao pé da tela e centralizado. left: 50% + translateX(-50%) é o jeito clássico de
-   centralizar um elemento absoluto: empurra a borda esquerda até o meio e depois puxa de volta metade da própria largura.
-   aspect-ratio com o tamanho da foto (3517 × 2467) faz a moldura ter sempre a proporção dela: assim a foto e a Máscara,
-   que ocupam a moldura inteira, ficam do mesmo tamanho e uma sobre a outra. */
-.abertura__retrato {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  z-index: 2;
-  height: 88svh;
-  aspect-ratio: 3517 / 2467;
-  transform: translateX(-50%);
-}
-
-/* Foto e Máscara preenchem a moldura inteira, empilhadas (inset: 0 = top, right, bottom e left em 0). */
+/* Vídeo, retrato, fotos e véu ocupam o palco inteiro, empilhados (inset: 0 = top, right, bottom e left em 0). */
+.abertura__video,
+.abertura__retrato,
 .abertura__foto,
-.mascara {
+.abertura__veu {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* object-fit: cover faz a foto cobrir a caixa sem distorcer, cortando o que sobra nas bordas, por igual dos dois
+   lados. Como o rosto está no centro exato da foto, ele continua no centro em qualquer tela. */
+.abertura__foto {
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* O Capacete (capacete.tsx) cobre o palco como as fotos. pointer-events: none: ele não rouba eventos; o ponteiro é
+   ouvido no palco inteiro. */
+.capacete {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
-  user-select: none;
 }
 
-/* A luz que o LED joga em volta. mix-blend-mode: screen soma luz ao que está embaixo: preto vira azul, azul vira mais
-   claro, e nada escurece. É assim que luz de verdade se comporta, ao contrário de uma tinta azul semitransparente. */
-.mascara__luz {
-  mix-blend-mode: screen;
+.capacete__esqueleto path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  /* Mantém a espessura em pixels de tela, qualquer que seja a escala do SVG. */
+  vector-effect: non-scaling-stroke;
 }
 
-/* No corpo a luz é um reflexo no plástico preto: bem mais fraca que no vidro. */
-.mascara__luz--corpo {
-  opacity: 0.35;
+/* A base: o contorno e a malha sempre visíveis, mas fracos, para não brigar com o rosto. A malha é ainda mais fraca
+   que o contorno: ela é textura, o contorno é a forma. */
+.capacete__trilho {
+  stroke: #8fd0ff;
+  stroke-width: 1.25;
+  opacity: 0.4;
+}
+
+.capacete__base .capacete__malha {
+  stroke: #8fd0ff;
+  stroke-width: 0.75;
+  opacity: 0.22;
+}
+
+/* A onda: o mesmo desenho, quase branco e mais grosso. Só aparece pela máscara da faixa. */
+.capacete__onda path {
+  stroke: #e6f6ff;
+  stroke-width: 1.75;
+}
+
+.capacete__onda .capacete__malha {
+  stroke-width: 1.1;
+  opacity: 0.85;
+}
+
+/* A faixa desce do topo do capacete (y ≈ 171) até abaixo da queixeira (y ≈ 600), com folga para entrar e sair
+   inteira (ela mede 170). Num elemento SVG, o translate do CSS anda em unidades do SVG, as mesmas da foto. As
+   pausas no começo (0–10%) e no fim (75–100%) fazem a onda "respirar" em vez de girar sem parar. */
+.capacete__faixa {
+  animation: capacete-onda 3.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes capacete-onda {
+  0%,
+  10% {
+    transform: translateY(0);
+  }
+  75%,
+  100% {
+    transform: translateY(620px);
+  }
+}
+
+/* Invisível (opacidade 0, depois do começo da rolagem): nada é pintado nem filtrado, e a onda para. */
+.capacete[data-oculto] {
+  visibility: hidden;
+}
+
+.capacete[data-oculto] .capacete__faixa {
+  animation-play-state: paused;
+}
+
+/* Os respingos: núcleo quase branco com um toque de azul (luz forte "estoura" para branco no centro; a cor fica no
+   halo do filtro). stroke-linecap: round deixa as pontas arredondadas, como uma gota esticada. */
+.capacete__respingos line {
+  stroke: #d8eeff;
+  stroke-linecap: round;
+}
+
+/* Quem pediu menos movimento ao sistema fica só com o esqueleto parado, sem a onda e sem respingos. */
+@media (prefers-reduced-motion: reduce) {
+  .capacete__respingos {
+    display: none;
+  }
+
+  .capacete__onda {
+    display: none;
+  }
+}
+
+.abertura__veu {
+  background: var(--fundo);
+  pointer-events: none;
+}
+
+/* Os textos: uma camada do tamanho do palco, por cima de tudo. pointer-events: none nela deixa o ponteiro passar
+   para o palco nas áreas vazias, e os filhos ligam de volta com --cliques: o JS a troca para none quando os textos
+   somem, para um link invisível não continuar clicável. */
+.abertura__textos {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.abertura__textos > * {
+  pointer-events: var(--cliques, auto);
 }
 
 /* Camada 3: os textos por cima de tudo. */
@@ -136,16 +173,15 @@
   gap: 0.25rem;
 }
 
-/* O nome em Orbitron: geométrica e larga, cara de ficção científica. clamp(mín, ideal, máx) faz a fonte crescer com
-   a largura da tela (vw) dentro de um limite. A Orbitron já é bem larga, então o letter-spacing positivo só abre um
-   pouco as letras, no estilo de painel de nave. */
+/* O nome na fonte dos títulos (Space Grotesk). clamp(mín, ideal, máx) faz a fonte crescer com a largura da tela
+   (vw) dentro de um limite. */
 .abertura__nome {
   margin: 0;
-  font-family: 'Orbitron Variable', sans-serif;
+  font-family: var(--fonte-titulo);
   font-size: clamp(1.75rem, 3.2vw, 3.25rem);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
-  letter-spacing: 0.04em;
+  letter-spacing: -0.01em;
   text-transform: uppercase;
 }
 
@@ -158,15 +194,22 @@
 }
 
 .abertura__rolar {
-  bottom: 2rem;
+  bottom: 2.5rem;
   right: 2rem;
-  font-size: 0.875rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  /* A dica de rolagem como um comentário de código: mono, pequena, discreta. Parada: nada pisca. */
+  color: color-mix(in srgb, var(--tinta) 55%, transparent);
+  font-family: var(--fonte-codigo);
+  font-size: 0.8125rem;
+  letter-spacing: 0.02em;
 }
 
 /* No celular a foto é larga demais para a altura: limitamos pela largura. */
 @media (max-width: 640px) {
+  /* No celular a dica de rolagem cairia em cima da foto e do card; ali todo mundo já rola por instinto. */
+  .abertura__rolar {
+    display: none;
+  }
+
   /* No celular o topo encosta menos na borda, para o nome caber numa linha. */
   .abertura__topo {
     top: 1.25rem;
@@ -183,71 +226,5 @@
     font-size: 4vw;
   }
 
-  .abertura__retrato {
-    height: auto;
-    width: 150vw;
-  }
 }
 
-/* A marca: o contorno da Máscara no mesmo verde neon do código arremessado. Linhas finas que seguem a borda são lidas como volume, como um
-   exoesqueleto, e o pulso que corre por elas é o convite: o olho percebe movimento antes de perceber forma.
-   stroke-width em unidades do viewBox (≈ 1/3 de px na tela). round deixa as pontas e quinas do traço arredondadas. */
-.mascara__marca path {
-  fill: none;
-  stroke: #4dff6a;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-/* O trilho: o contorno inteiro, sempre visível, mas fraco. */
-.mascara__marca-trilho {
-  stroke-width: 4;
-  opacity: 0.45;
-}
-
-/* O pulso: stroke-dasharray "90 910" faz um tracejado de 90 unidades de traço e 910 de vão. Como o path tem
-   pathLength="1000", isso dá um único trecho aceso por volta. Animar stroke-dashoffset de 1000 a 0 desliza esse
-   trecho pelo caminho inteiro; com linear e infinite ele dá voltas em velocidade constante, sem parar. */
-.mascara__marca-pulso {
-  stroke: #b8ffc4;
-  stroke-width: 8;
-  stroke-dasharray: 90 910;
-  animation: marca-pulso 5s linear infinite;
-}
-
-/* O visor corre na metade do tempo de defasagem: os dois pulsos não andam juntos, o que parece mais vivo. */
-.mascara__marca g:nth-child(2) .mascara__marca-pulso {
-  animation-delay: -2.5s;
-}
-
-@keyframes marca-pulso {
-  from {
-    stroke-dashoffset: 1000;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-/* Quem pediu menos movimento ao sistema fica só com o trilho, sem o pulso correndo. */
-@media (prefers-reduced-motion: reduce) {
-  .mascara__marca-pulso {
-    animation: none;
-    opacity: 0;
-  }
-}
-
-/* O código arremessado: fonte monoespaçada (a de editor de código) em verde neon de terminal. ui-monospace pega a
-   fonte mono do sistema (SF Mono, Cascadia...), com Consolas e monospace como reserva.
-   Neon é luz: sozinho, some contra o fundo creme do site. O contorno verde-escuro (stroke) separa a letra do fundo;
-   paint-order: stroke desenha o contorno primeiro e o preenchimento por cima, então o contorno fica só do lado de fora
-   e não come o neon. O stroke-width está em unidades do viewBox (≈ 1 px na tela). */
-.mascara__codigo {
-  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
-  font-weight: 700;
-  fill: #4dff6a;
-  stroke: #0b4d1c;
-  stroke-width: 3;
-  stroke-linejoin: round;
-  paint-order: stroke;
-}

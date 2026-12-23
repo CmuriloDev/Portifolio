@@ -1,0 +1,101 @@
+import skyline from '../../../photos/skyline.png'
+import supra from '../../../photos/supra.png'
+
+/* Os carros da corrida: os dados de cada um (imagem e medidas), a disputa entre eles e como ficam virados na pista.
+   Só dados e contas: nenhum componente, nenhum DOM. */
+
+/**
+ * Um carro na pista: a imagem recortada (de lado, apontando para a direita) e as medidas tiradas dela.
+ * Tudo em px DA IMAGEM; a escala para a tela sai de comprimento / largura.
+ */
+export interface Carro {
+  nome: string
+  imagem: string
+  largura: number
+  altura: number
+  /** A linha, na imagem, onde os pneus tocam o chão: é ela que fica sobre a pista. */
+  chao: number
+  /** O centro de cada roda (centro dos aros, que são simétricos: o centro deles é o eixo). */
+  rodas: { x: number; y: number }[]
+  /** O recorte que gira: o aro + um pouco do pneu, sem chegar no para-lama (senão ele giraria junto). */
+  giroR: number
+  /** O raio do pneu inteiro: é ele que rola no chão e define a velocidade de giro. */
+  pneuR: number
+  /** O comprimento do carro na tela, em px. */
+  comprimento: number
+  /** A cor do neon embaixo do carro. */
+  neon: string
+}
+
+/** O seu carro. photos/skyline.png, recortado por scripts/recortar-fundo.ps1. */
+export const SKYLINE: Carro = {
+  nome: 'skyline',
+  imagem: skyline,
+  largura: 360,
+  altura: 111,
+  chao: 104,
+  rodas: [
+    { x: 77.5, y: 80.5 },
+    { x: 292, y: 80.5 },
+  ],
+  giroR: 23,
+  pneuR: 26.5,
+  comprimento: 150,
+  neon: '#2d8cff',
+}
+
+/** O rival. photos/supra.png, recortado por scripts/recortar-fundo-conectado.ps1 (fundo branco, flood fill):
+ *  -SombraDesdeY 345 -Espelhar, a partir de photos/supra-original.png, e reduzido para 360 px de largura. */
+export const SUPRA: Carro = {
+  nome: 'supra',
+  imagem: supra,
+  largura: 360,
+  altura: 116,
+  chao: 113,
+  rodas: [
+    { x: 80, y: 86 },
+    { x: 292, y: 86.5 },
+  ],
+  giroR: 23,
+  pneuR: 26,
+  comprimento: 150,
+  neon: '#ff7a1a',
+}
+
+/** O comprimento do SEU carro na tela: é o que o rastro e o scroll usam. */
+export const COMPRIMENTO_CARRO = SKYLINE.comprimento
+
+/**
+ * A disputa: quantos px o rival está à frente (+) ou atrás (-) de você, conforme o progresso do percurso (0 → 1).
+ * Ele larga na frente; entre 35% e 65% do percurso você o alcança e ultrapassa (smoothstep = transição suave, sem
+ * tranco); daí em diante ele fica para trás.
+ */
+export const VANTAGEM_MAX = 240
+export function vantagemDoRival(progresso: number) {
+  const t = Math.min(1, Math.max(0, (progresso - 0.35) / 0.3))
+  const suave = t * t * (3 - 2 * t) // smoothstep: começa e termina devagar
+  return VANTAGEM_MAX * (1 - 2 * suave)
+}
+/** O rival corre numa faixa ao lado (px): deslocado para o lado do "teto" dos carros, ele fica visualmente atrás. */
+export const FAIXA_RIVAL = 8
+
+/** Para onde o carro aponta. Ela é desenhada de lado, olhando para a direita, então:
+ *  - para a direita (0°): como está;
+ *  - para a esquerda (180°): espelhada (scale -1, 1); girar 180° a deixaria de cabeça para baixo;
+ *  - para baixo (90°): girada 90°. Depois do giro o "teto" do carro aponta para a direita; na margem direita da página
+ *    espelhamos (scale 1, -1, antes do giro) para o corpo ficar virado para dentro da tela, e não cortado na borda;
+ *  - para cima (-90°): girada -90°. Depois do giro o teto aponta para a ESQUERDA; na metade esquerda espelhamos, para
+ *    ele apontar para dentro (a direita). Sem este caso, um carro subindo seria desenhado virado para baixo, de ré. */
+export function orientacao(angulo: number, naEsquerda: boolean) {
+  if (Math.abs(angulo) < 1) return ''
+  if (Math.abs(Math.abs(angulo) - 180) < 1) return 'scale(-1 1)'
+  if (angulo < 0) return naEsquerda ? 'rotate(-90) scale(1 -1)' : 'rotate(-90)'
+  return naEsquerda ? 'rotate(90)' : 'rotate(90) scale(1 -1)'
+}
+
+/** Para onde aponta o "teto" do carro na tela (um vetor unitário), conforme a orientação acima. */
+export function teto(angulo: number, naEsquerda: boolean) {
+  if (Math.abs(angulo) < 1 || Math.abs(Math.abs(angulo) - 180) < 1) return { x: 0, y: -1 }
+  return naEsquerda ? { x: 1, y: 0 } : { x: -1, y: 0 }
+}
+

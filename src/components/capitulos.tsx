@@ -295,36 +295,45 @@ export function Contato() {
   return (
     <Capitulo id="contato" numero="07" titulo="Contato" escuro>
       <motion.div className="contato" variants={grupo}>
+        {/* O fim do percurso: um rótulo de telemetria, com uma linha quadriculada fina (CSS). */}
+        <motion.p className="contato__resultado" variants={item}>
+          Fim do percurso
+        </motion.p>
+
         <motion.p className="contato__chamada" variants={item}>
           Vamos construir algo juntos?
         </motion.p>
 
-        <motion.a
-          className="contato__whatsapp"
-          href={whatsapp}
-          target="_blank"
-          rel="noopener noreferrer"
-          variants={item}
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-        >
-          Chamar no WhatsApp ↗
-        </motion.a>
-
-        <motion.div className="contato__canais" variants={item}>
-          <a href={`mailto:${contato.email}`}>{contato.email}</a>
-          <a href={`tel:+${contato.whatsapp}`}>{contato.telefone}</a>
-        </motion.div>
-
-        <motion.ul className="contato__redes" variants={item}>
+        {/* Os contatos: uma lista limpa; a opção do mouse ou do teclado se destaca (CSS). */}
+        <motion.ul className="contato__menu" variants={item}>
           <li>
-            <a href={contato.linkedin} target="_blank" rel="noopener noreferrer">
-              LinkedIn ↗
+            <a className="contato__opcao" href={whatsapp} target="_blank" rel="noopener noreferrer">
+              <strong>WhatsApp</strong>
+              <span>Chamar agora ↗</span>
             </a>
           </li>
           <li>
-            <a href={contato.github} target="_blank" rel="noopener noreferrer">
-              GitHub ↗
+            <a className="contato__opcao" href={`mailto:${contato.email}`}>
+              <strong>Email</strong>
+              <span>{contato.email}</span>
+            </a>
+          </li>
+          <li>
+            <a className="contato__opcao" href={`tel:+${contato.whatsapp}`}>
+              <strong>Telefone</strong>
+              <span>{contato.telefone}</span>
+            </a>
+          </li>
+          <li>
+            <a className="contato__opcao" href={contato.linkedin} target="_blank" rel="noopener noreferrer">
+              <strong>LinkedIn</strong>
+              <span>Abrir perfil ↗</span>
+            </a>
+          </li>
+          <li>
+            <a className="contato__opcao" href={contato.github} target="_blank" rel="noopener noreferrer">
+              <strong>GitHub</strong>
+              <span>Ver código ↗</span>
             </a>
           </li>
         </motion.ul>

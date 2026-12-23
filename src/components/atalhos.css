@@ -1,0 +1,66 @@
+.atalhos {
+  display: flex;
+  gap: 10px;
+  margin-top: 1rem;
+}
+
+/* Cada atalho: um círculo de borda fina com o ícone no meio. No hover (ou no foco do teclado), a borda e o ícone
+   ganham a cor da marca, e o nome aparece embaixo numa plaquinha. */
+.atalho {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid color-mix(in srgb, var(--tinta) 22%, transparent);
+  border-radius: 50%;
+  color: var(--tinta);
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+
+.atalho__icone {
+  width: 18px;
+  height: 18px;
+}
+
+.atalho:hover,
+.atalho:focus-visible {
+  color: var(--marca);
+  border-color: var(--marca);
+  background: color-mix(in srgb, var(--marca) 6%, transparent);
+  outline: none;
+}
+
+/* O rótulo: content: attr(data-nome) lê o atributo do HTML; aparece só no hover ou no foco. */
+.atalho::after {
+  content: attr(data-nome);
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  translate: -50% 0;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #16181c;
+  color: #f2f2f2;
+  font-family: var(--fonte-codigo);
+  font-size: 0.6875rem;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.atalho:hover::after,
+.atalho:focus-visible::after {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atalho,
+  .atalho::after {
+    transition: none;
+  }
+}

@@ -1,0 +1,107 @@
+/* O trilho: só altura. 500svh = 1 tela do Sobre subindo + 4 telas de percurso (descida, travessia, subida na
+   divisa, topo da Stack e saída). Mais alto = a corrida fica mais lenta. */
+.curva {
+  --trilho: 500svh;
+  position: relative;
+  height: var(--trilho);
+}
+
+/* O palco gruda no topo (sticky + top: 0) enquanto o trilho passa. overflow: hidden corta a faixa, que tem duas telas
+   de largura: só uma aparece por vez. */
+.curva__palco {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+
+/* A faixa: o Sobre e a Stack lado a lado (flex), cada um com uma tela de largura. position: relative é a referência
+   do SVG da pista, que cobre a faixa inteira. */
+.curva__faixa {
+  position: relative;
+  display: flex;
+  width: 200vw;
+  height: 100%;
+}
+
+.curva__painel {
+  flex: 0 0 100vw;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* A pista por cima dos painéis, sem roubar clique nem seleção de texto. Ela é mais alta que o palco (os carros saem
+   por baixo) e o overflow: hidden do palco corta o que passa. */
+.curva__pista {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 0; /* por baixo do conteúdo dos painéis (z-index 1), por cima do fundo: como na Corrida */
+}
+
+/* Cada Capítulo da faixa: exatamente uma tela, com o conteúdo centralizado na vertical. Fixado, ele não rola por
+   dentro, então tudo precisa caber: o espaçamento e as fontes são menores que os dos outros Capítulos. */
+.curva__painel .capitulo {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100svh;
+  min-height: 0;
+  /* Em cima, o respiro da pista que passa no topo do painel (--respiro, vem do curva.tsx); embaixo, o da reta do pé. */
+  padding-top: var(--respiro, 3rem);
+  padding-bottom: 72px;
+}
+
+.curva__painel .capitulo__cabeca {
+  margin-bottom: clamp(1rem, 3vh, 2rem);
+}
+
+.curva__painel .capitulo__titulo {
+  font-size: clamp(2.5rem, 6vw, 5rem);
+}
+
+.curva__painel .sobre__frase {
+  margin-bottom: 1rem;
+  font-size: clamp(1.4rem, 2.6vw, 2.25rem);
+}
+
+.curva__painel .sobre__texto {
+  font-size: clamp(0.95rem, 1.1vw, 1.0625rem);
+}
+
+.curva__painel .numeros {
+  gap: clamp(0.75rem, 2.5vh, 1.5rem);
+}
+
+.curva__painel .numeros__item strong {
+  font-size: clamp(2rem, 4vw, 3.5rem);
+}
+
+/* Menos movimento: desmonta a curva. Os dois Capítulos voltam a ficar um embaixo do outro, com altura natural, e a
+   pista some (ela só faz sentido com a faixa andando). */
+@media (prefers-reduced-motion: reduce) {
+  .curva {
+    height: auto;
+  }
+
+  .curva__palco {
+    position: static;
+    height: auto;
+    overflow: visible;
+  }
+
+  .curva__faixa {
+    display: block;
+    width: auto;
+    transform: none !important;
+  }
+
+  .curva__painel .capitulo {
+    height: auto;
+  }
+
+  .curva__pista {
+    display: none;
+  }
+}
