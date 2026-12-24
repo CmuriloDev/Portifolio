@@ -171,26 +171,33 @@ function CardDaRolagem(props: {
 
   return (
     <div className="stack__rolagem">
-      {/* AnimatePresence: quando o card troca (a key muda), o velho sai (exit) e o novo entra (initial → animate).
-          mode="wait" espera o velho sair antes de o novo entrar, e initial={false} não anima o primeiro. */}
+      {/* AnimatePresence: quando o grupo troca (a key muda), o conteúdo velho sai (exit) e o novo entra (initial →
+          animate), os dois juntos. initial={false} não anima o primeiro. */}
       <div className="stack__card-caixa">
         {/* O mascote: um Charger 1970 (a ilustração photos/charger.jpeg, recortada do fundo azul pelo
             scripts/recortar-fundo-conectado.ps1 e virada para a direita), estacionado em cima do card. Em loop (como um GIF), ele
             balança, empina, escorrega e cai para trás do card, e volta com um quique. Fica numa camada por baixo do card (z-index), então
             some atrás dele ao cair. Decorativo: o leitor de tela não o vê. */}
         <img className="stack__mascote" src={charger} alt="" aria-hidden="true" width="720" height="193" />
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={indice}
-            className="stack__card-animado"
-            initial={{ opacity: 0, y: 28 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -28 }}
-            transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
-          >
-            <CardDoGrupo indice={indice} foco={foco} setFoco={setFoco} />
-          </motion.div>
-        </AnimatePresence>
+        {/* O card (a moldura) é fixo: nunca sai da tela, então o mascote nunca fica à mostra. Só o conteúdo troca. */}
+        <article className="stack__card enquadrado">
+          {/* A pilha: uma grade de uma célula só. Na troca, o conteúdo velho e o novo ocupam a MESMA célula ao mesmo
+              tempo (sem mode="wait"), o velho subindo e sumindo enquanto o novo sobe de baixo: a passagem é contínua. */}
+          <div className="stack__card-pilha">
+            <AnimatePresence initial={false}>
+              <motion.div
+                key={indice}
+                className="stack__card-texto"
+                initial={{ opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -24 }}
+                transition={{ duration: 0.32, ease: [0.2, 0.8, 0.2, 1] }}
+              >
+                <ConteudoDoGrupo indice={indice} foco={foco} setFoco={setFoco} />
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </article>
       </div>
 
       {/* A barra de segmentos: os passados cheios, o atual enchendo com a rolagem, os próximos vazios. */}
@@ -207,11 +214,22 @@ function CardDaRolagem(props: {
 }
 
 /** Um card: o grupo de ferramentas, enquadrado (as marcas de canto do Sobre). */
-function CardDoGrupo({ indice, foco, setFoco }: { indice: number; foco: string; setFoco: (t: string) => void }) {
-  const g = stack[indice]
+/** O card completo (moldura + conteúdo): usado na lista empilhada, quando o movimento está reduzido. */
+function CardDoGrupo(props: { indice: number; foco: string; setFoco: (t: string) => void }) {
   return (
     <article className="stack__card enquadrado">
       <div className="stack__card-texto">
+        <ConteudoDoGrupo {...props} />
+      </div>
+    </article>
+  )
+}
+
+/** O que muda de um grupo para o outro: rótulo, nome, frase de uso e ferramentas. */
+function ConteudoDoGrupo({ indice, foco, setFoco }: { indice: number; foco: string; setFoco: (t: string) => void }) {
+  const g = stack[indice]
+  return (
+    <>
       <p className="rotulo">
         {doisDigitos(indice + 1)} / {doisDigitos(stack.length)} · {doisDigitos(g.itens.length)} ferramentas
       </p>
@@ -235,8 +253,7 @@ function CardDoGrupo({ indice, foco, setFoco }: { indice: number; foco: string; 
           </li>
         ))}
       </ul>
-      </div>
-    </article>
+    </>
   )
 }
 

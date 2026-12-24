@@ -351,6 +351,15 @@
 }
 
 /* O texto do card: rótulo, nome, frase e ferramentas, empilhados. */
+/* A pilha do card da rolagem: uma célula só, onde o conteúdo velho e o novo se sobrepõem durante a troca. */
+.stack__card-pilha {
+  display: grid;
+}
+
+.stack__card-pilha > .stack__card-texto {
+  grid-area: 1 / 1;
+}
+
 .stack__card-texto {
   display: flex;
   flex-direction: column;
