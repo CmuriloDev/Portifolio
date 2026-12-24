@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion, useInView, useReducedMotion } from 'motion/react'
 import { sobre, type Area } from '../dados/curriculo'
-import fotoPerfil from '../../photos/sobre-piloto.webp'
+import fotoPerfil from '../../photos/sobre-perfil.webp'
 import { Capitulo } from './capitulos'
 import { grupo, item } from './variantes'
 import { Carroceria, Motor, Roda, Visao } from './desenhos'
@@ -95,7 +95,7 @@ export default function Sobre() {
 
           <motion.figure className="sobre__foto" variants={item}>
             <div className="sobre__visor">
-              <img src={fotoPerfil} alt="Carlos Murilo de capacete, ao volante, à noite" loading="lazy" />
+              <img src={fotoPerfil} alt="Carlos Murilo de terno, sentado à mesa de trabalho" loading="lazy" />
             </div>
             {/* A ficha: uma lista de definições (<dl>: termo <dt> e valor <dd>), a forma semântica de "rótulo: valor". */}
             <dl className="sobre__ficha">

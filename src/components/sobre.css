@@ -61,7 +61,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 30%;
+  object-position: 50% 35%; /* o rosto fica a 35% da altura da foto: é ele que o corte preserva */
 }
 
 .sobre__visor::after {
