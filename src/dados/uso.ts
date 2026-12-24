@@ -30,8 +30,13 @@ export const lugares: Lugar[] = [
     tecnologias: o.tecnologias,
     texto: [o.resumo, ...o.feitos].join(' '),
   })),
-  // O artigo do TCC: as ferramentas dele estão no título e no resumo (Adapter, Gemini, Groq).
-  { nome: 'Artigo do TCC', tipo: 'Publicação' as const, tecnologias: [], texto: `${publicacao.titulo} ${publicacao.resumo}` },
+  // O artigo do TCC: as ferramentas dele estão no título e no resumo (Adapter, Gemini, Groq) e na lista dele.
+  {
+    nome: 'Artigo do TCC',
+    tipo: 'Publicação' as const,
+    tecnologias: publicacao.tecnologias,
+    texto: `${publicacao.titulo} ${publicacao.resumo}`,
+  },
 ]
 
 export const normalizar = (nome: string) =>

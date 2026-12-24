@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useMotionValueEvent, useScroll, useTransform, type MotionValue, type Variants } from 'motion/react'
 import { contato, experiencias, formacao, obras, publicacao, stack, type Marco } from '../dados/curriculo'
 import charger from '../../photos/charger-mascote.webp'
+import type { CSSProperties } from 'react'
 import { andamento, duracaoEmMeses, duracaoPorExtenso } from '../dados/datas'
 import { lugares, usaFerramenta } from '../dados/uso'
 import Contador from './contador'
@@ -175,10 +176,22 @@ function CardDaRolagem(props: {
           animate), os dois juntos. initial={false} não anima o primeiro. */}
       <div className="stack__card-caixa">
         {/* O mascote: um Charger 1970 (a ilustração photos/charger.jpeg, recortada do fundo azul pelo
-            scripts/recortar-fundo-conectado.ps1 e virada para a direita), estacionado em cima do card. Em loop (como um GIF), ele
-            balança, empina, escorrega e cai para trás do card, e volta com um quique. Fica numa camada por baixo do card (z-index), então
-            some atrás dele ao cair. Decorativo: o leitor de tela não o vê. */}
-        <img className="stack__mascote" src={charger} alt="" aria-hidden="true" width="720" height="193" />
+            scripts/recortar-fundo-conectado.ps1 e virada para a direita), estacionado em cima do card. Em loop (como
+            um GIF), ele faz um burnout, arranca até o fim do card, freia na beira e volta de ré, envergonhado, com as
+            rodas girando. Decorativo: o leitor de tela não o vê. */}
+        {/* A fumaça do burnout fica fora do carro: ela não vai junto quando ele arranca. */}
+        <span className="stack__fumaca" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+        {/* O carro e as duas rodas por cima dele. Cada roda é um círculo que mostra o próprio aro recortado da mesma
+            imagem (background), então dá para girá-la sozinha. A imagem vai para o CSS pela variável --imagem. */}
+        <div className="stack__mascote" aria-hidden="true" style={{ '--imagem': `url(${charger})` } as CSSProperties}>
+          <img src={charger} alt="" width="720" height="193" />
+          <span className="stack__roda stack__roda--tras" />
+          <span className="stack__roda stack__roda--frente" />
+        </div>
         {/* O card (a moldura) é fixo: nunca sai da tela, então o mascote nunca fica à mostra. Só o conteúdo troca. */}
         <article className="stack__card enquadrado">
           {/* A pilha: uma grade de uma célula só. Na troca, o conteúdo velho e o novo ocupam a MESMA célula ao mesmo
@@ -225,14 +238,11 @@ function CardDoGrupo(props: { indice: number; foco: string; setFoco: (t: string)
   )
 }
 
-/** O que muda de um grupo para o outro: rótulo, nome, frase de uso e ferramentas. */
+/** O que muda de um grupo para o outro: nome, frase de uso e ferramentas. */
 function ConteudoDoGrupo({ indice, foco, setFoco }: { indice: number; foco: string; setFoco: (t: string) => void }) {
   const g = stack[indice]
   return (
     <>
-      <p className="rotulo">
-        {doisDigitos(indice + 1)} / {doisDigitos(stack.length)} · {doisDigitos(g.itens.length)} ferramentas
-      </p>
       <h3 className="stack__card-titulo">{g.grupo}</h3>
       <p className="stack__uso">{g.uso}</p>
       <ul className="stack__itens">

@@ -102,7 +102,7 @@ export const stack: GrupoDaStack[] = [
     grupo: 'Back-end',
     chave: 'backend',
     uso: 'APIs REST em Java com Spring Boot e em Python com Flask, integrações com serviços externos como a ICP-Brasil e padrões como Adapter e Strategy para isolar dependências, com testes automatizados.',
-    itens: ['Java', 'Spring Boot', 'Python', 'Flask', 'APIs REST', 'ICP-Brasil', 'Adapter', 'Strategy', 'SOLID', 'Testes automatizados'],
+    itens: ['Spring Boot', 'Java', 'Python', 'Flask', 'APIs REST', 'Adapter', 'Strategy', 'SOLID', 'Testes automatizados'],
   },
   {
     grupo: 'Mobile',
@@ -114,7 +114,7 @@ export const stack: GrupoDaStack[] = [
     grupo: 'Dados',
     chave: 'dados',
     uso: 'Modelagem e consultas em bancos relacionais, Supabase com regras de acesso por linha e Pandas nas rotinas de ETL.',
-    itens: ['SQL', 'PostgreSQL', 'MySQL', 'Oracle', 'Supabase', 'Pandas'],
+    itens: ['PostgreSQL', 'SQL', 'MySQL', 'Oracle', 'Supabase', 'Pandas'],
   },
   {
     grupo: 'IA',
@@ -137,7 +137,20 @@ export const experiencias: Marco[] = [
     papel: 'Estagiário de Desenvolvimento Full Stack',
     inicio: 'Jul. 2026',
     cidade: 'Teresina, PI',
-    tecnologias: ['Spring Boot', 'Angular', 'React', 'React Native', 'MySQL'],
+    tecnologias: [
+      'Spring Boot',
+      'Angular',
+      'React',
+      'React Native',
+      'MySQL',
+      'PostgreSQL',
+      'LangChain',
+      'Docker',
+      'Docker Compose',
+      'Git',
+      'GitHub',
+      'Code Review',
+    ],
     feitos: [
       'Integrei assinatura digital ICP-Brasil em nuvem a prescrições e atestados, eliminando assinaturas manuais.',
       'Integrei a API SNCR da Anvisa, automatizando o controle de receitas controladas.',
@@ -153,7 +166,19 @@ export const experiencias: Marco[] = [
     inicio: 'Out. 2025',
     fim: 'Jul. 2026',
     cidade: 'Teresina, PI',
-    tecnologias: ['TypeScript', 'Supabase', 'PostgreSQL', 'Oracle', 'Python', 'Flask', 'Pandas'],
+    tecnologias: [
+      'TypeScript',
+      'Supabase',
+      'PostgreSQL',
+      'Oracle',
+      'Python',
+      'Flask',
+      'Pandas',
+      'Docker',
+      'Docker Compose',
+      'Git',
+      'GitHub',
+    ],
     feitos: [
       'Desenvolvi o backend do ERP interno de logística para rotas e frotas.',
       'Integrei APIs externas (Telegram, Autotrac, Sigic), reduzindo em 83% o trabalho manual operacional.',
@@ -168,7 +193,7 @@ export const obras: Obra[] = [
     resumo: 'SaaS de ingressos em produção, com clientes ativos.',
     url: 'https://www.hypi.com.br/',
     inicio: 'Jul. 2026',
-    tecnologias: ['Next.js', 'React Native/Expo', 'Supabase', 'TypeScript', 'Zod'],
+    tecnologias: ['Next.js', 'React Native/Expo', 'Supabase', 'TypeScript', 'Zod', 'Docker', 'Git', 'GitHub'],
     feitos: [
       'Checkout com Mercado Pago, ingressos em QR Code e dashboards.',
       'Arquitetura por domínio com Server Actions, RLS e Zod.',
@@ -181,7 +206,7 @@ export const obras: Obra[] = [
     resumo: 'Plataforma agrícola que cruza imagens de satélite e clima por propriedade.',
     inicio: 'Out. 2024',
     fim: 'Mai. 2026',
-    tecnologias: ['React', 'Tailwind', 'Sentinel Hub', 'Gemini API', 'Firebase', 'Vercel'],
+    tecnologias: ['React', 'TypeScript', 'Tailwind', 'Sentinel Hub', 'Gemini API', 'Firebase', 'Vercel', 'Docker', 'Git', 'GitHub'],
     feitos: [
       'Índices espectrais (NDVI, NDWI) calculados por propriedade.',
       'Recomendações agronômicas geradas com IA (Gemini API).',
@@ -229,6 +254,8 @@ export const formacao: Marco[] = [
 export const publicacao = {
   titulo:
     'Contenção de Mudanças de Provedor com o Padrão Adapter em Aplicações Web com Inteligência Artificial Generativa',
+  /** As ferramentas do artigo que não estão escritas no título nem no resumo (o painel "Onde usei" lê as duas coisas). */
+  tecnologias: ['Spring Boot', 'Git', 'GitHub'],
   veiculo: 'Revista Políticas Públicas & Cidades (Qualis B1) · Nov. 2026',
   resumo:
     'Artigo do TCC: comparei arquiteturas acoplada e desacoplada (Adapter, inversão e injeção de dependência) com APIs do Gemini e do Groq. Mudanças fora do provedor caíram de 245 para 61 linhas, e o acoplamento (CBO) de 15–22 para 5–8.',

@@ -274,58 +274,201 @@
   margin-top: clamp(2.5rem, 6.5vh, 4.25rem);
 }
 
-/* O mascote: o Charger com os pneus apoiados na borda de cima do card. A origem do giro é a roda traseira (24% da
-   largura, na altura do eixo): é em volta dela que ele empina. */
+/* A caixa vira um container: dentro dela, 100cqw é a largura da caixa (= do card). É assim que o carro sabe até onde
+   andar para chegar no fim do card, em qualquer tela. */
+.stack__card-caixa {
+  container-type: inline-size;
+  --recuo-borda: clamp(1rem, 2.5vw, 2.25rem);
+  --largura-carro: clamp(120px, 13vw, 210px);
+}
+
+/* O mascote: o Charger com os pneus apoiados na borda de cima do card. As medidas (--recuo-borda, --largura-carro)
+   moram na caixa, para a fumaça, que é irmã do carro, também enxergá-las. --viagem é a distância até o fim do card: a
+   largura da caixa menos a do carro e as duas folgas. */
 .stack__mascote {
+  --viagem: calc(100cqw - var(--largura-carro) - 2 * var(--recuo-borda));
   position: absolute;
   bottom: 100%;
-  left: 6%;
+  left: var(--recuo-borda);
   z-index: 0;
-  width: clamp(120px, 13vw, 210px);
-  height: auto;
-  transform-origin: 24% 78%;
-  animation: mascote 5.2s ease-in-out infinite;
+  width: var(--largura-carro);
+  transform-origin: 50% 80%;
+  animation: mascote 7s infinite;
   pointer-events: none;
 }
 
-/* O roteiro do loop, como os quadros de um GIF:
-     0–46%   parado, a suspensão balançando de leve;
-     52%     empina (gira em volta da roda traseira);
-     60%     escorrega para trás e começa a cair;
-     68–78%  sumido atrás do card (abaixo da borda);
-     88%     sobe de volta, passando um pouco do lugar;
-     94–100% quica e assenta. */
+.stack__mascote img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* As rodas: um círculo do tamanho do aro (62 px na imagem de 720 × 193), no lugar do aro, mostrando a mesma imagem
+   ampliada (720 / 62 = 1161%) e deslocada até o aro. Girar o círculo gira o aro. */
+.stack__roda {
+  position: absolute;
+  top: 62.18%;
+  width: 8.611%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--imagem) no-repeat;
+  background-size: 1161.3% auto;
+  animation: roda 7s infinite;
+}
+
+.stack__roda--tras {
+  left: 20%;
+  background-position: 21.884% 91.6%;
+}
+
+.stack__roda--frente {
+  left: 76.25%;
+  background-position: 83.435% 91.6%;
+}
+
+/* A fumaça: três bolas cinza que nascem na roda de trás, crescem, sobem para trás e somem. */
+.stack__fumaca {
+  position: absolute;
+  bottom: 100%;
+  left: calc(var(--recuo-borda) + var(--largura-carro) * 0.14);
+  width: calc(var(--largura-carro) * 0.2);
+  aspect-ratio: 1;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.stack__fumaca i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(225 230 235 / 0.8), rgb(225 230 235 / 0) 68%);
+  opacity: 0;
+  animation: fumaca 7s linear infinite;
+}
+
+.stack__fumaca i:nth-child(2) {
+  animation-delay: 0.25s;
+}
+
+.stack__fumaca i:nth-child(3) {
+  animation-delay: 0.5s;
+}
+
+/* O roteiro, como os quadros de um GIF (7 s):
+     0–10%   parado;
+     10–32%  burnout: as rodas giram no lugar e a traseira treme, abaixada;
+     32–44%  arranca (o bico levanta) e acelera até o fim do card;
+     44–49%  freia na beira: o bico mergulha e o carro balança;
+     49–58%  parado na beira, sem graça;
+     58–90%  volta de ré, devagar, com as rodas girando para trás;
+     90–100% assenta no lugar.
+   A animação das rodas (roda) usa as mesmas porcentagens e as mesmas curvas, para girar junto com o carro. */
 @keyframes mascote {
   0%,
-  12%,
-  24%,
-  36%,
-  46% {
+  10% {
     transform: translate(0, 0) rotate(0deg);
+    animation-timing-function: linear;
   }
-  6%,
+  12%,
+  16%,
+  20%,
+  24%,
+  28% {
+    transform: translate(0, 1px) rotate(-1.2deg);
+    animation-timing-function: linear;
+  }
+  14%,
   18%,
+  22%,
+  26%,
   30% {
-    transform: translate(0, 1.5px) rotate(0deg);
+    transform: translate(0.6%, 0) rotate(-0.4deg);
+    animation-timing-function: linear;
   }
-  52% {
-    transform: translate(-2%, -4%) rotate(-14deg);
+  32% {
+    transform: translate(0, 0) rotate(-1.5deg);
+    animation-timing-function: ease-in;
   }
-  60% {
-    transform: translate(-10%, 30%) rotate(-24deg);
+  44% {
+    transform: translate(var(--viagem), 0) rotate(0deg);
+    animation-timing-function: ease-out;
   }
-  68%,
-  78% {
-    transform: translate(-4%, 130%) rotate(-8deg);
+  46% {
+    transform: translate(calc(var(--viagem) + 1.5%), 1px) rotate(2.5deg);
+    animation-timing-function: ease-in-out;
   }
-  88% {
-    transform: translate(0, -14%) rotate(3deg);
+  49% {
+    transform: translate(var(--viagem), 0) rotate(-0.8deg);
+    animation-timing-function: ease-in-out;
   }
-  94% {
-    transform: translate(0, 4%) rotate(-1deg);
+  52%,
+  58% {
+    transform: translate(var(--viagem), 0) rotate(0deg);
+    animation-timing-function: ease-in-out;
   }
+  90% {
+    transform: translate(0, 0) rotate(0deg);
+    animation-timing-function: ease-out;
+  }
+  93% {
+    transform: translate(-0.8%, 0) rotate(-0.8deg);
+    animation-timing-function: ease-in-out;
+  }
+  96%,
   100% {
     transform: translate(0, 0) rotate(0deg);
+  }
+}
+
+/* As rodas: 7 voltas no burnout, 10 voltas para a frente até a beira e as mesmas 10 para trás na ré (a volta toda
+   termina em 2520° = 7 voltas exatas, então o loop emenda sem pulo). */
+@keyframes roda {
+  0%,
+  10% {
+    transform: rotate(0deg);
+    animation-timing-function: linear;
+  }
+  32% {
+    transform: rotate(2520deg);
+    animation-timing-function: ease-in;
+  }
+  44% {
+    transform: rotate(6120deg);
+    animation-timing-function: ease-out;
+  }
+  46%,
+  58% {
+    transform: rotate(6160deg);
+    animation-timing-function: ease-in-out;
+  }
+  90%,
+  100% {
+    transform: rotate(2520deg);
+  }
+}
+
+/* Cada bola de fumaça faz três sopros dentro do burnout (10–32%) e fica invisível no resto. */
+@keyframes fumaca {
+  0%,
+  10%,
+  17.4%,
+  24.8%,
+  32.2%,
+  100% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.3);
+  }
+  11%,
+  18.4%,
+  25.8% {
+    opacity: 0.9;
+    transform: translate(0, 0) scale(0.5);
+  }
+  17.3%,
+  24.7%,
+  32.1% {
+    opacity: 0;
+    transform: translate(-160%, -90%) scale(2.2);
   }
 }
 
@@ -966,8 +1109,13 @@
 
 @media (prefers-reduced-motion: reduce) {
   .marco--atual .marco__no,
-  .stack__mascote {
+  .stack__mascote,
+  .stack__roda {
     animation: none;
+  }
+
+  .stack__fumaca {
+    display: none;
   }
 
   .stack__item,
@@ -1024,8 +1172,8 @@
     font-size: 0.9375rem;
   }
 
-  .stack__mascote {
-    width: 120px;
+  .stack__card-caixa {
+    --largura-carro: 120px;
   }
 
   .stack__itens li:not(:last-child)::after {
@@ -1113,7 +1261,7 @@
     gap: 0.1rem 0;
   }
 
-  .stack__mascote {
-    width: 96px;
+  .stack__card-caixa {
+    --largura-carro: 96px;
   }
 }
