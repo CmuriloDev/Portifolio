@@ -55,10 +55,12 @@
   text-transform: uppercase;
 }
 
-/* O número gigante ao fundo, só contorno (color transparente + -webkit-text-stroke). Quem move é o Motion (parallax). */
+/* O número gigante ao fundo, só contorno (color transparente + -webkit-text-stroke). Quem move é o Motion (parallax).
+   overflow: clip corta o número como o hidden, mas sem virar uma caixa de rolagem: com hidden, o palco de um
+   Capítulo que para (position: sticky) grudaria nesta seção, e não na tela. */
 .capitulo {
   position: relative;
-  overflow: hidden;
+  overflow: clip;
 }
 
 .capitulo__fundo {
@@ -773,28 +775,84 @@
 /* ---------- 05 · Projetos ---------- */
 /* Cada projeto em três colunas: a cabeça (nome, resumo, link), o número de destaque enquadrado e os detalhes. Entre
    os projetos, só a régua fina. */
-.obras {
-  display: grid;
-  gap: clamp(2.5rem, 7vh, 4.5rem);
+/* ---------- Capítulo que para (Projetos) ----------
+   A seção tem --etapas telas de altura; o palco tem uma tela e gruda no topo (sticky) enquanto ela passa. O padding
+   da seção vai para o palco, para o conteúdo ficar centrado na tela grudada. */
+.corrida .capitulo--parado {
+  display: block;
+  height: calc(var(--etapas) * 100svh);
+  padding-block: 0;
 }
 
-.obra {
+/* .capitulo > .capitulo__palco (duas classes) e não só .capitulo__palco: precisa vencer o '.capitulo > *', que põe
+   position: relative em todo filho da seção. */
+.capitulo > .capitulo__palco {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100svh;
+  box-sizing: border-box;
+  padding-block: clamp(2rem, 6vh, 4rem);
+}
+
+/* ---------- 05 · Projetos: um card que troca com a rolagem ---------- */
+.projetos {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(11rem, 15rem) minmax(0, 1.1fr);
-  gap: clamp(1.25rem, 3.5vw, 3.5rem);
+  gap: 1rem;
+}
+
+.projetos--lista {
+  gap: clamp(2rem, 5vh, 3rem);
+}
+
+.projeto {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  padding: clamp(1.25rem, 3.5vh, 2.25rem) clamp(1.25rem, 2.5vw, 2.5rem);
+  background: color-mix(in srgb, var(--neon) 3%, var(--fundo-do-capitulo));
+}
+
+.stack__card-pilha > .projeto__conteudo {
+  grid-area: 1 / 1;
+}
+
+.projeto__conteudo {
+  display: grid;
+  gap: clamp(1rem, 3vh, 1.75rem);
+  min-width: 0;
+}
+
+/* A cabeça (rótulo, nome, resumo e link) ao lado do número de destaque. */
+.projeto__topo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(11rem, 16rem);
+  gap: clamp(1.25rem, 3vw, 3rem);
   align-items: start;
-  padding-top: 1.5rem;
+}
+
+/* Embaixo: o que foi feito (mais largo) e, ao lado, as ferramentas (e as barras, no artigo). */
+.projeto__corpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: clamp(1.25rem, 3vw, 3rem);
+  align-items: start;
+  padding-top: clamp(1rem, 2.5vh, 1.5rem);
   border-top: 1px solid var(--linha);
 }
 
-.obra__status {
-  color: var(--tinta);
+.projeto__lado {
+  display: grid;
+  gap: 1.25rem;
 }
 
 .obra__nome {
   margin: 0.5rem 0 0.75rem;
   font-family: var(--fonte-titulo);
-  font-size: clamp(2.25rem, 5vw, 4.5rem);
+  font-size: clamp(2rem, min(4.5vw, 7vh), 4rem);
   font-weight: 900;
   line-height: 0.95;
   text-transform: uppercase;
@@ -802,13 +860,14 @@
 
 .obra__resumo {
   margin: 0;
+  max-width: 62ch;
   line-height: 1.55;
   color: color-mix(in srgb, var(--tinta) 80%, transparent);
 }
 
 .obra__link {
   display: inline-block;
-  margin-top: 1.25rem;
+  margin-top: 1rem;
   padding-bottom: 0.2rem;
   color: var(--neon);
   font-family: var(--fonte-codigo);
@@ -844,34 +903,28 @@
   color: color-mix(in srgb, var(--tinta) 70%, transparent);
 }
 
-.obra__detalhes .marco__feitos {
-  margin-top: -0.55rem;
-}
-
-/* ---------- A publicação ---------- */
-.publicacao {
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--linha);
-}
-
-.publicacao__corpo {
+/* A barra embaixo do card: um segmento por projeto, com o nome; o atual acende. */
+.projetos__barra {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: clamp(1.5rem, 4vw, 4rem);
+  gap: 6px;
 }
 
-.publicacao__titulo {
-  margin: 0 0 0.75rem;
-  font-family: var(--fonte-titulo);
-  font-size: clamp(1.15rem, 1.8vw, 1.6rem);
-  font-weight: 700;
-  line-height: 1.25;
+.projetos__etapa {
+  display: grid;
+  gap: 0.45rem;
 }
 
-.publicacao__resumo {
-  margin: 0;
-  line-height: 1.6;
-  color: color-mix(in srgb, var(--tinta) 75%, transparent);
+.projetos__nome {
+  font-family: var(--fonte-codigo);
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--tinta) 45%, transparent);
+  transition: color 0.25s ease;
+}
+
+.projetos__etapa--atual .projetos__nome {
+  color: var(--neon);
 }
 
 .publicacao__dados {
@@ -1127,15 +1180,10 @@
 
 /* ---------- Telas estreitas ---------- */
 @media (max-width: 960px) {
-  .obra {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  .projeto__corpo {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .obra__detalhes {
-    grid-column: 1 / -1;
-  }
-
-  .publicacao__corpo,
   .educacao,
   .contato {
     grid-template-columns: minmax(0, 1fr);
@@ -1218,7 +1266,7 @@
     border-left-color: transparent;
   }
 
-  .obra {
+  .projeto__topo {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -1263,5 +1311,51 @@
 
   .stack__card-caixa {
     --largura-carro: 96px;
+  }
+}
+
+/* Projetos em telas baixas (notebook): o card inteiro precisa caber numa tela, então tudo fica mais compacto. */
+@media (min-width: 761px) and (max-height: 920px) {
+  .capitulo--parado .capitulo__cabeca {
+    margin-bottom: 1.25rem;
+  }
+
+  .capitulo--parado .capitulo__titulo {
+    font-size: clamp(2.5rem, 9vh, 4.5rem);
+  }
+
+  .projeto {
+    padding: 1rem 1.5rem;
+  }
+
+  .projeto__conteudo {
+    gap: 0.9rem;
+  }
+
+  .projeto .obra__nome {
+    margin: 0.35rem 0 0.5rem;
+    font-size: clamp(1.75rem, 6vh, 2.75rem);
+  }
+
+  .projeto .obra__resumo,
+  .projeto .marco__feitos li {
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+
+  .projeto .marco__feitos li {
+    padding: 0.35rem 0;
+  }
+
+  .projeto .obra__link {
+    margin-top: 0.6rem;
+  }
+
+  .projeto .obra__destaque {
+    padding: 0.9rem 1rem 0.8rem;
+  }
+
+  .projeto__corpo {
+    padding-top: 0.75rem;
   }
 }

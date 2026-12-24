@@ -1,5 +1,14 @@
-import { useRef, useState, type ReactNode } from 'react'
-import { AnimatePresence, motion, useMotionValueEvent, useScroll, useTransform, type MotionValue, type Variants } from 'motion/react'
+import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import {
+  AnimatePresence,
+  motion,
+  useMotionValueEvent,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+  type MotionValue,
+  type Variants,
+} from 'motion/react'
 import { contato, experiencias, formacao, obras, publicacao, stack, type Marco } from '../dados/curriculo'
 import charger from '../../photos/charger-mascote.webp'
 import type { CSSProperties } from 'react'
@@ -28,6 +37,11 @@ const letra: Variants = {
   visivel: { y: '0%', transition: { duration: 0.6, ease: [0.2, 0.8, 0.2, 1] } },
 }
 
+/** O palco de um Capítulo que para: uma tela de altura, grudada no topo (sticky) enquanto a seção alta passa. */
+function Palco({ ativo, children }: { ativo: boolean; children: ReactNode }) {
+  return ativo ? <div className="capitulo__palco">{children}</div> : <>{children}</>
+}
+
 // ---------- Peças comuns ----------
 
 /**
@@ -36,24 +50,42 @@ const letra: Variants = {
  *  - o número gigante ao fundo anda com o scroll (parallax): useScroll mede o progresso da seção passando pela tela
  *    (0 = entrando por baixo, 1 = saindo por cima) e useTransform converte esse progresso em deslocamento.
  */
-export function Capitulo(props: { id: string; numero: string; titulo: string; escuro?: boolean; children: ReactNode }) {
+export function Capitulo(props: {
+  id: string
+  numero: string
+  titulo: string
+  escuro?: boolean
+  /** Com etapas, o Capítulo PARA na tela: a seção fica com 'etapas' telas de altura, o conteúdo gruda (sticky) e
+   *  recebe o progresso da rolagem dentro dela (0 a 1), como a Stack faz dentro da Curva. */
+  etapas?: number
+  children: ReactNode | ((progresso: MotionValue<number>) => ReactNode)
+}) {
   const ref = useRef<HTMLElement>(null)
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] })
   const yFundo = useTransform(scrollYProgress, [0, 1], ['-25%', '25%'])
+  // O progresso da parada: 0 quando o topo da seção chega no topo da tela, 1 quando o fim dela chega no fim da tela
+  // (é o trecho em que o conteúdo fica grudado).
+  const { scrollYProgress: progresso } = useScroll({ target: ref, offset: ['start start', 'end end'] })
+  const conteudo = typeof props.children === 'function' ? props.children(progresso) : props.children
 
   return (
     <motion.section
       ref={ref}
       id={props.id}
-      className={`capitulo${props.escuro ? ' capitulo--escuro' : ''}`}
+      className={`capitulo${props.escuro ? ' capitulo--escuro' : ''}${props.etapas ? ' capitulo--parado' : ''}`}
+      style={props.etapas ? ({ '--etapas': props.etapas } as CSSProperties) : undefined}
       initial="oculto"
       whileInView="visivel"
-      viewport={{ once: true, amount: 0.2 }}
+      // Entra quando a seção passa da linha a 80% da altura da tela (margin encolhe a área da tela em 20% por baixo).
+      // Não 'amount': numa seção mais alta que a tela (Projetos no celular), 20% dela nunca cabe na tela de uma vez.
+      viewport={{ once: true, margin: '0px 0px -20% 0px' }}
     >
       <motion.span className="capitulo__fundo" style={{ y: yFundo }} aria-hidden="true">
         {props.numero}
       </motion.span>
 
+      {/* Com etapas, cabeçalho e conteúdo ficam dentro do palco, a parte que gruda na tela. */}
+      <Palco ativo={!!props.etapas}>
       <header className="capitulo__cabeca">
         <motion.span className="capitulo__numero" variants={item}>
           {props.numero}
@@ -69,7 +101,8 @@ export function Capitulo(props: { id: string; numero: string; titulo: string; es
           ))}
         </motion.h2>
       </header>
-      {props.children}
+      {conteudo}
+      </Palco>
     </motion.section>
   )
 }
@@ -388,64 +421,178 @@ function Comparacao(props: { titulo: string; antes: string; depois: string; prop
   )
 }
 
-export function Obras() {
+/** Um card de Projetos: um projeto (Hypi, AgroTrace) ou o artigo, todos na mesma forma. */
+interface Projeto {
+  nome: string
+  rotulo: string
+  resumo: string
+  url?: string
+  textoDoLink: string
+  destaque?: { valor: string; legenda: string }
+  feitos: string[]
+  tecnologias: string[]
+  /** Um bloco a mais, só do artigo: as barras de antes e depois. */
+  extra?: ReactNode
+}
+
+const projetos: Projeto[] = [
+  ...obras.map((o) => ({
+    nome: o.nome,
+    rotulo: `${o.tipo} · ${periodo(o)}${o.fim ? '' : ' · em produção'}`,
+    resumo: o.resumo,
+    url: o.url,
+    textoDoLink: 'Visitar o site',
+    destaque: o.destaque,
+    feitos: o.feitos,
+    tecnologias: o.tecnologias,
+  })),
+  {
+    nome: 'Artigo publicado',
+    rotulo: `Publicação · ${publicacao.veiculo}`,
+    resumo: publicacao.titulo,
+    url: publicacao.url,
+    textoDoLink: 'Ler o artigo',
+    destaque: { valor: '-75%', legenda: 'linhas alteradas fora do provedor ao trocar de IA' },
+    feitos: [
+      'Artigo do TCC: comparei uma arquitetura acoplada com uma desacoplada (padrão Adapter, inversão e injeção de dependência) integrando as APIs do Gemini e do Groq.',
+      'Trocar de provedor passou a exigir 61 linhas alteradas fora dele, contra 245 na versão acoplada.',
+      'O acoplamento entre objetos (CBO) caiu de 15–22 para 5–8.',
+    ],
+    tecnologias: ['Spring Boot', 'Adapter', 'Gemini API', 'Groq', 'Git', 'GitHub'],
+    extra: (
+      <div className="publicacao__dados">
+        <Comparacao titulo="Linhas alteradas fora do provedor" antes="245" depois="61" proporcao={61 / 245} />
+        <Comparacao titulo="Acoplamento entre objetos (CBO)" antes="15–22" depois="5–8" proporcao={8 / 22} />
+      </div>
+    ),
+  },
+]
+
+/** O conteúdo de um card de projeto: cabeça (rótulo, nome, resumo, link), destaque, feitos e ferramentas. */
+function ConteudoDoProjeto({ projeto: p, indice }: { projeto: Projeto; indice: number }) {
   return (
-    <Capitulo id="projetos" numero="05" titulo="Projetos" escuro>
-      <motion.div className="obras" variants={grupo}>
-        {obras.map((o, i) => (
-          <motion.article key={o.nome} className="obra" variants={item}>
-            <div className="obra__cabeca">
-              <p className="rotulo">
-                P/{doisDigitos(i + 1)} · {periodo(o)}
-                {!o.fim && <span className="obra__status"> · em produção</span>}
-              </p>
-              <h3 className="obra__nome">{o.nome}</h3>
-              <p className="obra__resumo">{o.resumo}</p>
-              {o.url && (
-                <a className="obra__link" href={o.url} target="_blank" rel="noopener noreferrer">
-                  Visitar o site <span aria-hidden="true">↗</span>
-                </a>
-              )}
-            </div>
-
-            {o.destaque && (
-              <div className="obra__destaque enquadrado">
-                <span className="obra__numero">
-                  <Contador valor={o.destaque.valor} />
-                </span>
-                <span className="obra__legenda">{o.destaque.legenda}</span>
-              </div>
-            )}
-
-            <div className="obra__detalhes">
-              <ol className="marco__feitos">
-                {o.feitos.map((f, j) => (
-                  <li key={f}>
-                    <span className="marco__feito-indice">{doisDigitos(j + 1)}</span>
-                    <span>{f}</span>
-                  </li>
-                ))}
-              </ol>
-              <Tecnologias itens={o.tecnologias} />
-            </div>
-          </motion.article>
-        ))}
-
-        {/* A publicação: o artigo do TCC, com os dois resultados medidos em barras de antes e depois. */}
-        <motion.article className="publicacao" variants={item}>
-          <Regua indice="PUB" titulo="Publicação" extra={publicacao.veiculo} />
-          <div className="publicacao__corpo">
-            <div>
-              <h3 className="publicacao__titulo">{publicacao.titulo}</h3>
-              <p className="publicacao__resumo">{publicacao.resumo}</p>
-            </div>
-            <div className="publicacao__dados">
-              <Comparacao titulo="Linhas alteradas fora do provedor" antes="245" depois="61" proporcao={61 / 245} />
-              <Comparacao titulo="Acoplamento entre objetos (CBO)" antes="15–22" depois="5–8" proporcao={8 / 22} />
-            </div>
+    <>
+      <div className="projeto__topo">
+        <div className="projeto__cabeca">
+          <p className="rotulo">
+            P/{doisDigitos(indice + 1)} · {p.rotulo}
+          </p>
+          <h3 className="obra__nome">{p.nome}</h3>
+          <p className="obra__resumo">{p.resumo}</p>
+          {p.url && (
+            <a className="obra__link" href={p.url} target="_blank" rel="noopener noreferrer">
+              {p.textoDoLink} <span aria-hidden="true">↗</span>
+            </a>
+          )}
+        </div>
+        {p.destaque && (
+          <div className="obra__destaque enquadrado">
+            <span className="obra__numero">
+              <Contador valor={p.destaque.valor} />
+            </span>
+            <span className="obra__legenda">{p.destaque.legenda}</span>
           </div>
-        </motion.article>
-      </motion.div>
+        )}
+      </div>
+      <div className="projeto__corpo">
+        <ol className="marco__feitos">
+          {p.feitos.map((f, j) => (
+            <li key={f}>
+              <span className="marco__feito-indice">{doisDigitos(j + 1)}</span>
+              <span>{f}</span>
+            </li>
+          ))}
+        </ol>
+        <div className="projeto__lado">
+          {p.extra}
+          <Tecnologias itens={p.tecnologias} />
+        </div>
+      </div>
+    </>
+  )
+}
+
+/** Um card fixo cujo conteúdo troca com a rolagem, como o da Stack: a fatia do progresso escolhe o projeto. */
+function ProjetosDaRolagem({ progresso }: { progresso: MotionValue<number> }) {
+  const [indice, setIndice] = useState(0)
+  const total = projetos.length
+  useMotionValueEvent(progresso, 'change', (f) => {
+    const i = Math.min(total - 1, Math.max(0, Math.floor(f * total)))
+    if (i !== indice) setIndice(i)
+  })
+  const dentro = useTransform(progresso, (f) => Math.min(1, Math.max(0, f * total - indice)))
+
+  return (
+    <motion.div className="projetos" variants={item}>
+      <article className="projeto enquadrado">
+        <div className="stack__card-pilha">
+          <AnimatePresence initial={false}>
+            <motion.div
+              key={indice}
+              className="projeto__conteudo"
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -24 }}
+              transition={{ duration: 0.32, ease: [0.2, 0.8, 0.2, 1] }}
+            >
+              <ConteudoDoProjeto projeto={projetos[indice]} indice={indice} />
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </article>
+      {/* A barra: um segmento por projeto, com o nome embaixo; o atual enche com a rolagem. */}
+      <div className="projetos__barra" style={{ gridTemplateColumns: `repeat(${total}, 1fr)` }} aria-hidden="true">
+        {projetos.map((p, i) => (
+          <span key={p.nome} className={`projetos__etapa${i === indice ? ' projetos__etapa--atual' : ''}`}>
+            <span className="stack__segmento">
+              {i < indice && <span className="stack__segmento-cheio" />}
+              {i === indice && <motion.span className="stack__segmento-cheio" style={{ scaleX: dentro }} />}
+            </span>
+            <span className="projetos__nome">{p.nome}</span>
+          </span>
+        ))}
+      </div>
+    </motion.div>
+  )
+}
+
+/** Se a tela é estreita (celular). useSyncExternalStore assina a media query: o React re-renderiza quando ela muda
+ *  (girar o celular, redimensionar a janela), sem estado copiado à mão. */
+function useTelaEstreita() {
+  return useSyncExternalStore(
+    (avisar) => {
+      const m = matchMedia('(max-width: 760px)')
+      m.addEventListener('change', avisar)
+      return () => m.removeEventListener('change', avisar)
+    },
+    () => matchMedia('(max-width: 760px)').matches,
+  )
+}
+
+export function Obras() {
+  // Com movimento reduzido ou no celular, nada de parada: os três cards, um embaixo do outro. No celular, um card
+  // detalhado é mais alto que a tela; grudado, metade dele ficaria escondida.
+  const reduzido = useReducedMotion()
+  const estreita = useTelaEstreita()
+  if (reduzido || estreita) {
+    return (
+      <Capitulo id="projetos" numero="05" titulo="Projetos" escuro>
+        <motion.div className="projetos projetos--lista" variants={grupo}>
+          {projetos.map((p, i) => (
+            <motion.article key={p.nome} className="projeto enquadrado" variants={item}>
+              <div className="projeto__conteudo">
+                <ConteudoDoProjeto projeto={p} indice={i} />
+              </div>
+            </motion.article>
+          ))}
+        </motion.div>
+      </Capitulo>
+    )
+  }
+  // Uma tela e meia por projeto: tempo para ler cada um antes de trocar.
+  return (
+    <Capitulo id="projetos" numero="05" titulo="Projetos" escuro etapas={projetos.length * 1.5}>
+      {(progresso) => <ProjetosDaRolagem progresso={progresso} />}
     </Capitulo>
   )
 }

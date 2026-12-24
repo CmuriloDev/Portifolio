@@ -20,6 +20,8 @@ export interface Marco {
 
 export interface Obra {
   nome: string
+  /** O que o projeto é, em poucas palavras (aparece no rótulo do card). */
+  tipo: string
   resumo: string
   url?: string
   inicio: string
@@ -190,6 +192,7 @@ export const experiencias: Marco[] = [
 export const obras: Obra[] = [
   {
     nome: 'Hypi',
+    tipo: 'SaaS de ingressos',
     resumo: 'SaaS de ingressos em produção, com clientes ativos.',
     url: 'https://www.hypi.com.br/',
     inicio: 'Jul. 2026',
@@ -203,15 +206,38 @@ export const obras: Obra[] = [
   },
   {
     nome: 'AgroTrace',
-    resumo: 'Plataforma agrícola que cruza imagens de satélite e clima por propriedade.',
+    tipo: 'Plataforma web de monitoramento agrícola',
+    resumo:
+      'Monitoramento agrícola por sensoriamento remoto: imagens de satélite, índices de vegetação e análises automatizadas para apoiar decisões em fazendas e talhões.',
+    url: 'https://dronai-postgres.vercel.app/',
     inicio: 'Out. 2024',
     fim: 'Mai. 2026',
-    tecnologias: ['React', 'TypeScript', 'Tailwind', 'Sentinel Hub', 'Gemini API', 'Firebase', 'Vercel', 'Docker', 'Git', 'GitHub'],
-    feitos: [
-      'Índices espectrais (NDVI, NDWI) calculados por propriedade.',
-      'Recomendações agronômicas geradas com IA (Gemini API).',
+    tecnologias: [
+      'Next.js',
+      'React',
+      'TypeScript',
+      'Tailwind CSS',
+      'Radix UI',
+      'PostgreSQL',
+      'JWT',
+      'bcrypt',
+      'Zod',
+      'Sentinel Hub',
+      'Gemini API',
+      'Leaflet',
+      'Vercel',
+      'Docker',
+      'Git',
+      'GitHub',
     ],
-    destaque: { valor: 'NDVI', legenda: 'saúde da lavoura vista do espaço' },
+    feitos: [
+      'Análise por localização no mapa (Leaflet, OpenStreetMap e Nominatim): busca imagens Sentinel-2 no Sentinel Hub e calcula NDVI, NDRE, SAVI, EVI e índices de umidade.',
+      'Dashboard com saúde da vegetação, estresse hídrico e anomalias, e a interpretação de cada análise gerada pelo Gemini.',
+      'API em Next.js com autenticação JWT, senhas com bcrypt, rotas protegidas e validação com Zod.',
+      'PostgreSQL com migrations versionadas: perfis gestor e operacional, fazendas, talhões com coordenadas em JSONB, histórico de análises e notificações.',
+      'Relatório de cada análise exportado em PDF.',
+    ],
+    destaque: { valor: '5', legenda: 'índices espectrais por análise' },
   },
 ]
 
@@ -256,6 +282,8 @@ export const publicacao = {
     'Contenção de Mudanças de Provedor com o Padrão Adapter em Aplicações Web com Inteligência Artificial Generativa',
   /** As ferramentas do artigo que não estão escritas no título nem no resumo (o painel "Onde usei" lê as duas coisas). */
   tecnologias: ['Spring Boot', 'Git', 'GitHub'],
+  /** O DOI: o endereço permanente do artigo (leva à página dele na revista, mesmo se a revista mudar de site). */
+  url: 'https://doi.org/10.23900/2359-1552v15n13-11-2026',
   veiculo: 'Revista Políticas Públicas & Cidades (Qualis B1) · Nov. 2026',
   resumo:
     'Artigo do TCC: comparei arquiteturas acoplada e desacoplada (Adapter, inversão e injeção de dependência) com APIs do Gemini e do Groq. Mudanças fora do provedor caíram de 245 para 61 linhas, e o acoplamento (CBO) de 15–22 para 5–8.',
