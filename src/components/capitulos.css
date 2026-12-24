@@ -250,8 +250,7 @@
 }
 
 /* ---------- 03 · Stack ---------- */
-/* O inventário (as linhas dos grupos) à esquerda e o painel "Onde usei" à direita. Na Curva o capítulo tem a altura
-   da tela: flex 1 + min-height 0 deixam a grade usar o que sobra sem empurrar o capítulo para fora. */
+/* O card (com a lista dos grupos e a barra de segmentos) à esquerda e o painel "Onde usei" à direita. */
 .stack {
   flex: 0 1 auto;
   min-height: 0;
@@ -261,30 +260,90 @@
   align-items: center;
 }
 
-.stack__inventario {
+/* A lista dos grupos em cima do card: os nomes em fonte de código; o atual acende, com o trecho de neon embaixo. */
+.stack__rolagem {
   display: grid;
-  gap: clamp(0.6rem, 2.2vh, 1.75rem);
+  gap: clamp(0.75rem, 2.2vh, 1.5rem);
 }
 
-.stack__grupo .regua {
-  margin-bottom: clamp(0.35rem, 1vh, 0.75rem);
+.stack__etapas {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem clamp(0.75rem, 1.6vw, 1.75rem);
+  margin: 0;
+  padding: 0;
+}
+
+.stack__etapa {
+  padding: 0.25rem 0;
+  border: 0;
+  background: linear-gradient(var(--neon), var(--neon)) left bottom / 0 2px no-repeat;
+  color: color-mix(in srgb, var(--tinta) 45%, transparent);
+  font-family: var(--fonte-codigo);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    background-size 0.25s ease;
+}
+
+.stack__etapa-indice {
+  color: var(--neon);
+}
+
+.stack__etapa[aria-current='step'],
+.stack__etapa:hover,
+.stack__etapa:focus-visible {
+  color: var(--tinta);
+  outline: none;
+}
+
+.stack__etapa[aria-current='step'] {
+  background-size: 100% 2px;
+}
+
+/* A caixa do card tem altura fixa (a do maior grupo), para a página não pular quando o card troca. */
+.stack__card-caixa {
+  min-height: clamp(13rem, 36vh, 20rem);
+  display: grid;
+}
+
+.stack__card {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.75rem, 2vh, 1.25rem);
+  height: 100%;
+  box-sizing: border-box;
+  padding: clamp(1.25rem, 3.5vh, 2.25rem) clamp(1.25rem, 2.5vw, 2.5rem);
+  background: color-mix(in srgb, var(--neon) 3%, var(--fundo-do-capitulo));
+}
+
+.stack__card-titulo {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: clamp(2rem, min(4.5vw, 7.5vh), 4.5rem);
+  font-weight: 900;
+  line-height: 0.95;
+  text-transform: uppercase;
 }
 
 .stack__itens {
   list-style: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.1rem 0;
+  gap: 0.35rem 0;
   margin: 0;
   padding: 0;
 }
 
 /* Cada ferramenta: texto puro, com uma barra fina DEPOIS (menos na última): quando a lista quebra, a barra fica no fim
-   da linha, nunca no começo da seguinte. Em foco, acende em neon e ganha um
-   sublinhado de neon (o trecho da régua, em miniatura). */
+   da linha, nunca no começo da seguinte. Em foco, acende em neon e ganha um sublinhado de neon. */
 .stack__itens li:not(:last-child)::after {
   content: '/';
-  margin: 0 0.55rem;
+  margin: 0 0.7rem;
   color: var(--linha);
 }
 
@@ -292,9 +351,9 @@
   padding: 0.15rem 0;
   border: 0;
   background: none;
-  color: color-mix(in srgb, var(--tinta) 80%, transparent);
+  color: color-mix(in srgb, var(--tinta) 85%, transparent);
   font: inherit;
-  font-size: clamp(0.85rem, min(1.15vw, 2vh), 1.1rem);
+  font-size: clamp(1rem, min(1.5vw, 2.6vh), 1.5rem);
   cursor: pointer;
   background-image: linear-gradient(var(--neon), var(--neon));
   background-position: left bottom;
@@ -311,6 +370,32 @@
   color: var(--neon);
   background-size: 100% 2px;
   outline: none;
+}
+
+/* A barra de segmentos: um por grupo; o cheio é neon, crescendo da esquerda (scaleX). */
+.stack__segmentos {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.stack__segmento {
+  height: 3px;
+  background: color-mix(in srgb, var(--tinta) 14%, transparent);
+}
+
+.stack__segmento-cheio {
+  display: block;
+  height: 100%;
+  background: var(--neon);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--neon-forte) 60%, transparent);
+  transform-origin: left center;
+}
+
+/* Sem a rolagem (movimento reduzido), os cards empilhados. */
+.stack__lista {
+  display: grid;
+  gap: 1.25rem;
 }
 
 /* O painel: a ferramenta em foco em letras grandes e a ficha dos lugares; os lugares que a usam acendem. */
@@ -840,6 +925,7 @@
   }
 
   .stack__item,
+  .stack__etapa,
   .botao,
   .contato__canal {
     transition: none;
@@ -889,25 +975,21 @@
     display: none;
   }
 
-  .stack__inventario {
-    gap: 0.6rem;
-  }
-
-  .stack__grupo .regua {
-    margin-bottom: 0.25rem;
-    padding-bottom: 0.3rem;
-  }
-
-  .stack__grupo .regua__extra {
-    display: none;
-  }
-
   .stack__item {
-    font-size: 0.75rem;
+    font-size: 0.9375rem;
   }
 
   .stack__itens li:not(:last-child)::after {
-    margin: 0 0.35rem;
+    margin: 0 0.45rem;
+  }
+
+  /* No celular, a lista dos grupos fica só com os números, para caber numa linha. */
+  .stack__etapa {
+    font-size: 0;
+  }
+
+  .stack__etapa-indice {
+    font-size: 0.75rem;
   }
 
   /* Nas fichas de valor longo (os contatos, os certificados), o valor desce para a linha de baixo, sem pontilhado. */

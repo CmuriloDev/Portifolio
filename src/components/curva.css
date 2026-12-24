@@ -1,7 +1,8 @@
 /* O trilho: só altura. 500svh = 1 tela do Sobre subindo + 4 telas de percurso (descida, travessia, subida na
-   divisa, topo da Stack e saída). Mais alto = a corrida fica mais lenta. */
+   divisa, topo da Stack e saída), mais a PARADA na Stack (--parada telas, vem do curva.tsx: uma fonte só), em que a
+   faixa fica parada e a rolagem troca o card da Stack. Mais alto = a corrida fica mais lenta. */
 .curva {
-  --trilho: 500svh;
+  --trilho: calc((5 + var(--parada, 0)) * 100svh);
   position: relative;
   height: var(--trilho);
 }

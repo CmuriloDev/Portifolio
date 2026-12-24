@@ -11,6 +11,10 @@ import './curva.css'
 /** Quanto do site inteiro (0 a 1) este trecho representa: a Corrida começa daí (INICIO_NO_SITE, em corrida.tsx). */
 const FIM_NO_SITE = 0.25
 
+/** Quantas telas de rolagem a faixa fica PARADA na Stack, no fim do trilho: é nelas que a rolagem troca o card da
+ *  Stack (um grupo de ferramentas por etapa). O CSS lê o mesmo número (--parada) para a altura do trilho. */
+const PARADA = 3
+
 /**
  * Curva: o trecho HORIZONTAL da pista. O Sobre e a Stack ficam lado a lado numa faixa, e o scroll vertical a faz
  * andar para o lado: a página "faz a curva", como no site do Lando Norris.
@@ -53,7 +57,7 @@ export default function Curva() {
   }, [])
 
   return (
-    <section ref={trilhoRef} className="curva">
+    <section ref={trilhoRef} className="curva" style={{ '--parada': PARADA } as CSSProperties}>
       <div ref={palcoRef} className="curva__palco">
         {/* key: quando a tela muda de tamanho, o React recria a Faixa. As funções passadas ao useTransform ficam
             presas aos números do render em que foram criadas (closure velha); recriando, elas pegam os novos. */}
@@ -93,11 +97,23 @@ function Faixa({
   const gruda = tela.altura / tela.trilho
   // A largada é dada com o Sobre na metade da subida.
   const partida = gruda * 0.5
-  const R = 1 - gruda // o que sobra do trilho depois de grudar: a parte horizontal
+  // Onde a faixa chega à Stack e PARA: as últimas PARADA telas do trilho são da troca de cards (com movimento
+  // reduzido não há parada: a Curva vira uma página comum).
+  const chega = reduzido ? 1 : 1 - (PARADA * tela.altura) / tela.trilho
+  const R = chega - gruda // a parte horizontal: de grudar até chegar à Stack
 
-  // A faixa anda SEMPRE, em velocidade constante, do momento em que gruda até o fim do trilho: a tela nunca para.
-  // useTransform com duas listas é interpolação linear: de gruda a 1, x vai de 0 a uma tela inteira para a esquerda.
-  const x = useTransform(p, [gruda, 1], [0, -tela.largura])
+  // A faixa anda em velocidade constante do momento em que gruda até chegar à Stack, e para ali. useTransform com
+  // duas listas é interpolação linear, e PRENDE nas pontas: depois de `chega`, x fica em uma tela para a esquerda.
+  const x = useTransform(p, [gruda, chega], [0, -tela.largura])
+  // O progresso da parada (0 a 1), entregue à Stack: é ele que escolhe o card.
+  const etapa = useTransform(p, [chega, 1], [0, 1])
+  // Para onde rolar para chegar a um ponto da parada (os botões dos grupos usam): a conta inversa do progresso.
+  const irParaEtapa = (f: number) => {
+    const el = trilho.current
+    if (!el) return
+    const topo = el.getBoundingClientRect().top + scrollY.get()
+    scrollTo({ top: topo - tela.altura + (chega + f * (1 - chega)) * tela.trilho, behavior: 'smooth' })
+  }
 
   // O caminho da pista, em coordenadas da faixa (duas telas de largura).
   const L = tela.largura
@@ -150,12 +166,13 @@ function Faixa({
   //   - antes de grudar, enquanto o Sobre ainda sobe: terminam a reta de cima e DESCEM a margem esquerda. A descida
   //     acompanha a tela subindo (o pé do Sobre só aparece quando ele gruda, junto com os carros);
   //   - na metade da parte horizontal, chegam à divisa (no meio da tela) pela reta de baixo;
-  //   - sobem a divisa rápido (até 65%) e atravessam o topo da Stack;
+  //   - sobem a divisa rápido (até 65%) e chegam ao topo da Stack junto com ela;
+  //   - na parada (a faixa parada, os cards trocando), atravessam devagar a reta do topo da Stack;
   //   - no fim do trilho, estão na quina de cima à direita: a troca com a Corrida, que os leva para baixo já com a
   //     página rolando na vertical.
   const comprimento = useTransform(
     p,
-    [0, partida, gruda * 0.65, gruda, gruda + 0.5 * R, gruda + 0.65 * R, 1],
+    [0, partida, gruda * 0.65, gruda, gruda + 0.5 * R, chega, 1],
     [largada, largada, fim(1), fim(2), fim(3), fim(4), fim(5)],
   )
 
@@ -191,7 +208,7 @@ function Faixa({
           } as CSSProperties
         }
       >
-        <Stack />
+        <Stack etapa={reduzido ? undefined : etapa} irParaEtapa={irParaEtapa} />
       </div>
       <svg
         className="curva__pista"

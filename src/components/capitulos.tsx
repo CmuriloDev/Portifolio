@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { motion, useScroll, useTransform, type Variants } from 'motion/react'
+import { AnimatePresence, motion, useMotionValueEvent, useScroll, useTransform, type MotionValue, type Variants } from 'motion/react'
 import { contato, experiencias, formacao, obras, publicacao, stack, type Marco } from '../dados/curriculo'
 import { andamento, duracaoEmMeses, duracaoPorExtenso } from '../dados/datas'
 import { lugares, usaFerramenta } from '../dados/uso'
@@ -112,67 +112,168 @@ function Feito({ texto }: { texto: string }) {
 // ---------- 03 · Stack ----------
 
 /**
- * O inventário de ferramentas: cada grupo numa linha (índice, nome, contagem e as ferramentas). Ao lado, o painel
- * "Onde usei": a ferramenta em foco (mouse ou teclado) acende os lugares do currículo em que ela aparece. É o que a
- * Stack tem de próprio: o Sobre diz O QUE eu faço; aqui, COM O QUÊ, e a prova de onde.
+ * A Stack é UM card só, que troca com a rolagem: a Curva para a faixa na Stack por algumas telas (a "parada") e
+ * entrega o progresso dela (`etapa`, de 0 a 1). Cada grupo de ferramentas ocupa uma fatia igual desse progresso:
+ * com 5 grupos, de 0 a 0,2 é o primeiro, de 0,2 a 0,4 o segundo... A barra de segmentos embaixo do card mostra em
+ * que grupo estamos e quanto falta para o próximo.
+ *
+ * Ao lado, o painel "Onde usei": a ferramenta em foco (mouse ou teclado) acende os lugares do currículo em que ela
+ * aparece. Sem `etapa` (movimento reduzido: a Curva vira página comum), os cards aparecem todos, um embaixo do outro.
  */
-export function Stack() {
-  const [foco, setFoco] = useState(stack[0].itens[1])
-  const usados = lugares.filter((l) => usaFerramenta(l, foco))
+export function Stack({ etapa, irParaEtapa }: { etapa?: MotionValue<number>; irParaEtapa?: (f: number) => void }) {
+  const [indice, setIndice] = useState(0)
+  const [foco, setFoco] = useState(stack[0].itens[0])
+
   return (
     <Capitulo id="stack" numero="03" titulo="Stack" escuro>
       <motion.div className="stack" variants={grupo}>
-        <div className="stack__inventario">
-          {stack.map((g, i) => (
-            <motion.div key={g.grupo} className="stack__grupo" variants={item}>
-              <Regua indice={doisDigitos(i + 1)} titulo={g.grupo} extra={`${doisDigitos(g.itens.length)} itens`} />
-              <ul className="stack__itens">
-                {g.itens.map((t) => (
-                  <li key={t}>
-                    {/* Um botão: recebe foco pelo teclado (Tab) e o leitor de tela anuncia; o mouse em cima também
-                        vale. aria-pressed diz qual está selecionada. */}
-                    <button
-                      type="button"
-                      className="stack__item"
-                      aria-pressed={foco === t}
-                      onPointerEnter={() => setFoco(t)}
-                      onFocus={() => setFoco(t)}
-                      onClick={() => setFoco(t)}
-                    >
-                      {t}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </motion.div>
-          ))}
-        </div>
-
-        {/* O painel: aria-live faz o leitor de tela ler a mudança quando a ferramenta em foco troca. */}
-        <motion.aside className="stack__painel" variants={item} aria-live="polite">
-          <p className="rotulo">Onde usei</p>
-          <p className="stack__foco">{foco}</p>
-          <ul className="ficha stack__lugares">
-            {lugares.map((l) => {
-              const usa = usados.includes(l)
-              return (
-                <li key={l.nome} className={usa ? 'ficha__linha ativo' : 'ficha__linha'}>
-                  <span className="ficha__rotulo">{l.tipo}</span>
-                  <span className="ficha__valor">
-                    {l.nome} <span className="stack__marca" aria-label={usa ? 'usada' : 'não usada'}>{usa ? '●' : '○'}</span>
-                  </span>
-                </li>
-              )
-            })}
-          </ul>
-          <p className="stack__nota">
-            {usados.length === 0
-              ? 'Fora das experiências e projetos descritos neste portfólio.'
-              : `Presente em ${usados.length} de ${lugares.length} experiências, projetos e publicações.`}
-          </p>
-        </motion.aside>
+        <motion.div className="stack__palco" variants={item}>
+          {etapa ? (
+            <CardDaRolagem etapa={etapa} indice={indice} setIndice={setIndice} setFoco={setFoco} foco={foco} irParaEtapa={irParaEtapa} />
+          ) : (
+            <div className="stack__lista">
+              {stack.map((g, i) => (
+                <CardDoGrupo key={g.grupo} indice={i} foco={foco} setFoco={setFoco} />
+              ))}
+            </div>
+          )}
+        </motion.div>
+        <PainelOndeUsei foco={foco} />
       </motion.div>
     </Capitulo>
+  )
+}
+
+/** O card que troca: escuta o progresso da parada e escolhe o grupo. */
+function CardDaRolagem(props: {
+  etapa: MotionValue<number>
+  indice: number
+  setIndice: (i: number) => void
+  foco: string
+  setFoco: (t: string) => void
+  irParaEtapa?: (f: number) => void
+}) {
+  const { etapa, indice, setIndice, foco, setFoco, irParaEtapa } = props
+  const total = stack.length
+
+  // O grupo: a fatia do progresso em que estamos. useMotionValueEvent escuta sem renderizar a cada quadro; o setIndice
+  // só muda o estado quando a fatia muda. Ao trocar de grupo, o foco do painel vai para a primeira ferramenta dele.
+  useMotionValueEvent(etapa, 'change', (f) => {
+    const i = Math.min(total - 1, Math.floor(f * total))
+    if (i !== indice) {
+      setIndice(i)
+      setFoco(stack[i].itens[0])
+    }
+  })
+
+  // Quanto do grupo atual já passou (0 a 1): enche o segmento atual da barra.
+  const dentro = useTransform(etapa, (f) => Math.min(1, Math.max(0, f * total - indice)))
+
+  return (
+    <div className="stack__rolagem">
+      {/* Os nomes dos grupos: botões que rolam até a etapa daquele grupo (o meio da fatia dele). */}
+      <ol className="stack__etapas">
+        {stack.map((g, i) => (
+          <li key={g.grupo}>
+            <button
+              type="button"
+              className="stack__etapa"
+              aria-current={i === indice ? 'step' : undefined}
+              onClick={() => irParaEtapa?.((i + 0.5) / total)}
+            >
+              <span className="stack__etapa-indice">{doisDigitos(i + 1)}</span> {g.grupo}
+            </button>
+          </li>
+        ))}
+      </ol>
+
+      {/* AnimatePresence: quando o card troca (a key muda), o velho sai (exit) e o novo entra (initial → animate).
+          mode="wait" espera o velho sair antes de o novo entrar, e initial={false} não anima o primeiro. */}
+      <div className="stack__card-caixa">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={indice}
+            className="stack__card-animado"
+            initial={{ opacity: 0, y: 28 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -28 }}
+            transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
+          >
+            <CardDoGrupo indice={indice} foco={foco} setFoco={setFoco} />
+          </motion.div>
+        </AnimatePresence>
+      </div>
+
+      {/* A barra de segmentos: os passados cheios, o atual enchendo com a rolagem, os próximos vazios. */}
+      <div className="stack__segmentos" aria-hidden="true">
+        {stack.map((g, i) => (
+          <span key={g.grupo} className="stack__segmento">
+            {i < indice && <span className="stack__segmento-cheio" />}
+            {i === indice && <motion.span className="stack__segmento-cheio" style={{ scaleX: dentro }} />}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** Um card: o grupo de ferramentas, enquadrado (as marcas de canto do Sobre). */
+function CardDoGrupo({ indice, foco, setFoco }: { indice: number; foco: string; setFoco: (t: string) => void }) {
+  const g = stack[indice]
+  return (
+    <article className="stack__card enquadrado">
+      <p className="rotulo">
+        {doisDigitos(indice + 1)} / {doisDigitos(stack.length)} · {doisDigitos(g.itens.length)} ferramentas
+      </p>
+      <h3 className="stack__card-titulo">{g.grupo}</h3>
+      <ul className="stack__itens">
+        {g.itens.map((t) => (
+          <li key={t}>
+            {/* Um botão: recebe foco pelo teclado (Tab) e o leitor de tela anuncia; o mouse em cima também vale.
+                aria-pressed diz qual está selecionada. */}
+            <button
+              type="button"
+              className="stack__item"
+              aria-pressed={foco === t}
+              onPointerEnter={() => setFoco(t)}
+              onFocus={() => setFoco(t)}
+              onClick={() => setFoco(t)}
+            >
+              {t}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </article>
+  )
+}
+
+function PainelOndeUsei({ foco }: { foco: string }) {
+  const usados = lugares.filter((l) => usaFerramenta(l, foco))
+  return (
+    // aria-live faz o leitor de tela ler a mudança quando a ferramenta em foco troca.
+    <motion.aside className="stack__painel" variants={item} aria-live="polite">
+      <p className="rotulo">Onde usei</p>
+      <p className="stack__foco">{foco}</p>
+      <ul className="ficha stack__lugares">
+        {lugares.map((l) => {
+          const usa = usados.includes(l)
+          return (
+            <li key={l.nome} className={usa ? 'ficha__linha ativo' : 'ficha__linha'}>
+              <span className="ficha__rotulo">{l.tipo}</span>
+              <span className="ficha__valor">
+                {l.nome} <span className="stack__marca" aria-label={usa ? 'usada' : 'não usada'}>{usa ? '●' : '○'}</span>
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+      <p className="stack__nota">
+        {usados.length === 0
+          ? 'Fora das experiências e projetos descritos neste portfólio.'
+          : `Presente em ${usados.length} de ${lugares.length} experiências, projetos e publicações.`}
+      </p>
+    </motion.aside>
   )
 }
 
