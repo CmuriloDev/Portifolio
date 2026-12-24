@@ -1409,7 +1409,8 @@
   --largura: clamp(260px, 22vw, 400px);
   --raio: calc(var(--largura) * 1.25);
   position: relative;
-  height: clamp(17rem, 40vh, 23rem);
+  /* Alto o bastante para o card mais alto (Back-end) com a moldura, sem invadir os nomes das áreas embaixo. */
+  height: clamp(22rem, 54vh, 27rem);
   perspective: 1600px;
   perspective-origin: 50% 35%;
 }
@@ -1444,6 +1445,7 @@
 }
 
 .carrossel__marcas {
+  margin-top: clamp(0.75rem, 2.5vh, 1.75rem);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
