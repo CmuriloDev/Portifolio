@@ -454,11 +454,13 @@ const projetos: Projeto[] = [
     textoDoLink: 'Ler o artigo',
     destaque: { valor: '-75%', legenda: 'linhas alteradas fora do provedor ao trocar de IA' },
     feitos: [
-      'Artigo do TCC: comparei uma arquitetura acoplada com uma desacoplada (padrão Adapter, inversão e injeção de dependência) integrando as APIs do Gemini e do Groq.',
-      'Trocar de provedor passou a exigir 61 linhas alteradas fora dele, contra 245 na versão acoplada.',
-      'O acoplamento entre objetos (CBO) caiu de 15–22 para 5–8.',
+      'O problema: provedores de IA descontinuam modelos e mudam formatos (um ciclo de migração estimado em 12 meses), e a aplicação que chama a API direto precisa ser alterada até nas regras de negócio.',
+      'O protótipo: um resumidor de textos acadêmicos em Java 17 e Spring Boot, com API REST integrada ao Gemini e ao Groq, em duas versões de comportamento idêntico, uma acoplada e outra com Adapter e inversão e injeção de dependência.',
+      'O experimento: as duas versões passaram pelas mesmas três mudanças (trocar de provedor, somar um segundo com escolha em tempo de execução e mudar o formato da API), conferidas por testes e um roteiro automatizado de requisições.',
+      'O resultado, medido com tags e git diff, SLOC e CBO: fora do provedor as alterações caíram de 245 para 61 linhas, mas o total não diminuiu. O ganho está em concentrar a mudança no lugar certo, não em escrever menos.',
+      'TCC em Engenharia de Software no iCEV, publicado na Revista Políticas Públicas & Cidades (Qualis B1), com o código e a medição abertos no GitHub para reproduzir.',
     ],
-    tecnologias: ['Spring Boot', 'Adapter', 'Gemini API', 'Groq', 'Git', 'GitHub'],
+    tecnologias: ['Java', 'Spring Boot', 'Maven', 'Gemini API', 'Groq', 'Adapter', 'Strategy', 'SOLID', 'Testes automatizados', 'Git', 'GitHub'],
     extra: (
       <div className="publicacao__dados">
         <Comparacao titulo="Linhas alteradas fora do provedor" antes="245" depois="61" proporcao={61 / 245} />
