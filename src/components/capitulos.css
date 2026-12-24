@@ -1371,3 +1371,27 @@
     padding-top: 0.75rem;
   }
 }
+
+/* A moldura dos cards grandes (Stack e Projetos): o desenho de photos/card-moldura.webp, com o miolo apagado
+   (transparente), recortado em 9 partes pelo border-image. Os 4 cantos ficam do tamanho original (não deformam) e
+   as 4 bordas esticam para o tamanho do card, seja ele qual for. Os números do border-image são, em pixels da
+   imagem (2576 × 1449), onde passam os cortes: 460 do topo, 500 da direita, 450 de baixo e 500 da esquerda.
+   O border-image-width diz o tamanho de cada parte na tela (cerca de 30% do original), e o outset empurra a
+   moldura para fora do card, para que o texto fique dentro dela, e não em cima. */
+.moldura-hud {
+  position: relative;
+  border-style: solid;
+  border-width: 0;
+  border-image-source: var(--moldura);
+  border-image-slice: 460 500 450 500;
+  border-image-width: 138px 150px 135px 150px;
+  border-image-outset: 40px;
+  border-image-repeat: stretch;
+}
+
+@media (max-width: 760px) {
+  .moldura-hud {
+    border-image-width: 92px 100px 90px 100px;
+    border-image-outset: 26px;
+  }
+}

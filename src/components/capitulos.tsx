@@ -11,6 +11,7 @@ import {
 } from 'motion/react'
 import { contato, experiencias, formacao, obras, publicacao, stack, type Marco } from '../dados/curriculo'
 import charger from '../../photos/charger-mascote.webp'
+import moldura from '../../photos/card-moldura.webp'
 import type { CSSProperties } from 'react'
 import { andamento, duracaoEmMeses, duracaoPorExtenso } from '../dados/datas'
 import { lugares, usaFerramenta } from '../dados/uso'
@@ -226,7 +227,7 @@ function CardDaRolagem(props: {
           <span className="stack__roda stack__roda--frente" />
         </div>
         {/* O card (a moldura) é fixo: nunca sai da tela, então o mascote nunca fica à mostra. Só o conteúdo troca. */}
-        <article className="stack__card enquadrado">
+        <article className="stack__card moldura-hud" style={{ '--moldura': `url(${moldura})` } as CSSProperties}>
           {/* A pilha: uma grade de uma célula só. Na troca, o conteúdo velho e o novo ocupam a MESMA célula ao mesmo
               tempo (sem mode="wait"), o velho subindo e sumindo enquanto o novo sobe de baixo: a passagem é contínua. */}
           <div className="stack__card-pilha">
@@ -263,7 +264,7 @@ function CardDaRolagem(props: {
 /** O card completo (moldura + conteúdo): usado na lista empilhada, quando o movimento está reduzido. */
 function CardDoGrupo(props: { indice: number; foco: string; setFoco: (t: string) => void }) {
   return (
-    <article className="stack__card enquadrado">
+    <article className="stack__card moldura-hud" style={{ '--moldura': `url(${moldura})` } as CSSProperties}>
       <div className="stack__card-texto">
         <ConteudoDoGrupo {...props} />
       </div>
@@ -526,7 +527,7 @@ function ProjetosDaRolagem({ progresso }: { progresso: MotionValue<number> }) {
 
   return (
     <motion.div className="projetos" variants={item}>
-      <article className="projeto enquadrado">
+      <article className="projeto moldura-hud" style={{ '--moldura': `url(${moldura})` } as CSSProperties}>
         <div className="stack__card-pilha">
           <AnimatePresence initial={false}>
             <motion.div
@@ -581,7 +582,7 @@ export function Obras() {
       <Capitulo id="projetos" numero="05" titulo="Projetos" escuro>
         <motion.div className="projetos projetos--lista" variants={grupo}>
           {projetos.map((p) => (
-            <motion.article key={p.nome} className="projeto enquadrado" variants={item}>
+            <motion.article key={p.nome} className="projeto moldura-hud" style={{ '--moldura': `url(${moldura})` } as CSSProperties} variants={item}>
               <div className="projeto__conteudo">
                 <ConteudoDoProjeto projeto={p} />
               </div>
