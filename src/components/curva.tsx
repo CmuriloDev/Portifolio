@@ -179,7 +179,18 @@ function Faixa({
       >
         <Sobre />
       </div>
-      <div className="curva__painel" style={{ '--respiro': `${topo + 40}px` } as CSSProperties}>
+      {/* Na Stack, a pista sobe pela divisa (a borda esquerda do painel), atravessa o topo e desce pela margem direita:
+          os lados livres vêm da mesma conta do Sobre. */}
+      <div
+        className="curva__painel"
+        style={
+          {
+            '--respiro': `${topo + 40}px`,
+            '--livre-esquerda': `${bordaDaPista + 24}px`,
+            '--livre-direita': `${L - (direita - L) + bordaDaPista + 24}px`,
+          } as CSSProperties
+        }
+      >
         <Stack />
       </div>
       <svg

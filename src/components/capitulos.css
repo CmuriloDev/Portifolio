@@ -1,6 +1,6 @@
-/* Cores dos Capítulos: todos no Grid escuro, com o neon da marca como destaque. */
+/* Cores dos Capítulos: todos no Grid escuro, com o neon azul como destaque (o mesmo do Sobre e da Abertura). */
 .capitulo {
-  --destaque: var(--marca);
+  --destaque: var(--neon);
   min-height: 100svh;
   box-sizing: border-box;
   padding: clamp(4rem, 10vh, 8rem) clamp(1.25rem, 6vw, 6rem);
@@ -9,6 +9,19 @@
   --fundo-do-capitulo: var(--fundo);
   background: var(--fundo-do-capitulo);
   color: var(--tinta);
+}
+
+/* Na Corrida, a pista desce pelas margens (ora a esquerda, ora a direita): o conteúdo fica longe dela dos dois lados.
+   A conta é a de geometria.ts: a margem da pista (margemDaPista: 3,5% da largura, entre 24 e 56 px) + meia pista com
+   a calçada (32 px) + uma folga. Assim o texto nunca passa por baixo da pista, nem no celular. */
+.corrida .capitulo {
+  --livre: calc(max(24px, min(3.5vw, 56px)) + 32px + clamp(1.5rem, 3vw, 2.5rem));
+  padding-inline: var(--livre);
+  /* Cada Capítulo tem pelo menos uma tela de altura; com pouco conteúdo (a Educação, o Contato), ele fica no meio da
+     tela, em vez de colado no topo com um vazio embaixo. */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 /* Capítulos alternados num tom um pouco mais fundo: o ritmo marca a troca de assunto sem sair do Grid. */
@@ -33,6 +46,8 @@
 
 .capitulo__titulo {
   margin: 0;
+  /* As letras são caixas soltas (para a animação): sem nowrap, o navegador quebraria a palavra entre duas delas. */
+  white-space: nowrap;
   font-family: var(--fonte-titulo);
   font-size: clamp(2.5rem, 8vw, 7rem);
   font-weight: 900;
@@ -77,208 +92,654 @@
   display: inline-block;
 }
 
-/* ---------- Letreiro da Stack ---------- */
-.letreiro {
-  margin: 0 calc(-1 * clamp(1.25rem, 6vw, 6rem)) 4rem;
-  overflow: hidden;
-  border-block: 1px solid color-mix(in srgb, currentColor 25%, transparent);
-  padding-block: 1rem;
+/* ---------- Peças comuns da folha técnica ---------- */
+
+/* O rótulo: fonte de código, pequena, espaçada, em neon. */
+.rotulo {
+  margin: 0;
+  font-family: var(--fonte-codigo);
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--neon);
 }
 
-.letreiro__fita {
+/* A régua de seção: índice, título e um extra à direita, sobre uma linha fina com um trecho de neon no começo (dois
+   gradientes empilhados: o neon de 48 px por cima da linha cinza da largura toda). */
+.regua {
   display: flex;
-  width: max-content;
-  gap: 3rem;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding-bottom: 0.55rem;
+  margin-bottom: 1rem;
+  background:
+    linear-gradient(var(--neon), var(--neon)) bottom left / 48px 2px no-repeat,
+    linear-gradient(var(--linha), var(--linha)) bottom left / 100% 1px no-repeat;
+}
+
+.regua__indice {
+  font-family: var(--fonte-codigo);
+  font-size: 0.75rem;
+  color: var(--neon);
+}
+
+.regua__titulo {
+  margin: 0;
   font-family: var(--fonte-titulo);
-  font-size: clamp(1.5rem, 4vw, 3rem);
+  font-size: clamp(1rem, 1.5vw, 1.5rem);
   font-weight: 800;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
+}
+
+/* O extra vai para a ponta direita (margin-left: auto). */
+.regua__extra {
+  margin-left: auto;
+  font-family: var(--fonte-codigo);
+  font-size: 0.75rem;
+  color: color-mix(in srgb, var(--tinta) 55%, transparent);
+  text-align: right;
+}
+
+/* A ficha: cada linha é "rótulo ....... valor". O pontilhado é a borda de baixo de um ::after que ocupa o meio (flex:
+   1); `order` o põe entre o rótulo (0) e o valor (2). */
+.ficha {
+  list-style: none;
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+}
+
+.ficha__linha {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.45rem 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.ficha__linha::after {
+  content: '';
+  order: 1;
+  flex: 1;
+  min-width: 1rem;
+  border-bottom: 1px dotted color-mix(in srgb, var(--tinta) 30%, transparent);
+  transform: translateY(-0.25em);
+}
+
+.ficha__rotulo {
+  order: 0;
+  font-family: var(--fonte-codigo);
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--neon);
   white-space: nowrap;
 }
 
-.letreiro__fita span:nth-child(odd) {
-  color: var(--destaque);
-}
-
-/* ---------- Stack ---------- */
-.stack {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-  gap: 2.5rem;
-}
-
-.stack__grupo h3 {
-  margin: 0 0 1rem;
-  font-size: 0.875rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--destaque);
-}
-
-.stack__grupo ul,
-.etiquetas {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.ficha__valor {
+  order: 2;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  font-weight: 600;
+  text-align: right;
 }
 
-.stack__grupo li,
-.etiquetas li {
-  padding: 0.4rem 0.8rem;
-  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
-  border-radius: 999px;
-  background: var(--fundo-do-capitulo); /* opaca: o carro passa por baixo da etiqueta */
-  font-size: 0.875rem;
+.ficha__data {
+  font-family: var(--fonte-codigo);
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: color-mix(in srgb, var(--tinta) 55%, transparent);
+}
+
+/* As tecnologias: uma linha em fonte de código, com barras finas entre os nomes. */
+.tecnologias {
+  margin: 0;
+  font-family: var(--fonte-codigo);
+  font-size: 0.8125rem;
+  line-height: 1.7;
+  color: color-mix(in srgb, var(--tinta) 75%, transparent);
+}
+
+.tecnologias__barra {
+  color: var(--neon);
+  opacity: 0.6;
+}
+
+.numero-neon {
+  color: var(--neon);
+  font-weight: 700;
+}
+
+/* As marcas de enquadramento nos quatro cantos (as mesmas do visor da foto do Sobre): oito barrinhas de gradiente,
+   duas por canto, formando um L. */
+.enquadrado {
+  position: relative;
+}
+
+.enquadrado::after {
+  --tam: 16px;
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--neon), var(--neon)) top left / var(--tam) 2px no-repeat,
+    linear-gradient(var(--neon), var(--neon)) top left / 2px var(--tam) no-repeat,
+    linear-gradient(var(--neon), var(--neon)) top right / var(--tam) 2px no-repeat,
+    linear-gradient(var(--neon), var(--neon)) top right / 2px var(--tam) no-repeat,
+    linear-gradient(var(--neon), var(--neon)) bottom left / var(--tam) 2px no-repeat,
+    linear-gradient(var(--neon), var(--neon)) bottom left / 2px var(--tam) no-repeat,
+    linear-gradient(var(--neon), var(--neon)) bottom right / var(--tam) 2px no-repeat,
+    linear-gradient(var(--neon), var(--neon)) bottom right / 2px var(--tam) no-repeat;
+}
+
+/* Só para o leitor de tela: fora da tela, mas no fluxo de acessibilidade. */
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- 03 · Stack ---------- */
+/* O inventário (as linhas dos grupos) à esquerda e o painel "Onde usei" à direita. Na Curva o capítulo tem a altura
+   da tela: flex 1 + min-height 0 deixam a grade usar o que sobra sem empurrar o capítulo para fora. */
+.stack {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(15rem, 0.42fr);
+  gap: clamp(1.5rem, 4vw, 4.5rem);
+  align-items: center;
+}
+
+.stack__inventario {
+  display: grid;
+  gap: clamp(0.6rem, 2.2vh, 1.75rem);
+}
+
+.stack__grupo .regua {
+  margin-bottom: clamp(0.35rem, 1vh, 0.75rem);
+}
+
+.stack__itens {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0;
+  margin: 0;
+  padding: 0;
+}
+
+/* Cada ferramenta: texto puro, com uma barra fina DEPOIS (menos na última): quando a lista quebra, a barra fica no fim
+   da linha, nunca no começo da seguinte. Em foco, acende em neon e ganha um
+   sublinhado de neon (o trecho da régua, em miniatura). */
+.stack__itens li:not(:last-child)::after {
+  content: '/';
+  margin: 0 0.55rem;
+  color: var(--linha);
+}
+
+.stack__item {
+  padding: 0.15rem 0;
+  border: 0;
+  background: none;
+  color: color-mix(in srgb, var(--tinta) 80%, transparent);
+  font: inherit;
+  font-size: clamp(0.85rem, min(1.15vw, 2vh), 1.1rem);
+  cursor: pointer;
+  background-image: linear-gradient(var(--neon), var(--neon));
+  background-position: left bottom;
+  background-repeat: no-repeat;
+  background-size: 0 2px;
   transition:
-    background 0.2s,
     color 0.2s,
-    border-color 0.2s;
+    background-size 0.25s ease;
 }
 
-.stack__grupo li {
+.stack__item[aria-pressed='true'],
+.stack__item:hover,
+.stack__item:focus-visible {
+  color: var(--neon);
+  background-size: 100% 2px;
+  outline: none;
 }
 
-.stack__grupo li:hover {
-  background: var(--destaque);
-  border-color: var(--destaque);
-  color: var(--fundo);
+/* O painel: a ferramenta em foco em letras grandes e a ficha dos lugares; os lugares que a usam acendem. */
+.stack__painel {
+  align-self: center;
+  padding: clamp(1rem, 2.5vh, 1.75rem);
+  border-left: 1px solid var(--linha);
 }
 
-/* ---------- Experiência e Educação (Marcos) ---------- */
+.stack__foco {
+  margin: 0.4rem 0 clamp(0.5rem, 2vh, 1.25rem);
+  font-family: var(--fonte-titulo);
+  font-size: clamp(1.5rem, min(2.8vw, 5vh), 3rem);
+  font-weight: 800;
+  line-height: 1.05;
+  color: var(--neon);
+  overflow-wrap: anywhere;
+}
+
+.stack__lugares .ficha__linha {
+  opacity: 0.35;
+  transition: opacity 0.25s;
+}
+
+.stack__lugares .ficha__linha.ativo {
+  opacity: 1;
+}
+
+.stack__marca {
+  color: var(--neon);
+}
+
+.stack__nota {
+  margin: clamp(0.5rem, 1.6vh, 1rem) 0 0;
+  font-size: 0.8125rem;
+  color: color-mix(in srgb, var(--tinta) 60%, transparent);
+}
+
+/* ---------- 04 · Experiência ---------- */
+/* A linha do tempo: um trilho vertical fino na coluna da esquerda, com um nó por marco. O trilho é a borda de cada
+   .marco__lado; o nó, um quadradinho de neon girado 45° (um losango). O marco atual pulsa. */
 .trajetoria {
   display: grid;
 }
 
 .marco {
   display: grid;
-  grid-template-columns: 14rem 1fr;
-  gap: 2rem;
-  padding: 2rem 0;
-  border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  grid-template-columns: minmax(9rem, 13rem) minmax(0, 1fr) minmax(10rem, 14rem);
+  gap: clamp(1.25rem, 4vw, 4rem);
+}
+
+/* A coluna da direita: as tecnologias do marco, uma por linha, com um traço de neon à esquerda. */
+.marco__stack {
+  padding-top: 0.2rem;
+}
+
+.marco__stack ul {
+  list-style: none;
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.75rem 0 0;
+  padding: 0 0 0 0.85rem;
+  border-left: 1px solid var(--linha);
+  font-family: var(--fonte-codigo);
+  font-size: 0.8125rem;
+  color: color-mix(in srgb, var(--tinta) 80%, transparent);
+}
+
+.marco__tecnologias-linha {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .marco {
+    grid-template-columns: minmax(9rem, 13rem) minmax(0, 1fr);
+  }
+
+  .marco__stack {
+    display: none;
+  }
+
+  .marco__tecnologias-linha {
+    display: block;
+  }
 }
 
 .marco__lado {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  font-size: 0.875rem;
-  opacity: 0.8;
+  gap: 0.3rem;
+  padding: 0.2rem 0 clamp(2.5rem, 7vh, 4.5rem) 1.5rem;
+  border-left: 1px solid var(--linha);
+  font-family: var(--fonte-codigo);
+  font-size: 0.8125rem;
+}
+
+.marco:last-child .marco__lado {
+  border-left-color: transparent;
+}
+
+.marco__no {
+  position: absolute;
+  top: 0.45rem;
+  left: -5px;
+  width: 9px;
+  height: 9px;
+  background: var(--fundo-do-capitulo);
+  border: 1px solid var(--neon);
+  transform: rotate(45deg);
+}
+
+.marco--atual .marco__no {
+  background: var(--neon);
+  box-shadow: 0 0 10px var(--neon-forte);
+  animation: marco-pulso 2s ease-in-out infinite;
+}
+
+@keyframes marco-pulso {
+  50% {
+    box-shadow: 0 0 2px var(--neon-forte);
+  }
 }
 
 .marco__periodo {
   font-weight: 700;
 }
 
+.marco__duracao {
+  color: color-mix(in srgb, var(--tinta) 55%, transparent);
+}
+
 .marco__agora {
   align-self: flex-start;
-  color: var(--destaque);
-  font-weight: 700;
+  margin-top: 0.3rem;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--neon);
+  color: var(--neon);
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  font-size: 0.75rem;
-  letter-spacing: 0.1em;
+}
+
+.marco__corpo {
+  padding-bottom: clamp(2.5rem, 7vh, 4.5rem);
 }
 
 .marco__lugar {
-  margin: 0;
-  font-size: clamp(1.5rem, 3vw, 2.5rem);
-}
-
-.marco__papel {
-  margin: 0.25rem 0 1rem;
-  opacity: 0.7;
-}
-
-.marco__feitos {
-  margin: 0 0 1.25rem;
-  padding-left: 1.1rem;
-  line-height: 1.6;
-}
-
-/* ---------- Projetos (Obras) ---------- */
-.obras {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
-  gap: 2rem;
-}
-
-.obra {
-  position: relative;
-  padding: 2rem;
-  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-  border-radius: 1rem;
-  background: var(--fundo-do-capitulo); /* opaco: o carro passa por baixo do card */
-  transition: border-color 0.3s;
-}
-
-.obra:hover {
-  border-color: var(--destaque);
-}
-
-.obra__periodo {
-  font-size: 0.8rem;
-  opacity: 0.6;
-}
-
-.obra__nome {
-  margin: 0.5rem 0;
+  margin: 0.35rem 0 0;
   font-family: var(--fonte-titulo);
-  font-size: clamp(2rem, 4vw, 3.5rem);
+  font-size: clamp(1.75rem, 3.4vw, 3rem);
+  font-weight: 800;
+  line-height: 1;
   text-transform: uppercase;
 }
 
-.obra__destaque strong {
+.marco__papel {
+  margin: 0.5rem 0 1.25rem;
+  color: color-mix(in srgb, var(--tinta) 70%, transparent);
+}
+
+/* Os feitos numerados: o índice em fonte de código à esquerda, o texto à direita, uma régua fina entre eles. */
+.marco__feitos {
+  list-style: none;
+  display: grid;
+  margin: 0 0 1.25rem;
+  padding: 0;
+}
+
+.marco__feitos li {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--linha);
+  font-size: clamp(0.9375rem, 1vw, 1.0625rem);
+  line-height: 1.55;
+}
+
+.marco__feito-indice {
   font-family: var(--fonte-codigo);
-  font-size: 2rem;
-  color: var(--destaque);
+  font-size: 0.75rem;
+  line-height: 2;
+  color: var(--neon);
+}
+
+/* ---------- 05 · Projetos ---------- */
+/* Cada projeto em três colunas: a cabeça (nome, resumo, link), o número de destaque enquadrado e os detalhes. Entre
+   os projetos, só a régua fina. */
+.obras {
+  display: grid;
+  gap: clamp(2.5rem, 7vh, 4.5rem);
+}
+
+.obra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(11rem, 15rem) minmax(0, 1.1fr);
+  gap: clamp(1.25rem, 3.5vw, 3.5rem);
+  align-items: start;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--linha);
+}
+
+.obra__status {
+  color: var(--tinta);
+}
+
+.obra__nome {
+  margin: 0.5rem 0 0.75rem;
+  font-family: var(--fonte-titulo);
+  font-size: clamp(2.25rem, 5vw, 4.5rem);
+  font-weight: 900;
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+.obra__resumo {
+  margin: 0;
+  line-height: 1.55;
+  color: color-mix(in srgb, var(--tinta) 80%, transparent);
 }
 
 .obra__link {
   display: inline-block;
-  margin-top: 1.5rem;
-  color: var(--destaque);
-  font-weight: 700;
+  margin-top: 1.25rem;
+  padding-bottom: 0.2rem;
+  color: var(--neon);
+  font-family: var(--fonte-codigo);
+  font-size: 0.875rem;
   text-decoration: none;
+  border-bottom: 1px solid var(--neon);
 }
 
-/* ---------- Publicação ---------- */
-.publicacao {
-  grid-column: 1 / -1;
-  border-left: 4px solid var(--destaque);
-  line-height: 1.6;
+.obra__link:hover,
+.obra__link:focus-visible {
+  color: var(--tinta);
+  border-color: var(--tinta);
 }
 
-.publicacao h3 {
-  margin: 0.5rem 0 0;
-}
-
-.publicacao__rotulo {
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--destaque);
-}
-
-/* ---------- Contato ---------- */
-.contato {
+/* O número de destaque enquadrado, como uma leitura de instrumento. */
+.obra__destaque {
   display: flex;
   flex-direction: column;
-  gap: 2rem;
+  gap: 0.5rem;
+  padding: 1.25rem 1.25rem 1.1rem;
+}
+
+.obra__numero strong {
+  font-family: var(--fonte-codigo);
+  font-size: clamp(2.25rem, 4vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--neon);
+}
+
+.obra__legenda {
+  font-size: 0.875rem;
+  color: color-mix(in srgb, var(--tinta) 70%, transparent);
+}
+
+.obra__detalhes .marco__feitos {
+  margin-top: -0.55rem;
+}
+
+/* ---------- A publicação ---------- */
+.publicacao {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--linha);
+}
+
+.publicacao__corpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(1.5rem, 4vw, 4rem);
+}
+
+.publicacao__titulo {
+  margin: 0 0 0.75rem;
+  font-family: var(--fonte-titulo);
+  font-size: clamp(1.15rem, 1.8vw, 1.6rem);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.publicacao__resumo {
+  margin: 0;
+  line-height: 1.6;
+  color: color-mix(in srgb, var(--tinta) 75%, transparent);
+}
+
+.publicacao__dados {
+  display: grid;
+  gap: 1.5rem;
+  align-content: start;
+}
+
+/* As barras de antes e depois: nome, barra e valor numa grade de três colunas. A barra de antes ocupa a largura
+   toda (a escala); a de depois cresce (scaleX, com a origem na esquerda) até a proporção. */
+.comparacao {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.comparacao__linha {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr) 3.5rem;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.8125rem;
+}
+
+.comparacao__nome {
+  color: color-mix(in srgb, var(--tinta) 65%, transparent);
+}
+
+.comparacao__trilho {
+  display: block;
+}
+
+.comparacao__barra {
+  display: block;
+  height: 8px;
+}
+
+.comparacao__barra--antes {
+  background: color-mix(in srgb, var(--tinta) 30%, transparent);
+}
+
+.comparacao__barra--depois {
+  background: var(--neon);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--neon-forte) 60%, transparent);
+  transform-origin: left center;
+}
+
+.comparacao__valor {
+  font-family: var(--fonte-codigo);
+  font-weight: 700;
+  text-align: right;
+}
+
+.comparacao__valor--neon {
+  color: var(--neon);
+}
+
+/* ---------- 06 · Educação ---------- */
+.educacao {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: clamp(2rem, 5vw, 5rem);
+  align-items: start;
+}
+
+.graduacao__lugar {
+  margin: 0.25rem 0 0.5rem;
+  font-family: var(--fonte-titulo);
+  font-size: clamp(1.6rem, 3vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+.graduacao__curso {
+  margin: 0 0 2rem;
+  color: color-mix(in srgb, var(--tinta) 75%, transparent);
+}
+
+/* O andamento do curso: um trilho fino com a barra de neon crescendo até o percentual. */
+.andamento__trilho {
+  height: 10px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(12.5% - 1px), var(--fundo-do-capitulo) calc(12.5% - 1px) 12.5%),
+    color-mix(in srgb, var(--tinta) 14%, transparent);
+}
+
+.andamento__barra {
+  display: block;
+  height: 100%;
+  background: var(--neon);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--neon-forte) 60%, transparent);
+  transform-origin: left center;
+}
+
+.andamento__legenda {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.6rem;
+  font-family: var(--fonte-codigo);
+  font-size: 0.75rem;
+  color: color-mix(in srgb, var(--tinta) 60%, transparent);
+}
+
+.andamento__percentual {
+  color: var(--neon);
+  font-weight: 700;
+}
+
+.certificados .ficha__valor strong {
+  font-weight: 600;
+}
+
+/* ---------- 07 · Contato ---------- */
+/* O último Capítulo: a reta de chegada da pista passa embaixo dele, então o respiro de baixo é maior. */
+.corrida #contato {
+  padding-bottom: clamp(7rem, 16vh, 10rem);
+}
+
+.contato {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: clamp(2rem, 5vw, 5rem);
+  align-items: center;
+}
+
+.contato__chamada-bloco {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
 }
 
 .contato__chamada {
   margin: 0;
+  font-family: var(--fonte-titulo);
   font-size: clamp(2rem, 5vw, 4.5rem);
-  font-weight: 700;
-  line-height: 1.05;
+  font-weight: 800;
+  line-height: 1.02;
 }
 
 .contato__resultado {
-  /* O fim do percurso como um rótulo de telemetria: fonte de código, pequena, na cor da marca, com uma linha
-     quadriculada fina embaixo (a bandeira de chegada, sem virar letreiro de jogo). */
+  /* O fim do percurso como um rótulo de telemetria, com uma linha quadriculada fina embaixo (a bandeira de chegada). */
   align-self: flex-start;
   position: relative;
   margin: 0;
@@ -287,7 +748,7 @@
   font-size: 0.875rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--destaque);
+  color: var(--neon);
 }
 
 /* O xadrez: repeating-conic-gradient divide cada ladrilho de 6 × 6 px em 4 quartos, alternando claro e escuro. */
@@ -302,59 +763,199 @@
   opacity: 0.5;
 }
 
-/* Os contatos: uma lista limpa, cada opção separada por uma linha fina. */
-.contato__menu {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.contato__acoes {
   display: flex;
-  flex-direction: column;
-  max-width: 36rem;
-  border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+  flex-wrap: wrap;
+  gap: 0.75rem;
 }
 
-.contato__opcao {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1rem 0;
-  color: inherit;
-  text-decoration: none;
-  border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
-  transition: padding 0.2s ease, color 0.2s ease;
-}
-
-.contato__opcao strong {
-  font-family: var(--fonte-titulo);
-  font-size: clamp(1.1rem, 2vw, 1.5rem);
-  font-weight: 600;
-}
-
-.contato__opcao span {
-  color: #9aa1aa;
+/* Os botões: retos, com borda fina; o cheio é o neon. */
+.botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.8rem 1.25rem;
+  border: 1px solid var(--neon);
+  background: transparent;
+  color: var(--neon);
+  font: inherit;
   font-family: var(--fonte-codigo);
   font-size: 0.875rem;
-  overflow-wrap: anywhere;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    box-shadow 0.2s;
 }
 
-/* A opção do mouse ou do teclado anda um pouco para a direita e ganha a cor da marca. */
-.contato__opcao:hover,
-.contato__opcao:focus-visible {
-  padding-left: 0.75rem;
-  color: var(--destaque);
+.botao--cheio {
+  background: var(--neon);
+  color: #04111d;
+  font-weight: 700;
+}
+
+.botao:hover,
+.botao:focus-visible {
+  box-shadow: 0 0 16px color-mix(in srgb, var(--neon-forte) 55%, transparent);
   outline: none;
 }
 
+.botao:not(.botao--cheio):hover,
+.botao:not(.botao--cheio):focus-visible {
+  background: color-mix(in srgb, var(--neon) 12%, transparent);
+}
+
+/* Os canais: linhas da ficha que são links; a do mouse ou do teclado acende. */
+.contato__canais li {
+  display: block;
+}
+
+.contato__canal {
+  padding: 0.9rem 0;
+  transition: color 0.2s;
+}
+
+.contato__canal .ficha__valor {
+  font-family: var(--fonte-codigo);
+  font-size: 0.875rem;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.contato__canal:hover,
+.contato__canal:focus-visible {
+  color: var(--neon);
+  outline: none;
+}
+
+.contato__canal:hover::after,
+.contato__canal:focus-visible::after {
+  border-bottom-color: var(--neon);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .contato__opcao {
+  .marco--atual .marco__no {
+    animation: none;
+  }
+
+  .stack__item,
+  .botao,
+  .contato__canal {
     transition: none;
   }
 }
 
+/* ---------- Telas estreitas ---------- */
+@media (max-width: 960px) {
+  .obra {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .obra__detalhes {
+    grid-column: 1 / -1;
+  }
+
+  .publicacao__corpo,
+  .educacao,
+  .contato {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 760px) {
+  /* O título cabe na largura que sobra entre as pistas: 8,5vw deixa "EXPERIÊNCIA" (a maior palavra) inteira. */
+  .capitulo__titulo {
+    font-size: min(8.5vw, 2.5rem);
+  }
+
+  /* A régua quebra em duas linhas: o extra (o veículo da publicação, a cidade...) desce para baixo do título. */
+  .regua {
+    flex-wrap: wrap;
+  }
+
+  .regua__extra {
+    flex-basis: 100%;
+    margin-left: 0;
+    text-align: left;
+  }
+
+  /* Na Stack, no celular, só o inventário: o painel "Onde usei" é uma interação de mouse e não cabe na tela. */
+  .stack {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stack__painel {
+    display: none;
+  }
+
+  .stack__inventario {
+    gap: 0.6rem;
+  }
+
+  .stack__grupo .regua {
+    margin-bottom: 0.25rem;
+    padding-bottom: 0.3rem;
+  }
+
+  .stack__grupo .regua__extra {
+    display: none;
+  }
+
+  .stack__item {
+    font-size: 0.75rem;
+  }
+
+  .stack__itens li:not(:last-child)::after {
+    margin: 0 0.35rem;
+  }
+
+  /* Nas fichas de valor longo (os contatos, os certificados), o valor desce para a linha de baixo, sem pontilhado. */
+  .contato__canal,
+  .certificados .ficha__linha {
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+
+  .contato__canal::after,
+  .certificados .ficha__linha::after {
+    display: none;
+  }
+
+  .contato__canal .ficha__valor,
+  .certificados .ficha__valor {
+    flex-basis: 100%;
+    justify-content: flex-start;
+    text-align: left;
+  }
+
   .marco {
-    grid-template-columns: 1fr;
-    gap: 1rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .marco__lado {
+    padding-bottom: 1rem;
+  }
+
+  .marco__corpo {
+    padding-left: 1.5rem;
+    border-left: 1px solid var(--linha);
+  }
+
+  .marco:last-child .marco__corpo {
+    border-left-color: transparent;
+  }
+
+  .obra {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .comparacao__linha {
+    grid-template-columns: 5.5rem minmax(0, 1fr) 3rem;
+  }
+
+  .andamento__legenda {
+    flex-wrap: wrap;
   }
 }

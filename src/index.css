@@ -9,6 +9,11 @@
   --tinta-creme: #111111; /* texto sobre o creme */
   --marca: #e10600; /* o vermelho da zebra: a cor da marca */
   --marca-quente: #ffe3e0; /* a versão clara da marca, para brilhos */
+  /* O neon azul da Abertura (o esqueleto do capacete): a cor de destaque de todos os Capítulos. --linha é a cor das
+     réguas e linhas finas da folha técnica. */
+  --neon: #7cc4ff;
+  --neon-forte: #2d8cff;
+  --linha: color-mix(in srgb, var(--tinta) 16%, transparent);
   /* As fontes (registradas em main.tsx). A de código serve aos números e rótulos: lembra programação e telemetria. */
   --fonte-titulo: 'Space Grotesk Variable', system-ui, sans-serif;
   --fonte-codigo: 'JetBrains Mono Variable', ui-monospace, monospace;

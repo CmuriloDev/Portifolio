@@ -1,12 +1,19 @@
-import { useRef, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { motion, useScroll, useTransform, type Variants } from 'motion/react'
 import { contato, experiencias, formacao, obras, publicacao, stack, type Marco } from '../dados/curriculo'
+import { andamento, duracaoEmMeses, duracaoPorExtenso } from '../dados/datas'
+import { lugares, usaFerramenta } from '../dados/uso'
 import Contador from './contador'
 import { grupo, item } from './variantes'
 import './capitulos.css'
 
 /**
  * Os Capítulos 3 a 7 da Narrativa: Stack, Experiência, Projetos, Educação e Contato.
+ *
+ * Todos falam a língua da folha técnica do Sobre: o neon azul como destaque, réguas finas com um trecho de neon no
+ * começo, rótulos em fonte de código e linhas de ficha com pontilhado. Nada de cards arredondados: o que separa os
+ * blocos são as réguas e o espaço. E cada Capítulo mostra informação real tirada do currículo (durações calculadas
+ * pelas datas, onde cada ferramenta foi usada, os números do artigo), não enfeite.
  *
  * Quem anima aqui é o Motion (ver ADR 0001: interface, entradas e microinterações são dele). Nenhum elemento destes
  * Capítulos é tocado por laço rAF próprio, então não há disputa pelo transform.
@@ -65,80 +72,156 @@ export function Capitulo(props: { id: string; numero: string; titulo: string; es
   )
 }
 
-function Etiquetas({ itens }: { itens: string[] }) {
+// ---------- Peças comuns ----------
+
+const periodo = (m: { inicio: string; fim?: string }) => `${m.inicio} – ${m.fim ?? 'Presente'}`
+const doisDigitos = (n: number) => String(n).padStart(2, '0')
+
+/** A régua de seção: índice e título numa linha, com o trecho de neon no começo da linha de baixo (como no Sobre). */
+function Regua({ indice, titulo, extra }: { indice: string; titulo: string; extra?: ReactNode }) {
   return (
-    <ul className="etiquetas">
-      {itens.map((t) => (
-        <li key={t}>{t}</li>
-      ))}
-    </ul>
+    <header className="regua">
+      <span className="regua__indice">{indice}</span>
+      <h3 className="regua__titulo">{titulo}</h3>
+      {extra && <span className="regua__extra">{extra}</span>}
+    </header>
   )
 }
 
-const periodo = (m: { inicio: string; fim?: string }) => `${m.inicio} – ${m.fim ?? 'Presente'}`
+/** As tecnologias como uma linha de texto em fonte de código, separadas por barras: sem etiquetas. */
+function Tecnologias({ itens }: { itens: string[] }) {
+  return (
+    <p className="tecnologias">
+      {itens.map((t, i) => (
+        <span key={t}>
+          {i > 0 && <span className="tecnologias__barra"> / </span>}
+          {t}
+        </span>
+      ))}
+    </p>
+  )
+}
 
-// ---------- Capítulos ----------
+/** Destaca os números de um feito ("83%", "2 horas") em neon: divide o texto nos números e embrulha cada um. O split
+ *  com um grupo de captura na regex devolve os pedaços E os números, alternados (índices ímpares = números). */
+function Feito({ texto }: { texto: string }) {
+  const partes = texto.split(/(\d+\s?%|\d+\s(?:horas?|dias?|meses?))/)
+  return <>{partes.map((p, i) => (i % 2 ? <strong key={i} className="numero-neon">{p}</strong> : p))}</>
+}
 
-/** Todas as tecnologias numa fita só, para o letreiro. */
-const todasTecnologias = stack.flatMap((g) => g.itens)
+// ---------- 03 · Stack ----------
 
+/**
+ * O inventário de ferramentas: cada grupo numa linha (índice, nome, contagem e as ferramentas). Ao lado, o painel
+ * "Onde usei": a ferramenta em foco (mouse ou teclado) acende os lugares do currículo em que ela aparece. É o que a
+ * Stack tem de próprio: o Sobre diz O QUE eu faço; aqui, COM O QUÊ, e a prova de onde.
+ */
 export function Stack() {
+  const [foco, setFoco] = useState(stack[0].itens[1])
+  const usados = lugares.filter((l) => usaFerramenta(l, foco))
   return (
     <Capitulo id="stack" numero="03" titulo="Stack" escuro>
-      {/* O letreiro: a lista aparece duas vezes seguidas e anda de 0 a -50%. Em -50% a segunda cópia está
-          exatamente onde a primeira começou, então o recomeço do loop é invisível (o mesmo truque da grade). */}
-      <div className="letreiro" aria-hidden="true">
-        <motion.div
-          className="letreiro__fita"
-          animate={{ x: ['0%', '-50%'] }}
-          transition={{ duration: 40, ease: 'linear', repeat: Infinity }}
-        >
-          {[...todasTecnologias, ...todasTecnologias].map((t, i) => (
-            <span key={i}>{t}</span>
-          ))}
-        </motion.div>
-      </div>
-
       <motion.div className="stack" variants={grupo}>
-        {stack.map((g) => (
-          <motion.div key={g.grupo} className="stack__grupo" variants={item}>
-            <h3>{g.grupo}</h3>
-            <ul>
-              {g.itens.map((t) => (
-                // whileHover: enquanto o mouse está em cima, o Motion leva a etiqueta a esses valores; com mola
-                // (type: 'spring') ela "quica" um pouco em vez de só crescer.
-                <motion.li key={t} whileHover={{ scale: 1.1, rotate: -2 }} transition={{ type: 'spring', stiffness: 400, damping: 15 }}>
-                  {t}
-                </motion.li>
-              ))}
-            </ul>
-          </motion.div>
-        ))}
+        <div className="stack__inventario">
+          {stack.map((g, i) => (
+            <motion.div key={g.grupo} className="stack__grupo" variants={item}>
+              <Regua indice={doisDigitos(i + 1)} titulo={g.grupo} extra={`${doisDigitos(g.itens.length)} itens`} />
+              <ul className="stack__itens">
+                {g.itens.map((t) => (
+                  <li key={t}>
+                    {/* Um botão: recebe foco pelo teclado (Tab) e o leitor de tela anuncia; o mouse em cima também
+                        vale. aria-pressed diz qual está selecionada. */}
+                    <button
+                      type="button"
+                      className="stack__item"
+                      aria-pressed={foco === t}
+                      onPointerEnter={() => setFoco(t)}
+                      onFocus={() => setFoco(t)}
+                      onClick={() => setFoco(t)}
+                    >
+                      {t}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </motion.div>
+          ))}
+        </div>
+
+        {/* O painel: aria-live faz o leitor de tela ler a mudança quando a ferramenta em foco troca. */}
+        <motion.aside className="stack__painel" variants={item} aria-live="polite">
+          <p className="rotulo">Onde usei</p>
+          <p className="stack__foco">{foco}</p>
+          <ul className="ficha stack__lugares">
+            {lugares.map((l) => {
+              const usa = usados.includes(l)
+              return (
+                <li key={l.nome} className={usa ? 'ficha__linha ativo' : 'ficha__linha'}>
+                  <span className="ficha__rotulo">{l.tipo}</span>
+                  <span className="ficha__valor">
+                    {l.nome} <span className="stack__marca" aria-label={usa ? 'usada' : 'não usada'}>{usa ? '●' : '○'}</span>
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+          <p className="stack__nota">
+            {usados.length === 0
+              ? 'Fora das experiências e projetos descritos neste portfólio.'
+              : `Presente em ${usados.length} de ${lugares.length} experiências, projetos e publicações.`}
+          </p>
+        </motion.aside>
       </motion.div>
     </Capitulo>
   )
 }
 
-function CartaoMarco({ marco }: { marco: Marco }) {
+// ---------- 04 · Experiência ----------
+
+/** Um marco da linha do tempo: o período e a duração à esquerda (no trilho, com o nó), o conteúdo à direita. */
+function MarcoExperiencia({ marco, indice }: { marco: Marco; indice: number }) {
+  const atual = !marco.fim
   return (
-    <motion.article className="marco" variants={item}>
+    <motion.article className={`marco${atual ? ' marco--atual' : ''}`} variants={item}>
       <div className="marco__lado">
+        <span className="marco__no" aria-hidden="true" />
         <span className="marco__periodo">{periodo(marco)}</span>
-        {!marco.fim && <span className="marco__agora">● em andamento</span>}
-        {marco.cidade && <span>{marco.cidade}</span>}
+        <span className="marco__duracao">{duracaoPorExtenso(duracaoEmMeses(marco))}</span>
+        {atual && <span className="marco__agora">Atual</span>}
       </div>
-      <div>
+      <div className="marco__corpo">
+        <p className="rotulo">
+          {doisDigitos(indice + 1)} · {marco.cidade}
+        </p>
         <h3 className="marco__lugar">{marco.lugar}</h3>
         <p className="marco__papel">{marco.papel}</p>
-        {marco.feitos.length > 0 && (
-          <ul className="marco__feitos">
-            {marco.feitos.map((f) => (
-              <li key={f}>{f}</li>
+        <ol className="marco__feitos">
+          {marco.feitos.map((f, i) => (
+            <li key={f}>
+              <span className="marco__feito-indice">{doisDigitos(i + 1)}</span>
+              <span>
+                <Feito texto={f} />
+              </span>
+            </li>
+          ))}
+        </ol>
+        {/* Em tela estreita, as tecnologias ficam aqui, numa linha; em tela larga, na coluna da direita. */}
+        {marco.tecnologias && (
+          <div className="marco__tecnologias-linha">
+            <Tecnologias itens={marco.tecnologias} />
+          </div>
+        )}
+      </div>
+      {marco.tecnologias && (
+        <aside className="marco__stack">
+          <p className="rotulo">Stack usada</p>
+          <ul>
+            {marco.tecnologias.map((t) => (
+              <li key={t}>{t}</li>
             ))}
           </ul>
-        )}
-        {marco.tecnologias && <Etiquetas itens={marco.tecnologias} />}
-      </div>
+        </aside>
+      )}
     </motion.article>
   )
 }
@@ -147,11 +230,41 @@ export function Experiencia() {
   return (
     <Capitulo id="experiencia" numero="04" titulo="Experiência">
       <motion.div className="trajetoria" variants={grupo}>
-        {experiencias.map((m) => (
-          <CartaoMarco key={m.lugar} marco={m} />
+        {experiencias.map((m, i) => (
+          <MarcoExperiencia key={m.lugar} marco={m} indice={i} />
         ))}
       </motion.div>
     </Capitulo>
+  )
+}
+
+// ---------- 05 · Projetos ----------
+
+/** Uma barra de comparação: o valor de antes (cheio, cinza) e o de depois (neon), na mesma escala. A largura do depois
+ *  cresce quando a barra entra na tela (whileInView), do zero até a proporção. */
+function Comparacao(props: { titulo: string; antes: string; depois: string; proporcao: number }) {
+  return (
+    <div className="comparacao">
+      <p className="rotulo">{props.titulo}</p>
+      <div className="comparacao__linha">
+        <span className="comparacao__nome">Acoplada</span>
+        <span className="comparacao__barra comparacao__barra--antes" />
+        <span className="comparacao__valor">{props.antes}</span>
+      </div>
+      <div className="comparacao__linha">
+        <span className="comparacao__nome">Com Adapter</span>
+        <span className="comparacao__trilho">
+          <motion.span
+            className="comparacao__barra comparacao__barra--depois"
+            initial={{ scaleX: 0 }}
+            whileInView={{ scaleX: props.proporcao }}
+            viewport={{ once: true, amount: 0.8 }}
+            transition={{ duration: 1.1, ease: [0.2, 0.8, 0.2, 1], delay: 0.2 }}
+          />
+        </span>
+        <span className="comparacao__valor comparacao__valor--neon">{props.depois}</span>
+      </div>
+    </div>
   )
 }
 
@@ -159,108 +272,183 @@ export function Obras() {
   return (
     <Capitulo id="projetos" numero="05" titulo="Projetos" escuro>
       <motion.div className="obras" variants={grupo}>
-        {obras.map((o) => (
-          <motion.article
-            key={o.nome}
-            className="obra"
-            variants={item}
-            whileHover={{ y: -8 }}
-            transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-          >
-            <span className="obra__periodo">{periodo(o)}</span>
-            <h3 className="obra__nome">{o.nome}</h3>
-            <p className="obra__resumo">{o.resumo}</p>
-            {o.destaque && (
-              <p className="obra__destaque">
-                <Contador valor={o.destaque.valor} /> {o.destaque.legenda}
+        {obras.map((o, i) => (
+          <motion.article key={o.nome} className="obra" variants={item}>
+            <div className="obra__cabeca">
+              <p className="rotulo">
+                P/{doisDigitos(i + 1)} · {periodo(o)}
+                {!o.fim && <span className="obra__status"> · em produção</span>}
               </p>
+              <h3 className="obra__nome">{o.nome}</h3>
+              <p className="obra__resumo">{o.resumo}</p>
+              {o.url && (
+                <a className="obra__link" href={o.url} target="_blank" rel="noopener noreferrer">
+                  Visitar o site <span aria-hidden="true">↗</span>
+                </a>
+              )}
+            </div>
+
+            {o.destaque && (
+              <div className="obra__destaque enquadrado">
+                <span className="obra__numero">
+                  <Contador valor={o.destaque.valor} />
+                </span>
+                <span className="obra__legenda">{o.destaque.legenda}</span>
+              </div>
             )}
-            <ul className="marco__feitos">
-              {o.feitos.map((f) => (
-                <li key={f}>{f}</li>
-              ))}
-            </ul>
-            <Etiquetas itens={o.tecnologias} />
-            {o.url && (
-              <a className="obra__link" href={o.url} target="_blank" rel="noopener noreferrer">
-                Visitar ↗
-              </a>
-            )}
+
+            <div className="obra__detalhes">
+              <ol className="marco__feitos">
+                {o.feitos.map((f, j) => (
+                  <li key={f}>
+                    <span className="marco__feito-indice">{doisDigitos(j + 1)}</span>
+                    <span>{f}</span>
+                  </li>
+                ))}
+              </ol>
+              <Tecnologias itens={o.tecnologias} />
+            </div>
           </motion.article>
         ))}
 
-        <motion.article className="obra publicacao" variants={item}>
-          <span className="publicacao__rotulo">Publicação · {publicacao.veiculo}</span>
-          <h3>{publicacao.titulo}</h3>
-          <p>{publicacao.resumo}</p>
-          <p className="obra__destaque">
-            <Contador valor="-75%" /> linhas alteradas ao trocar de provedor
-          </p>
+        {/* A publicação: o artigo do TCC, com os dois resultados medidos em barras de antes e depois. */}
+        <motion.article className="publicacao" variants={item}>
+          <Regua indice="PUB" titulo="Publicação" extra={publicacao.veiculo} />
+          <div className="publicacao__corpo">
+            <div>
+              <h3 className="publicacao__titulo">{publicacao.titulo}</h3>
+              <p className="publicacao__resumo">{publicacao.resumo}</p>
+            </div>
+            <div className="publicacao__dados">
+              <Comparacao titulo="Linhas alteradas fora do provedor" antes="245" depois="61" proporcao={61 / 245} />
+              <Comparacao titulo="Acoplamento entre objetos (CBO)" antes="15–22" depois="5–8" proporcao={8 / 22} />
+            </div>
+          </div>
         </motion.article>
       </motion.div>
     </Capitulo>
   )
 }
 
+// ---------- 06 · Educação ----------
+
 export function Formacao() {
+  const [graduacao, ...certificados] = formacao
+  const feito = andamento({ inicio: graduacao.inicio, fim: graduacao.fim ?? graduacao.inicio })
   return (
     <Capitulo id="educacao" numero="06" titulo="Educação">
-      <motion.div className="trajetoria" variants={grupo}>
-        {formacao.map((m) => (
-          <CartaoMarco key={m.papel} marco={m} />
-        ))}
+      <motion.div className="educacao" variants={grupo}>
+        <motion.article className="graduacao" variants={item}>
+          <Regua indice="01" titulo="Graduação" extra={graduacao.cidade} />
+          <h3 className="graduacao__lugar">{graduacao.lugar}</h3>
+          <p className="graduacao__curso">{graduacao.papel}</p>
+          {/* O andamento do curso, calculado pela data de hoje entre o início e a conclusão prevista. */}
+          <div className="andamento">
+            <div className="andamento__trilho" role="progressbar" aria-valuenow={Math.round(feito * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Andamento do curso">
+              <motion.span
+                className="andamento__barra"
+                initial={{ scaleX: 0 }}
+                whileInView={{ scaleX: feito }}
+                viewport={{ once: true, amount: 0.8 }}
+                transition={{ duration: 1.2, ease: [0.2, 0.8, 0.2, 1], delay: 0.2 }}
+              />
+            </div>
+            <div className="andamento__legenda">
+              <span>{graduacao.inicio}</span>
+              <span className="andamento__percentual">{Math.round(feito * 100)}% concluído</span>
+              <span>Conclusão prevista {graduacao.fim}</span>
+            </div>
+          </div>
+        </motion.article>
+
+        <motion.article className="certificados" variants={item}>
+          <Regua indice="02" titulo="Certificações" extra={`${doisDigitos(certificados.length)} cursos`} />
+          <ul className="ficha">
+            {certificados.map((c) => (
+              <li key={c.papel} className="ficha__linha">
+                <span className="ficha__rotulo">{c.lugar}</span>
+                <span className="ficha__valor">
+                  <strong>{c.papel}</strong>
+                  <span className="ficha__data">{periodo(c)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </motion.article>
       </motion.div>
     </Capitulo>
   )
 }
 
+// ---------- 07 · Contato ----------
+
 export function Contato() {
   const whatsapp = `https://wa.me/${contato.whatsapp}?text=${encodeURIComponent(contato.mensagemWhatsapp)}`
+  const [copiado, setCopiado] = useState(false)
+
+  // navigator.clipboard.writeText copia para a área de transferência (só funciona em HTTPS ou localhost). O aviso
+  // "copiado" some sozinho depois de 2 s.
+  const copiar = async () => {
+    try {
+      await navigator.clipboard.writeText(contato.email)
+      setCopiado(true)
+      window.setTimeout(() => setCopiado(false), 2000)
+    } catch {
+      window.location.href = `mailto:${contato.email}`
+    }
+  }
+
+  const canais = [
+    { nome: 'WhatsApp', valor: contato.telefone, href: whatsapp, externo: true },
+    { nome: 'Email', valor: contato.email, href: `mailto:${contato.email}` },
+    { nome: 'LinkedIn', valor: 'carlos-murilo-dev', href: contato.linkedin, externo: true },
+    { nome: 'GitHub', valor: 'CmuriloDev', href: contato.github, externo: true },
+  ]
 
   return (
     <Capitulo id="contato" numero="07" titulo="Contato" escuro>
       <motion.div className="contato" variants={grupo}>
-        {/* O fim do percurso: um rótulo de telemetria, com uma linha quadriculada fina (CSS). */}
-        <motion.p className="contato__resultado" variants={item}>
-          Fim do percurso
-        </motion.p>
+        <div className="contato__chamada-bloco">
+          {/* O fim do percurso: um rótulo de telemetria, com uma linha quadriculada fina (CSS). */}
+          <motion.p className="contato__resultado" variants={item}>
+            Fim do percurso
+          </motion.p>
+          <motion.p className="contato__chamada" variants={item}>
+            Vamos construir algo juntos?
+          </motion.p>
+          <motion.div className="contato__acoes" variants={item}>
+            <a className="botao botao--cheio" href={whatsapp} target="_blank" rel="noopener noreferrer">
+              Chamar no WhatsApp <span aria-hidden="true">↗</span>
+            </a>
+            {/* O mesmo PDF dos atalhos da Abertura (em public/; BASE_URL é o prefixo do site). */}
+            <a className="botao" href={`${import.meta.env.BASE_URL}curriculo-carlos-murilo.pdf`} download>
+              Baixar currículo
+            </a>
+            <button type="button" className="botao" onClick={copiar}>
+              {copiado ? 'Email copiado' : 'Copiar email'}
+            </button>
+            {/* O aviso para o leitor de tela: o texto do botão muda, mas um botão não é anunciado ao mudar. */}
+            <span className="so-leitor" aria-live="polite">
+              {copiado ? 'Email copiado para a área de transferência' : ''}
+            </span>
+          </motion.div>
+        </div>
 
-        <motion.p className="contato__chamada" variants={item}>
-          Vamos construir algo juntos?
-        </motion.p>
-
-        {/* Os contatos: uma lista limpa; a opção do mouse ou do teclado se destaca (CSS). */}
-        <motion.ul className="contato__menu" variants={item}>
-          <li>
-            <a className="contato__opcao" href={whatsapp} target="_blank" rel="noopener noreferrer">
-              <strong>WhatsApp</strong>
-              <span>Chamar agora ↗</span>
-            </a>
-          </li>
-          <li>
-            <a className="contato__opcao" href={`mailto:${contato.email}`}>
-              <strong>Email</strong>
-              <span>{contato.email}</span>
-            </a>
-          </li>
-          <li>
-            <a className="contato__opcao" href={`tel:+${contato.whatsapp}`}>
-              <strong>Telefone</strong>
-              <span>{contato.telefone}</span>
-            </a>
-          </li>
-          <li>
-            <a className="contato__opcao" href={contato.linkedin} target="_blank" rel="noopener noreferrer">
-              <strong>LinkedIn</strong>
-              <span>Abrir perfil ↗</span>
-            </a>
-          </li>
-          <li>
-            <a className="contato__opcao" href={contato.github} target="_blank" rel="noopener noreferrer">
-              <strong>GitHub</strong>
-              <span>Ver código ↗</span>
-            </a>
-          </li>
+        <motion.ul className="ficha contato__canais" variants={item}>
+          {canais.map((c) => (
+            <li key={c.nome}>
+              <a
+                className="ficha__linha contato__canal"
+                href={c.href}
+                {...(c.externo ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              >
+                <span className="ficha__rotulo">{c.nome}</span>
+                <span className="ficha__valor">
+                  {c.valor} <span aria-hidden="true">{c.externo ? '↗' : '→'}</span>
+                </span>
+              </a>
+            </li>
+          ))}
         </motion.ul>
       </motion.div>
     </Capitulo>
