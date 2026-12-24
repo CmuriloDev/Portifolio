@@ -5,6 +5,7 @@ import {
   useMotionValueEvent,
   useReducedMotion,
   useScroll,
+  useSpring,
   useTransform,
   type MotionValue,
   type Variants,
@@ -157,7 +158,6 @@ function Feito({ texto }: { texto: string }) {
  * aparece. Sem `etapa` (movimento reduzido: a Curva vira página comum), os cards aparecem todos, um embaixo do outro.
  */
 export function Stack({ etapa }: { etapa?: MotionValue<number> }) {
-  const [indice, setIndice] = useState(0)
   const [foco, setFoco] = useState(stack[0].itens[0])
 
   return (
@@ -165,7 +165,7 @@ export function Stack({ etapa }: { etapa?: MotionValue<number> }) {
       <motion.div className="stack" variants={grupo}>
         <motion.div className="stack__palco" variants={item}>
           {etapa ? (
-            <CardDaRolagem etapa={etapa} indice={indice} setIndice={setIndice} setFoco={setFoco} foco={foco} />
+            <CarrosselDaStack etapa={etapa} foco={foco} setFoco={setFoco} />
           ) : (
             <div className="stack__lista">
               {stack.map((g, i) => (
@@ -174,87 +174,112 @@ export function Stack({ etapa }: { etapa?: MotionValue<number> }) {
             </div>
           )}
         </motion.div>
-        <PainelOndeUsei foco={foco} />
+        <div className="stack__lateral">
+          <MascoteCharger />
+          <PainelOndeUsei foco={foco} />
+        </div>
       </motion.div>
     </Capitulo>
   )
 }
 
-/** O card que troca: escuta o progresso da parada e escolhe o grupo. */
-function CardDaRolagem(props: {
-  etapa: MotionValue<number>
-  indice: number
-  setIndice: (i: number) => void
-  foco: string
-  setFoco: (t: string) => void
-}) {
-  const { etapa, indice, setIndice, foco, setFoco } = props
-  const total = stack.length
+const ABERTURA_DO_CARROSSEL = 360 / stack.length // o ângulo entre um card e o seguinte (60° com 6 grupos)
 
-  // O grupo: a fatia do progresso em que estamos. useMotionValueEvent escuta sem renderizar a cada quadro; o setIndice
-  // só muda o estado quando a fatia muda. Ao trocar de grupo, o foco do painel vai para a primeira ferramenta dele.
-  useMotionValueEvent(etapa, 'change', (f) => {
-    const i = Math.min(total - 1, Math.floor(f * total))
-    if (i !== indice) {
-      setIndice(i)
+/**
+ * A Stack como um carrossel 3D: os cards dos grupos em volta de um eixo, separados por um vão, e a rolagem gira o
+ * carrossel. Ao atravessar a Stack, ele dá a volta até o último grupo; o card que está de frente é o grupo atual, e
+ * o painel "Onde usei" passa para a primeira ferramenta dele.
+ */
+function CarrosselDaStack({ etapa, foco, setFoco }: { etapa: MotionValue<number>; foco: string; setFoco: (t: string) => void }) {
+  const total = stack.length
+  const [frente, setFrente] = useState(0)
+  // O giro: de 0 (o primeiro grupo de frente) até o último grupo de frente, no sentido anti-horário. A mola suaviza
+  // os trancos da rodinha do mouse sem atrasar demais.
+  const giroBruto = useTransform(etapa, (f) => -f * ABERTURA_DO_CARROSSEL * (total - 1))
+  const giro = useSpring(giroBruto, { stiffness: 120, damping: 24, mass: 0.6 })
+
+  // O grupo de frente muda quando o giro passa da metade do caminho até o próximo card.
+  useMotionValueEvent(giro, 'change', (g) => {
+    const i = Math.min(total - 1, Math.max(0, Math.round(-g / ABERTURA_DO_CARROSSEL)))
+    if (i !== frente) {
+      setFrente(i)
       setFoco(stack[i].itens[0])
     }
   })
 
-  // Quanto do grupo atual já passou (0 a 1): enche o segmento atual da barra.
-  const dentro = useTransform(etapa, (f) => Math.min(1, Math.max(0, f * total - indice)))
-
   return (
-    <div className="stack__rolagem">
-      {/* AnimatePresence: quando o grupo troca (a key muda), o conteúdo velho sai (exit) e o novo entra (initial →
-          animate), os dois juntos. initial={false} não anima o primeiro. */}
-      <div className="stack__card-caixa">
-        {/* O mascote: um Charger 1970 (a ilustração photos/charger.jpeg, recortada do fundo azul pelo
-            scripts/recortar-fundo-conectado.ps1 e virada para a direita), estacionado em cima do card. Em loop (como
-            um GIF), ele faz um burnout, arranca até o fim do card, freia na beira e volta de ré, envergonhado, com as
-            rodas girando. Decorativo: o leitor de tela não o vê. */}
-        {/* A fumaça do burnout fica fora do carro: ela não vai junto quando ele arranca. */}
-        <span className="stack__fumaca" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
-        {/* O carro e as duas rodas por cima dele. Cada roda é um círculo que mostra o próprio aro recortado da mesma
-            imagem (background), então dá para girá-la sozinha. A imagem vai para o CSS pela variável --imagem. */}
-        <div className="stack__mascote" aria-hidden="true" style={{ '--imagem': `url(${charger})` } as CSSProperties}>
-          <img src={charger} alt="" width="720" height="193" />
-          <span className="stack__roda stack__roda--tras" />
-          <span className="stack__roda stack__roda--frente" />
-        </div>
-        {/* O card (a moldura) é fixo: nunca sai da tela, então o mascote nunca fica à mostra. Só o conteúdo troca. */}
-        <article className="stack__card moldura-hud" style={{ '--moldura': `url(${moldura})` } as CSSProperties}>
-          {/* A pilha: uma grade de uma célula só. Na troca, o conteúdo velho e o novo ocupam a MESMA célula ao mesmo
-              tempo (sem mode="wait"), o velho subindo e sumindo enquanto o novo sobe de baixo: a passagem é contínua. */}
-          <div className="stack__card-pilha">
-            <AnimatePresence initial={false}>
-              <motion.div
-                key={indice}
-                className="stack__card-texto"
-                initial={{ opacity: 0, y: 24 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -24 }}
-                transition={{ duration: 0.32, ease: [0.2, 0.8, 0.2, 1] }}
-              >
-                <ConteudoDoGrupo indice={indice} foco={foco} setFoco={setFoco} />
-              </motion.div>
-            </AnimatePresence>
-          </div>
-        </article>
+    <div className="carrossel">
+      <div className="carrossel__palco">
+        {/* O eixo: gira inteiro (rotateY); cada card fica preso nele, no seu ângulo, afastado do centro. */}
+        <motion.div className="carrossel__eixo" style={{ rotateY: giro }}>
+          {stack.map((g, i) => (
+            <CardDoCarrossel key={g.chave} indice={i} giro={giro} deFrente={i === frente} foco={foco} setFoco={setFoco} />
+          ))}
+        </motion.div>
       </div>
-
-      {/* A barra de segmentos: os passados cheios, o atual enchendo com a rolagem, os próximos vazios. */}
-      <div className="stack__segmentos" style={{ gridTemplateColumns: `repeat(${total}, 1fr)` }} aria-hidden="true">
+      {/* Onde estamos: um traço por grupo, o de frente aceso. */}
+      <div className="carrossel__marcas" aria-hidden="true">
         {stack.map((g, i) => (
-          <span key={g.grupo} className="stack__segmento">
-            {i < indice && <span className="stack__segmento-cheio" />}
-            {i === indice && <motion.span className="stack__segmento-cheio" style={{ scaleX: dentro }} />}
+          <span key={g.chave} className={i === frente ? 'carrossel__marca carrossel__marca--atual' : 'carrossel__marca'}>
+            {g.grupo}
           </span>
         ))}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Um card do carrossel. O transform o gira para o seu lugar (rotateY) e o afasta do centro (translateZ, o raio).
+ * A opacidade sai do ângulo dele em relação à frente: o de frente aceso, os do lado meio apagados e os de trás
+ * quase sumindo. Só o de frente aceita clique e Tab: os outros são vitrine.
+ */
+function CardDoCarrossel(props: {
+  indice: number
+  giro: MotionValue<number>
+  deFrente: boolean
+  foco: string
+  setFoco: (t: string) => void
+}) {
+  const { indice, giro, deFrente, foco, setFoco } = props
+  const angulo = indice * ABERTURA_DO_CARROSSEL
+  const opacity = useTransform(giro, (g) => {
+    const c = Math.cos(((angulo + g) * Math.PI) / 180) // 1 de frente, 0 de lado, -1 atrás
+    return 0.08 + 0.92 * ((c + 1) / 2) ** 2.2
+  })
+
+  return (
+    <motion.article
+      className="stack__card carrossel__card moldura-hud"
+      style={{ ...({ '--moldura': `url(${moldura})`, '--angulo': `${angulo}deg` } as CSSProperties), opacity }}
+      aria-hidden={!deFrente}
+      inert={!deFrente}
+    >
+      <div className="stack__card-texto">
+        <ConteudoDoGrupo indice={indice} foco={foco} setFoco={setFoco} />
+      </div>
+    </motion.article>
+  )
+}
+
+/**
+ * O mascote: um Charger 1970 (photos/charger-mascote.webp) estacionado em cima do painel. Em loop (como um GIF),
+ * ele faz um burnout, arranca até o fim do painel, freia na beira e volta de ré, envergonhado, com as rodas girando.
+ * Decorativo: o leitor de tela não o vê. A fumaça fica fora do carro (não vai junto quando ele arranca), e cada roda
+ * é um círculo que mostra o próprio aro recortado da mesma imagem (background), para girar sozinha.
+ */
+function MascoteCharger() {
+  return (
+    <div className="stack__card-caixa stack__garagem" aria-hidden="true">
+      <span className="stack__fumaca">
+        <i />
+        <i />
+        <i />
+      </span>
+      <div className="stack__mascote" style={{ '--imagem': `url(${charger})` } as CSSProperties}>
+        <img src={charger} alt="" width="720" height="193" />
+        <span className="stack__roda stack__roda--tras" />
+        <span className="stack__roda stack__roda--frente" />
       </div>
     </div>
   )

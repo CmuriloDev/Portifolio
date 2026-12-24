@@ -1395,3 +1395,93 @@
     border-image-outset: 26px;
   }
 }
+
+/* ---------- O carrossel da Stack ---------- */
+
+.carrossel {
+  display: grid;
+  gap: clamp(0.75rem, 2vh, 1.25rem);
+}
+
+/* O palco: a perspectiva dá a profundidade (o que está longe encolhe). --largura é a do card; --raio, a distância do
+   card ao eixo: com 1,25 × a largura, sobra um vão entre um card e o vizinho (encostados, seria 0,87 ×). */
+.carrossel__palco {
+  --largura: clamp(260px, 22vw, 400px);
+  --raio: calc(var(--largura) * 1.25);
+  position: relative;
+  height: clamp(17rem, 40vh, 23rem);
+  perspective: 1600px;
+  perspective-origin: 50% 35%;
+}
+
+/* O eixo fica no centro do palco, empurrado para trás pelo raio: assim o card da frente aparece no tamanho real. */
+.carrossel__eixo {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  translate: 0 0 calc(var(--raio) * -1);
+}
+
+.carrossel__card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--largura);
+  height: auto;
+  margin: 0;
+  transform: translate(-50%, -50%) rotateY(var(--angulo)) translateZ(var(--raio));
+  /* A moldura em tamanho menor: o card é estreito. */
+  border-image-width: 69px 75px 68px 75px;
+  border-image-outset: 18px;
+}
+
+.carrossel__card .stack__card-titulo {
+  font-size: clamp(1.6rem, 2.4vw, 2.4rem);
+}
+
+.carrossel__card .stack__uso {
+  font-size: 0.85rem;
+}
+
+.carrossel__marcas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem 1.25rem;
+}
+
+.carrossel__marca {
+  font-family: var(--fonte-codigo);
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--tinta) 40%, transparent);
+  transition: color 0.25s ease;
+}
+
+.carrossel__marca--atual {
+  color: var(--neon);
+}
+
+/* A coluna da direita: o Charger estacionado em cima do painel "Onde usei". */
+.stack__lateral {
+  display: grid;
+  align-self: center;
+}
+
+.stack__garagem {
+  min-height: 0;
+  height: 0;
+  margin-top: clamp(3rem, 8vh, 5rem);
+}
+
+@media (max-width: 760px) {
+  .carrossel__palco {
+    --largura: 70vw;
+    height: 22rem;
+  }
+
+  .stack__lateral {
+    display: none;
+  }
+}
