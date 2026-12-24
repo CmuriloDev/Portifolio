@@ -127,7 +127,7 @@ export function Stack({ etapa }: { etapa?: MotionValue<number> }) {
   const [foco, setFoco] = useState(stack[0].itens[0])
 
   return (
-    <Capitulo id="stack" numero="03" titulo="Stack" escuro>
+    <Capitulo id="stack" numero="03" titulo="Stack">
       <motion.div className="stack" variants={grupo}>
         <motion.div className="stack__palco" variants={item}>
           {etapa ? (

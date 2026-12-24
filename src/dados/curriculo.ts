@@ -49,7 +49,7 @@ export interface Area {
 export const sobre = {
   /** A declaração do topo: quem eu sou e o que eu entrego. */
   frase:
-    'Desenvolvedor full stack com foco em IA aplicada. Na Medsafe, desenvolvo sistemas de saúde em Spring Boot, Angular e React Native, com assinatura digital ICP-Brasil, chatbots e transcrição de consultas. Na Rede Cacique, integrei APIs e automatizei rotinas de dados, reduzindo em 83% o trabalho manual da operação.',
+    'Desenvolvedor full stack e engenheiro de IA, construo sistemas completos, do banco de dados ao deploy. Integro e treino modelos de IA dentro de sistemas, transformando inteligência artificial em funcionalidades úteis. Sempre busco construir software sólido e bem estruturado.',
   /** A ficha do perfil, ao lado da foto. */
   perfil: [
     { rotulo: 'Função', valor: 'Full Stack & AI Engineer' },
