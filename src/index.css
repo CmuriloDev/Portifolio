@@ -16,7 +16,9 @@
   --linha: color-mix(in srgb, var(--tinta) 16%, transparent);
   /* As fontes (registradas em main.tsx). A de código serve aos números e rótulos: lembra programação e telemetria. */
   --fonte-titulo: 'Space Grotesk Variable', system-ui, sans-serif;
-  --fonte-codigo: 'JetBrains Mono Variable', ui-monospace, monospace;
+  /* San Francisco: a fonte de sistema da Apple. Ela não pode ser embutida num site, então
+     só aparece em Mac e iPhone; no Windows cai na Segoe UI e no Android na Roboto. */
+  --fonte-codigo: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color-scheme: dark;
 }

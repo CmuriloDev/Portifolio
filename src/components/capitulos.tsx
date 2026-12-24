@@ -469,13 +469,13 @@ const projetos: Projeto[] = [
 ]
 
 /** O conteúdo de um card de projeto: cabeça (rótulo, nome, resumo, link), destaque, feitos e ferramentas. */
-function ConteudoDoProjeto({ projeto: p, indice }: { projeto: Projeto; indice: number }) {
+function ConteudoDoProjeto({ projeto: p }: { projeto: Projeto }) {
   return (
     <>
       <div className="projeto__topo">
         <div className="projeto__cabeca">
           <p className="rotulo">
-            P/{doisDigitos(indice + 1)} · {p.rotulo}
+            {p.rotulo}
           </p>
           <h3 className="obra__nome">{p.nome}</h3>
           <p className="obra__resumo">{p.resumo}</p>
@@ -535,7 +535,7 @@ function ProjetosDaRolagem({ progresso }: { progresso: MotionValue<number> }) {
               exit={{ opacity: 0, y: -24 }}
               transition={{ duration: 0.32, ease: [0.2, 0.8, 0.2, 1] }}
             >
-              <ConteudoDoProjeto projeto={projetos[indice]} indice={indice} />
+              <ConteudoDoProjeto projeto={projetos[indice]} />
             </motion.div>
           </AnimatePresence>
         </div>
@@ -578,10 +578,10 @@ export function Obras() {
     return (
       <Capitulo id="projetos" numero="05" titulo="Projetos" escuro>
         <motion.div className="projetos projetos--lista" variants={grupo}>
-          {projetos.map((p, i) => (
+          {projetos.map((p) => (
             <motion.article key={p.nome} className="projeto enquadrado" variants={item}>
               <div className="projeto__conteudo">
-                <ConteudoDoProjeto projeto={p} indice={i} />
+                <ConteudoDoProjeto projeto={p} />
               </div>
             </motion.article>
           ))}
