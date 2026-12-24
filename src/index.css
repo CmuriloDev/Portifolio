@@ -21,6 +21,30 @@
   color-scheme: dark;
 }
 
+/* A barra de rolagem nativa: fina, com o polegar em neon sobre o trilho preto. scrollbar-color e scrollbar-width são
+   o padrão (Firefox, Chrome 121+, Edge); ::-webkit-scrollbar cobre o Safari. */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--neon) var(--preto);
+  /* A página nunca rola para os lados. Com a barra estilizada, o Windows reserva a largura dela, e o que é medido em
+     vw (os painéis de 100vw da Curva) passa da área visível por alguns pixels. clip corta esse excesso sem criar uma
+     área rolável; hidden criaria, e quebraria o position: sticky da Curva. */
+  overflow-x: clip;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--preto);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--neon);
+  border: 2px solid var(--preto);
+}
+
 html,
 body {
   margin: 0;
