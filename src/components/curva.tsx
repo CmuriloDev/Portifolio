@@ -13,7 +13,7 @@ const FIM_NO_SITE = 0.25
 
 /** Quantas telas de rolagem a faixa fica PARADA na Stack, no fim do trilho: é nelas que a rolagem troca o card da
  *  Stack (um grupo de ferramentas por etapa). O CSS lê o mesmo número (--parada) para a altura do trilho. */
-const PARADA = 3
+const PARADA = 3.5
 
 /**
  * Curva: o trecho HORIZONTAL da pista. O Sobre e a Stack ficam lado a lado numa faixa, e o scroll vertical a faz
@@ -107,13 +107,6 @@ function Faixa({
   const x = useTransform(p, [gruda, chega], [0, -tela.largura])
   // O progresso da parada (0 a 1), entregue à Stack: é ele que escolhe o card.
   const etapa = useTransform(p, [chega, 1], [0, 1])
-  // Para onde rolar para chegar a um ponto da parada (os botões dos grupos usam): a conta inversa do progresso.
-  const irParaEtapa = (f: number) => {
-    const el = trilho.current
-    if (!el) return
-    const topo = el.getBoundingClientRect().top + scrollY.get()
-    scrollTo({ top: topo - tela.altura + (chega + f * (1 - chega)) * tela.trilho, behavior: 'smooth' })
-  }
 
   // O caminho da pista, em coordenadas da faixa (duas telas de largura).
   const L = tela.largura
@@ -208,7 +201,7 @@ function Faixa({
           } as CSSProperties
         }
       >
-        <Stack etapa={reduzido ? undefined : etapa} irParaEtapa={irParaEtapa} />
+        <Stack etapa={reduzido ? undefined : etapa} />
       </div>
       <svg
         className="curva__pista"

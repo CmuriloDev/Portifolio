@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useMotionValueEvent, useScroll, useTransform, type MotionValue, type Variants } from 'motion/react'
 import { contato, experiencias, formacao, obras, publicacao, stack, type Marco } from '../dados/curriculo'
+import charger from '../../photos/charger-mascote.webp'
 import { andamento, duracaoEmMeses, duracaoPorExtenso } from '../dados/datas'
 import { lugares, usaFerramenta } from '../dados/uso'
 import Contador from './contador'
@@ -114,13 +115,13 @@ function Feito({ texto }: { texto: string }) {
 /**
  * A Stack é UM card só, que troca com a rolagem: a Curva para a faixa na Stack por algumas telas (a "parada") e
  * entrega o progresso dela (`etapa`, de 0 a 1). Cada grupo de ferramentas ocupa uma fatia igual desse progresso:
- * com 5 grupos, de 0 a 0,2 é o primeiro, de 0,2 a 0,4 o segundo... A barra de segmentos embaixo do card mostra em
- * que grupo estamos e quanto falta para o próximo.
+ * com 5 grupos, de 0 a 0,2 é o primeiro, de 0,2 a 0,4 o segundo... O nome do grupo só aparece no card (troca junto
+ * com ele); a barra de segmentos embaixo mostra em que grupo estamos e quanto falta para o próximo.
  *
  * Ao lado, o painel "Onde usei": a ferramenta em foco (mouse ou teclado) acende os lugares do currículo em que ela
  * aparece. Sem `etapa` (movimento reduzido: a Curva vira página comum), os cards aparecem todos, um embaixo do outro.
  */
-export function Stack({ etapa, irParaEtapa }: { etapa?: MotionValue<number>; irParaEtapa?: (f: number) => void }) {
+export function Stack({ etapa }: { etapa?: MotionValue<number> }) {
   const [indice, setIndice] = useState(0)
   const [foco, setFoco] = useState(stack[0].itens[0])
 
@@ -129,7 +130,7 @@ export function Stack({ etapa, irParaEtapa }: { etapa?: MotionValue<number>; irP
       <motion.div className="stack" variants={grupo}>
         <motion.div className="stack__palco" variants={item}>
           {etapa ? (
-            <CardDaRolagem etapa={etapa} indice={indice} setIndice={setIndice} setFoco={setFoco} foco={foco} irParaEtapa={irParaEtapa} />
+            <CardDaRolagem etapa={etapa} indice={indice} setIndice={setIndice} setFoco={setFoco} foco={foco} />
           ) : (
             <div className="stack__lista">
               {stack.map((g, i) => (
@@ -151,9 +152,8 @@ function CardDaRolagem(props: {
   setIndice: (i: number) => void
   foco: string
   setFoco: (t: string) => void
-  irParaEtapa?: (f: number) => void
 }) {
-  const { etapa, indice, setIndice, foco, setFoco, irParaEtapa } = props
+  const { etapa, indice, setIndice, foco, setFoco } = props
   const total = stack.length
 
   // O grupo: a fatia do progresso em que estamos. useMotionValueEvent escuta sem renderizar a cada quadro; o setIndice
@@ -171,25 +171,14 @@ function CardDaRolagem(props: {
 
   return (
     <div className="stack__rolagem">
-      {/* Os nomes dos grupos: botões que rolam até a etapa daquele grupo (o meio da fatia dele). */}
-      <ol className="stack__etapas">
-        {stack.map((g, i) => (
-          <li key={g.grupo}>
-            <button
-              type="button"
-              className="stack__etapa"
-              aria-current={i === indice ? 'step' : undefined}
-              onClick={() => irParaEtapa?.((i + 0.5) / total)}
-            >
-              <span className="stack__etapa-indice">{doisDigitos(i + 1)}</span> {g.grupo}
-            </button>
-          </li>
-        ))}
-      </ol>
-
       {/* AnimatePresence: quando o card troca (a key muda), o velho sai (exit) e o novo entra (initial → animate).
           mode="wait" espera o velho sair antes de o novo entrar, e initial={false} não anima o primeiro. */}
       <div className="stack__card-caixa">
+        {/* O mascote: um Charger 1970 (a ilustração photos/charger.jpeg, recortada do fundo azul pelo
+            scripts/recortar-fundo-conectado.ps1 e virada para a direita), estacionado em cima do card. Em loop (como um GIF), ele
+            balança, empina, escorrega e cai para trás do card, e volta com um quique. Fica numa camada por baixo do card (z-index), então
+            some atrás dele ao cair. Decorativo: o leitor de tela não o vê. */}
+        <img className="stack__mascote" src={charger} alt="" aria-hidden="true" width="720" height="193" />
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={indice}
@@ -205,7 +194,7 @@ function CardDaRolagem(props: {
       </div>
 
       {/* A barra de segmentos: os passados cheios, o atual enchendo com a rolagem, os próximos vazios. */}
-      <div className="stack__segmentos" aria-hidden="true">
+      <div className="stack__segmentos" style={{ gridTemplateColumns: `repeat(${total}, 1fr)` }} aria-hidden="true">
         {stack.map((g, i) => (
           <span key={g.grupo} className="stack__segmento">
             {i < indice && <span className="stack__segmento-cheio" />}
@@ -222,10 +211,12 @@ function CardDoGrupo({ indice, foco, setFoco }: { indice: number; foco: string; 
   const g = stack[indice]
   return (
     <article className="stack__card enquadrado">
+      <div className="stack__card-texto">
       <p className="rotulo">
         {doisDigitos(indice + 1)} / {doisDigitos(stack.length)} · {doisDigitos(g.itens.length)} ferramentas
       </p>
       <h3 className="stack__card-titulo">{g.grupo}</h3>
+      <p className="stack__uso">{g.uso}</p>
       <ul className="stack__itens">
         {g.itens.map((t) => (
           <li key={t}>
@@ -244,6 +235,7 @@ function CardDoGrupo({ indice, foco, setFoco }: { indice: number; foco: string; 
           </li>
         ))}
       </ul>
+      </div>
     </article>
   )
 }

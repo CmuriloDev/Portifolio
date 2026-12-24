@@ -83,18 +83,51 @@ export const sobre = {
   ] satisfies Area[],
 }
 
-export const stack: { grupo: string; itens: string[] }[] = [
-  { grupo: 'Linguagens', itens: ['Java', 'TypeScript', 'JavaScript', 'Python', 'SQL', 'HTML/CSS'] },
+/** Um grupo da Stack: o nome, uma chave curta, uma frase sobre o uso e as ferramentas. */
+export interface GrupoDaStack {
+  grupo: string
+  chave: 'web' | 'backend' | 'mobile' | 'dados' | 'ia' | 'infra'
+  uso: string
+  itens: string[]
+}
+
+export const stack: GrupoDaStack[] = [
   {
-    grupo: 'Frameworks',
-    itens: ['Spring Boot', 'Angular', 'React', 'React Native/Expo', 'Next.js', 'Flutter', 'Flask', 'Pandas', 'Tailwind CSS'],
+    grupo: 'Web',
+    chave: 'web',
+    uso: 'Interfaces em TypeScript com React, Next.js e Angular, estilizadas com Tailwind CSS: responsivas, rápidas e acessíveis.',
+    itens: ['TypeScript', 'JavaScript', 'HTML/CSS', 'React', 'Next.js', 'Angular', 'Tailwind CSS'],
   },
   {
-    grupo: 'Dados e Infra',
-    itens: ['PostgreSQL', 'MySQL', 'Oracle', 'Supabase', 'AWS', 'Docker', 'Docker Compose', 'Git', 'GitHub', 'Vercel'],
+    grupo: 'Back-end',
+    chave: 'backend',
+    uso: 'APIs REST em Java com Spring Boot e em Python com Flask, integrações com serviços externos como a ICP-Brasil e padrões como Adapter e Strategy para isolar dependências, com testes automatizados.',
+    itens: ['Java', 'Spring Boot', 'Python', 'Flask', 'APIs REST', 'ICP-Brasil', 'Adapter', 'Strategy', 'SOLID', 'Testes automatizados'],
   },
-  { grupo: 'IA e Integrações', itens: ['OpenAI API', 'Whisper', 'Gemini API', 'Groq', 'APIs REST', 'ICP-Brasil'] },
-  { grupo: 'Engenharia', itens: ['Adapter', 'Strategy', 'SOLID', 'Testes automatizados', 'Code Review'] },
+  {
+    grupo: 'Mobile',
+    chave: 'mobile',
+    uso: 'Aplicativos para Android e iOS com React Native e Expo, e com Flutter.',
+    itens: ['React Native/Expo', 'Flutter'],
+  },
+  {
+    grupo: 'Dados',
+    chave: 'dados',
+    uso: 'Modelagem e consultas em bancos relacionais, Supabase com regras de acesso por linha e Pandas nas rotinas de ETL.',
+    itens: ['SQL', 'PostgreSQL', 'MySQL', 'Oracle', 'Supabase', 'Pandas'],
+  },
+  {
+    grupo: 'IA',
+    chave: 'ia',
+    uso: 'Modelos de linguagem e de transcrição integrados a produtos reais, com LangChain para orquestrar as chamadas e os fluxos.',
+    itens: ['OpenAI API', 'Whisper', 'Gemini API', 'Groq', 'LangChain'],
+  },
+  {
+    grupo: 'Infra',
+    chave: 'infra',
+    uso: 'Ambientes conteinerizados com Docker e Docker Compose, deploy na Vercel e na AWS, versionamento com Git e GitHub e code review nos pull requests.',
+    itens: ['Docker', 'Docker Compose', 'AWS', 'Vercel', 'Git', 'GitHub', 'Code Review'],
+  },
 ]
 
 export const experiencias: Marco[] = [
