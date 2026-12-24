@@ -64,6 +64,8 @@
 }
 
 .capitulo__fundo {
+  /* Anda a cada quadro (parallax): numa camada própria, o movimento não repinta a página em volta. */
+  will-change: transform;
   position: absolute;
   top: 10%;
   right: -2vw;
@@ -575,6 +577,8 @@
 }
 
 .stack__segmento-cheio {
+  /* Enche a cada quadro da rolagem (scaleX): numa camada própria, não repinta a página. */
+  will-change: transform;
   display: block;
   height: 100%;
   background: var(--neon);
@@ -700,13 +704,21 @@
 
 .marco--atual .marco__no {
   background: var(--neon);
+}
+
+/* O pulso do marco atual: o brilho é um ::after com a sombra fixa, e só a OPACIDADE dele anima. Animar a box-shadow
+   direto obrigava o navegador a repintar a página em volta a cada quadro; a opacidade vai para a placa de vídeo. */
+.marco--atual .marco__no::after {
+  content: '';
+  position: absolute;
+  inset: 0;
   box-shadow: 0 0 10px var(--neon-forte);
   animation: marco-pulso 2s ease-in-out infinite;
 }
 
 @keyframes marco-pulso {
   50% {
-    box-shadow: 0 0 2px var(--neon-forte);
+    opacity: 0.2;
   }
 }
 

@@ -53,3 +53,11 @@ body {
   color: var(--tinta);
 }
 
+
+/* Seção fora da tela (atributo data-fora, posto por pausar-fora-da-tela.ts): as animações CSS dela ficam paradas,
+   para não roubarem tempo dos carros enquanto o visitante rola por outra parte. */
+section[data-fora] *,
+section[data-fora] *::before,
+section[data-fora] *::after {
+  animation-play-state: paused !important;
+}

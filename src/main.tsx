@@ -6,8 +6,12 @@ import '@fontsource-variable/space-grotesk'
 import '@fontsource-variable/jetbrains-mono'
 import './index.css'
 import App from './App.tsx'
+import { pausarForaDaTela } from './pausar-fora-da-tela'
 
-createRoot(document.getElementById('root')!).render(
+const raiz = document.getElementById('root')!
+pausarForaDaTela(raiz)
+
+createRoot(raiz).render(
   <StrictMode>
     <App />
   </StrictMode>,
