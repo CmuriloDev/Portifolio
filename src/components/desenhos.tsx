@@ -1,5 +1,7 @@
 import { useId } from 'react'
 import { motion, useReducedMotion, type Transition } from 'motion/react'
+import eclipse from '../../photos/eclipse-sobre.webp'
+import eclipseLinhas from '../../photos/eclipse-sobre-linhas.webp'
 
 /**
  * Os desenhos do Sobre: um por área de atuação, cada um uma peça do carro no traço do esqueleto do capacete (linhas
@@ -28,28 +30,11 @@ function useTransicao(t: Transition): Transition {
 const useIdLimpo = () => useId().replace(/[^\w-]/g, '')
 
 // ---------------------------------------------------------------------------------------------------------------
-// Carroceria: o perfil lateral do Eclipse (o da foto de referência), virado para a direita, no mesmo traço minimalista
-// dos outros desenhos: a silhueta, os vidros, a asa e as rodas. Por cima, a pintura simplificada (verde com o tribal
-// azul e a lança branca), revelada por uma máscara de borda ondulada que vai e volta sem parar.
+// Carroceria: o Eclipse da ilustração photos/eclipse-brian-pixel.jpeg (recortado do fundo, virado para a direita e
+// com os vidros transparentes). Embaixo, ele só no traço: o contorno e as linhas finas do desenho (porta, vidros,
+// rodas), tirados da própria imagem (photos/eclipse-sobre-linhas.webp); por cima, a pintura, revelada por uma
+// máscara de borda ondulada que vai e volta sem parar.
 // ---------------------------------------------------------------------------------------------------------------
-
-/** A silhueta: para-choque traseiro arredondado, vidro traseiro longo subindo até o teto, para-brisa inclinado, capô
- *  curto e bico redondo; por baixo, os arcos das rodas (arcos "A" de raio 21). */
-const CARRO =
-  'M 44 92 Q 38 84 38 74 L 40 62 Q 42 56 50 55 L 58 52 C 90 44 130 28 168 26 Q 190 25 204 30 ' +
-  'C 218 36 230 45 240 52 C 268 56 292 60 304 64 Q 314 68 313 80 L 310 92 L 272 92 ' +
-  'A 22 22 0 0 0 228 92 L 114 92 A 22 22 0 0 0 70 92 Z'
-const JANELA = 'M 112 52 C 136 40 156 31 172 30 Q 190 29 200 33 C 212 39 222 46 228 52 Z'
-/** A asa alta: o plano com a placa da ponta, e os dois suportes. */
-const ASA = 'M 30 40 L 82 37 Q 86 37 85 41 L 32 45 Z M 28 34 H 34 V 50 H 28 Z'
-const SUPORTES = 'M 50 44 L 54 54 M 72 42 L 74 52'
-const RODAS = [92, 250]
-/** O tribal azul: nasce na traseira e avança pela lateral, com a borda de cima em pontas. */
-const TRIBAL =
-  'M 36 72 L 74 64 L 84 58 L 92 63 L 110 56 L 118 61 L 138 56 L 144 61 L 172 58 L 198 62 L 174 67 ' +
-  'L 192 73 L 150 72 L 132 80 L 96 78 L 36 82 Z'
-/** A lança branca na frente do tribal. */
-const LANCA = 'M 194 63 L 236 68 L 200 69 Z'
 
 export function Carroceria({ ativo }: Props) {
   const id = useIdLimpo()
@@ -59,12 +44,21 @@ export function Carroceria({ ativo }: Props) {
       ? { duration: 1.8, ease: 'easeInOut', repeat: Infinity, repeatType: 'reverse', repeatDelay: 0.5 }
       : { duration: 0.5 },
   )
+  // A imagem ocupa a largura toda do desenho (344) com a proporção dela (720 × 213), apoiada na linha do chão (y 104).
+  const altura = (344 * 213) / 720
+  const imagem = { href: eclipse, x: 0, y: 104 - altura, width: 344, height: altura }
   return (
     <svg className="desenho" viewBox={CAIXA} preserveAspectRatio="xMinYMid meet" aria-hidden="true">
       <defs>
         <filter id={`onda-${id}`} x="-10%" y="-10%" width="120%" height="120%">
           <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="3" />
           <feDisplacementMap in="SourceGraphic" scale="18" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+        {/* Pinta o traço (branco na imagem) com a cor neon dos outros desenhos: a cor (feFlood) só fica onde a imagem
+            tem traço (feComposite "in" com a transparência dela). */}
+        <filter id={`neon-${id}`}>
+          <feFlood style={{ floodColor: 'var(--neon)', floodOpacity: 0.9 }} />
+          <feComposite in2="SourceAlpha" operator="in" />
         </filter>
         <mask id={`tinta-${id}`} maskUnits="userSpaceOnUse" x="0" y="0" width="344" height="110">
           <motion.rect
@@ -78,51 +72,14 @@ export function Carroceria({ ativo }: Props) {
             transition={transicao}
           />
         </mask>
-        <linearGradient id={`verde-${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#a8ec34" />
-          <stop offset="1" stopColor="#5aa81c" />
-        </linearGradient>
-        <clipPath id={`lataria-${id}`}>
-          <path d={CARRO} />
-        </clipPath>
       </defs>
 
       <path className="desenho__fraca" d="M 4 104.5 H 340" />
 
-      {/* O wireframe: silhueta, vidros (com a coluna), asa e rodas. */}
-      <path className="desenho__linha" d={CARRO} />
-      <path className="desenho__linha" d={JANELA} />
-      <path className="desenho__fraca" d="M 194 31 L 186 52 M 124 60 Q 116 74 122 90 M 288 60 L 306 66 M 40 64 L 50 62" />
-      <path className="desenho__linha" d={ASA} />
-      <path className="desenho__linha" d={SUPORTES} />
-      {RODAS.map((x) => (
-        <g key={x}>
-          <circle className="desenho__linha" cx={x} cy="88" r="16.5" />
-          <circle className="desenho__fraca" cx={x} cy="88" r="10" />
-        </g>
-      ))}
-
-      {/* A pintura, revelada pela máscara e recortada pela silhueta. */}
-      <g mask={`url(#tinta-${id})`}>
-        <path d={CARRO} fill={`url(#verde-${id})`} />
-        <g clipPath={`url(#lataria-${id})`}>
-          <path d={TRIBAL} fill="#1f3fcf" />
-          <path d={LANCA} fill="#f4f7fb" />
-        </g>
-        <path d={JANELA} fill="#0b1620" />
-        {/* A asa: preta com o filete verde, e os suportes. */}
-        <path d={SUPORTES} stroke="#2a2f38" strokeWidth="2.5" />
-        <path d={ASA} fill="#1c2027" stroke="#a8ec34" strokeWidth="0.8" />
-        <path d="M 34 42 L 82 39" stroke="#a8ec34" strokeWidth="1.2" />
-        <path d="M 288 60 L 306 66" stroke="#e6f6ff" strokeWidth="2.5" strokeLinecap="round" />
-        <path d="M 40 64 L 50 62" stroke="var(--marca)" strokeWidth="2.5" strokeLinecap="round" />
-        {RODAS.map((x) => (
-          <g key={x}>
-            <circle cx={x} cy="88" r="16.5" fill="#111" />
-            <circle cx={x} cy="88" r="10.5" fill="none" stroke="#c8d0da" strokeWidth="2.2" />
-          </g>
-        ))}
-      </g>
+      {/* Embaixo, o Eclipse só no traço (contorno, porta, vidros e rodas); por cima, o colorido, revelado pela
+          máscara que vai e volta. Os vidros da imagem são transparentes, então o fundo do card aparece por eles. */}
+      <image {...imagem} href={eclipseLinhas} filter={`url(#neon-${id})`} />
+      <image {...imagem} mask={`url(#tinta-${id})`} />
     </svg>
   )
 }
