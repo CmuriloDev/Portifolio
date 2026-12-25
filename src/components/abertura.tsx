@@ -52,6 +52,9 @@ const PARALLAX_TEXTOS = { x: 6, y: 4 }
 const ZOOM_DA_CENA = 1.06
 /** A mola do parallax: a cena "atrasa" e se acomoda, em vez de seguir o ponteiro travada. */
 const MOLA_PARALLAX = { stiffness: 120, damping: 20, mass: 0.6 }
+/** Mola do vídeo. stiffness = força que puxa o quadro para o alvo; damping = freio (sem ele, o vídeo passaria do
+ *  ponto e voltaria); mass = inércia. Mais stiffness: menos atraso, mais quadros pulados numa rolada rápida. */
+const MOLA_DO_VIDEO = { stiffness: 45, damping: 22, mass: 1 }
 
 /** Até que fração do trilho o vídeo corre. Daí até o fim, o véu escurece a tela até o preto do Sobre. */
 const FIM_DO_VIDEO = 0.85
@@ -154,12 +157,20 @@ export default function Abertura() {
 
   // A cada mudança do progresso: converte em índice de quadro e desenha, se mudou. useMotionValueEvent escuta o
   // MotionValue sem renderizar o componente.
-  useMotionValueEvent(p, 'change', (v) => {
+  //
+  // O vídeo não segue o scroll cru, e sim uma mola em cima dele (pVideo). Numa rolada rápida o scroll salta do quadro
+  // 10 ao 150 de uma vez; a mola faz o quadro exibido "correr atrás" do alvo passando pelos quadros do meio, como um
+  // vídeo acelerado, em vez de teleportar. O scroll em si continua livre: só o vídeo se atrasa um pouco.
+  // Quem pediu menos movimento recebe o scroll direto, sem a perseguição.
+  const pVideo = useSpring(p, MOLA_DO_VIDEO)
+  const quadroDe = (v: number) => {
     const i = Math.round(Math.min(1, Math.max(0, v / FIM_DO_VIDEO)) * (QUADROS - 1))
     if (i === alvo.current) return
     alvo.current = i
     desenhar(i)
-  })
+  }
+  useMotionValueEvent(pVideo, 'change', (v) => { if (!reduzido) quadroDe(v) })
+  useMotionValueEvent(p, 'change', (v) => { if (reduzido) quadroDe(v) })
 
   // Pré-carrega todos os quadros, na ordem de ordemDeCarga. new Image() baixa a imagem sem pô-la na página. Quando um
   // quadro chega e ele está mais perto do que o scroll pede do que o que está no canvas, redesenha: a imagem vai
