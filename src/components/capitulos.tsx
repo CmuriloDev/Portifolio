@@ -1,4 +1,4 @@
-import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { Fragment, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import {
   AnimatePresence,
   motion,
@@ -139,12 +139,6 @@ function Tecnologias({ itens }: { itens: string[] }) {
   )
 }
 
-/** Destaca os números de um feito ("83%", "2 horas") em neon: divide o texto nos números e embrulha cada um. O split
- *  com um grupo de captura na regex devolve os pedaços E os números, alternados (índices ímpares = números). */
-function Feito({ texto }: { texto: string }) {
-  const partes = texto.split(/(\d+\s?%|\d+\s(?:horas?|dias?|meses?))/)
-  return <>{partes.map((p, i) => (i % 2 ? <strong key={i} className="numero-neon">{p}</strong> : p))}</>
-}
 
 // ---------- 03 · Stack ----------
 
@@ -358,12 +352,22 @@ function PainelOndeUsei({ foco }: { foco: string }) {
 // ---------- 04 · Experiência ----------
 
 /** Um marco da linha do tempo: o período e a duração à esquerda (no trilho, com o nó), o conteúdo à direita. */
-function MarcoExperiencia({ marco, indice }: { marco: Marco; indice: number }) {
+function MarcoExperiencia({ marco, indice, ultimo }: { marco: Marco; indice: number; ultimo: boolean }) {
   const atual = !marco.fim
+  // A luz do trilho: enche de cima para baixo enquanto o marco passa pela tela (do topo dele a 65% da altura da tela
+  // até o fim dele chegar lá). useScroll mede esse trecho de 0 a 1, e o scaleY da luz segue.
+  const lado = useRef<HTMLDivElement>(null)
+  const { scrollYProgress } = useScroll({ target: lado, offset: ['start 65%', 'end 65%'] })
+  // O nó acende quando a luz chega nele (no começo do trecho).
+  const noAceso = useTransform(scrollYProgress, [0, 0.04], [0, 1])
+
   return (
     <motion.article className={`marco${atual ? ' marco--atual' : ''}`} variants={item}>
-      <div className="marco__lado">
-        <span className="marco__no" aria-hidden="true" />
+      <div className="marco__lado" ref={lado}>
+        {!ultimo && <motion.span className="marco__luz" style={{ scaleY: scrollYProgress }} aria-hidden="true" />}
+        <span className="marco__no" aria-hidden="true">
+          <motion.span className="marco__no-aceso" style={{ opacity: noAceso }} />
+        </span>
         <span className="marco__periodo">{periodo(marco)}</span>
         <span className="marco__duracao">{duracaoPorExtenso(duracaoEmMeses(marco))}</span>
         {atual && <span className="marco__agora">Atual</span>}
@@ -374,34 +378,86 @@ function MarcoExperiencia({ marco, indice }: { marco: Marco; indice: number }) {
         </p>
         <h3 className="marco__lugar">{marco.lugar}</h3>
         <p className="marco__papel">{marco.papel}</p>
+        {marco.resumo && <p className="marco__resumo">{marco.resumo}</p>}
         <ol className="marco__feitos">
           {marco.feitos.map((f, i) => (
-            <li key={f}>
-              <span className="marco__feito-indice">{doisDigitos(i + 1)}</span>
-              <span>
-                <Feito texto={f} />
-              </span>
-            </li>
+            <FeitoRevelado key={f} texto={f} indice={i} />
           ))}
         </ol>
-        {/* Em tela estreita, as tecnologias ficam aqui, numa linha; em tela larga, na coluna da direita. */}
-        {marco.tecnologias && (
-          <div className="marco__tecnologias-linha">
-            <Tecnologias itens={marco.tecnologias} />
-          </div>
-        )}
+        {marco.tecnologias && <Tecnologias itens={marco.tecnologias} />}
       </div>
-      {marco.tecnologias && (
-        <aside className="marco__stack">
-          <p className="rotulo">Stack usada</p>
-          <ul>
-            {marco.tecnologias.map((t) => (
-              <li key={t}>{t}</li>
-            ))}
-          </ul>
+      {marco.numeros && (
+        <aside className="marco__numeros">
+          {marco.numeros.map((n) => (
+            <div key={n.legenda} className="marco__numero">
+              <strong>{n.valor}</strong>
+              <span>{n.legenda}</span>
+            </div>
+          ))}
         </aside>
       )}
     </motion.article>
+  )
+}
+
+/** A onda: o feito avisa os filhos (as palavras) com um atraso de 0,025 s entre um e o próximo. */
+const onda: Variants = { oculto: {}, visivel: { transition: { staggerChildren: 0.025 } } }
+/** Cada palavra nasce abaixo da linha (y: 110%) e sobe; a máscara dela (overflow: clip) esconde o que está abaixo. */
+const palavra: Variants = {
+  oculto: { y: '110%' },
+  visivel: { y: '0%', transition: { duration: 0.55, ease: [0.2, 0.8, 0.2, 1] } },
+}
+
+/** Quebra um texto em palavras, marcando as que fazem parte de um número em destaque (como "83%" ou "2 horas"). */
+function palavrasDe(texto: string) {
+  const partes = texto.split(/(\d+\s?%|\d+\s(?:horas?|dias?|meses?))/)
+  return partes.flatMap((p, i) =>
+    p
+      .split(' ')
+      .filter(Boolean)
+      .map((t) => ({ t, destaque: i % 2 === 1 })),
+  )
+}
+
+/**
+ * Um feito da Experiência, revelado em onda: quando ele entra na tela, cada palavra sobe de baixo da linha, uma logo
+ * depois da outra, primeiro as do título e depois as do detalhe. É o mesmo efeito do título do Capítulo, palavra por
+ * palavra. O leitor de tela lê o texto inteiro (aria-label), e não as palavras soltas.
+ */
+function FeitoRevelado({ texto, indice }: { texto: string; indice: number }) {
+  const reduzido = useReducedMotion()
+  // "Título: detalhe." vira o título em destaque e o detalhe mais apagado.
+  const corte = texto.indexOf(': ')
+  const titulo = corte > 0 ? texto.slice(0, corte) : ''
+  const detalhe = corte > 0 ? texto.slice(corte + 2) : texto
+
+  const emPalavras = (t: string, classe: string) =>
+    palavrasDe(t).map((w, k) => (
+      // O espaço fica FORA da máscara: dentro de um inline-block, o espaço do fim é descartado.
+      <Fragment key={k}>
+        <span className="palavra">
+          <motion.span className={w.destaque ? `${classe} numero-neon` : classe} variants={palavra}>
+            {w.t}
+          </motion.span>
+        </span>{' '}
+      </Fragment>
+    ))
+
+  return (
+    <motion.li
+      className="feito-onda"
+      variants={onda}
+      initial={reduzido ? false : 'oculto'}
+      whileInView="visivel"
+      viewport={{ once: true, margin: '0px 0px -12% 0px' }}
+      aria-label={texto}
+    >
+      <span className="marco__feito-indice">{doisDigitos(indice + 1)}</span>
+      <span aria-hidden="true">
+        {titulo && <strong className="marco__feito-titulo">{emPalavras(titulo, 'palavra__miolo')}</strong>}
+        <span className="marco__feito-detalhe">{emPalavras(detalhe, 'palavra__miolo')}</span>
+      </span>
+    </motion.li>
   )
 }
 
@@ -410,7 +466,7 @@ export function Experiencia() {
     <Capitulo id="experiencia" numero="04" titulo="Experiência">
       <motion.div className="trajetoria" variants={grupo}>
         {experiencias.map((m, i) => (
-          <MarcoExperiencia key={m.lugar} marco={m} indice={i} />
+          <MarcoExperiencia key={m.lugar} marco={m} indice={i} ultimo={i === experiencias.length - 1} />
         ))}
       </motion.div>
     </Capitulo>

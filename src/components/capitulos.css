@@ -641,25 +641,33 @@
   gap: clamp(1.25rem, 4vw, 4rem);
 }
 
-/* A coluna da direita: as tecnologias do marco, uma por linha, com um traço de neon à esquerda. */
-.marco__stack {
-  padding-top: 0.2rem;
-}
-
-.marco__stack ul {
-  list-style: none;
+/* A coluna da direita: os resultados em número, grandes, como a leitura de um painel. */
+.marco__numeros {
   display: grid;
-  gap: 0.35rem;
-  margin: 0.75rem 0 0;
-  padding: 0 0 0 0.85rem;
-  border-left: 1px solid var(--linha);
-  font-family: var(--fonte-codigo);
-  font-size: 0.8125rem;
-  color: color-mix(in srgb, var(--tinta) 80%, transparent);
+  align-content: start;
+  gap: clamp(1rem, 3vh, 1.75rem);
+  padding-top: 2.4rem;
 }
 
-.marco__tecnologias-linha {
-  display: none;
+.marco__numero {
+  display: grid;
+  gap: 0.3rem;
+  padding-left: 0.9rem;
+  border-left: 2px solid var(--neon);
+}
+
+.marco__numero strong {
+  font-family: var(--fonte-titulo);
+  font-size: clamp(2.25rem, 3.6vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--neon);
+}
+
+.marco__numero span {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: color-mix(in srgb, var(--tinta) 65%, transparent);
 }
 
 @media (max-width: 1100px) {
@@ -667,12 +675,13 @@
     grid-template-columns: minmax(9rem, 13rem) minmax(0, 1fr);
   }
 
-  .marco__stack {
-    display: none;
-  }
-
-  .marco__tecnologias-linha {
-    display: block;
+  /* Sem coluna da direita: os números vão para baixo do conteúdo, lado a lado. */
+  .marco__numeros {
+    grid-column: 2;
+    grid-auto-flow: column;
+    justify-content: start;
+    gap: 2rem;
+    padding: 0 0 clamp(2.5rem, 7vh, 4.5rem);
   }
 }
 
@@ -685,6 +694,19 @@
   border-left: 1px solid var(--linha);
   font-family: var(--fonte-codigo);
   font-size: 0.8125rem;
+}
+
+/* A luz do trilho: uma linha neon por cima da borda cinza, que enche de cima para baixo com a rolagem (scaleY). */
+.marco__luz {
+  position: absolute;
+  top: 0.45rem;
+  bottom: -0.45rem;
+  left: -1px;
+  width: 1px;
+  background: var(--neon);
+  box-shadow: 0 0 6px var(--neon-forte);
+  transform-origin: top;
+  will-change: transform;
 }
 
 .marco:last-child .marco__lado {
@@ -702,7 +724,10 @@
   transform: rotate(45deg);
 }
 
-.marco--atual .marco__no {
+/* O miolo do nó: acende (opacidade) quando a luz do trilho chega nele. */
+.marco__no-aceso {
+  position: absolute;
+  inset: 0;
   background: var(--neon);
 }
 
@@ -755,8 +780,17 @@
 }
 
 .marco__papel {
-  margin: 0.5rem 0 1.25rem;
+  margin: 0.5rem 0 0;
   color: color-mix(in srgb, var(--tinta) 70%, transparent);
+}
+
+/* A frase de resumo: a primeira coisa a ler, maior e mais clara que os feitos. */
+.marco__resumo {
+  max-width: 52ch;
+  margin: 1rem 0 1.25rem;
+  font-size: clamp(1.05rem, 1.25vw, 1.25rem);
+  line-height: 1.5;
+  color: var(--tinta);
 }
 
 /* Os feitos numerados: o índice em fonte de código à esquerda, o texto à direita, uma régua fina entre eles. */
@@ -768,6 +802,7 @@
 }
 
 .marco__feitos li {
+  position: relative;
   display: grid;
   grid-template-columns: 2.25rem minmax(0, 1fr);
   gap: 0.5rem;
@@ -775,6 +810,42 @@
   border-bottom: 1px solid var(--linha);
   font-size: clamp(0.9375rem, 1vw, 1.0625rem);
   line-height: 1.55;
+}
+
+/* Ao passar o mouse, um traço neon desliza da esquerda por baixo do feito e o índice acende. */
+.marco__feitos li::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--neon);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s ease;
+}
+
+.marco__feitos li:hover::after {
+  transform: scaleX(1);
+}
+
+.marco__feitos li:hover .marco__feito-indice {
+  text-shadow: 0 0 8px var(--neon);
+}
+
+.marco__feito-titulo {
+  font-weight: 600;
+  color: var(--tinta);
+}
+
+.marco__feito-titulo::after {
+  content: ' · ';
+  color: color-mix(in srgb, var(--tinta) 35%, transparent);
+}
+
+.marco__feito-detalhe {
+  color: color-mix(in srgb, var(--tinta) 62%, transparent);
 }
 
 .marco__feito-indice {
@@ -1173,7 +1244,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .marco--atual .marco__no,
+  .marco--atual .marco__no::after,
   .stack__mascote,
   .stack__roda {
     animation: none;
@@ -1486,4 +1557,17 @@
   .stack__lateral {
     display: none;
   }
+}
+
+/* A onda: cada palavra é uma máscara (inline-block com overflow: clip) e o miolo sobe de baixo dela. O clip-margin
+   dá uma folga para as letras com perna (g, p, ç) não serem cortadas. */
+.palavra {
+  display: inline-block;
+  overflow: clip;
+  overflow-clip-margin: 0.15em;
+  vertical-align: top;
+}
+
+.palavra__miolo {
+  display: inline-block;
 }

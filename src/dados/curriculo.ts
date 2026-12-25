@@ -15,6 +15,11 @@ export interface Marco {
   fim?: string
   cidade?: string
   tecnologias?: string[]
+  /** Uma frase que resume o papel: quem lê só ela já entende o que foi feito ali. */
+  resumo?: string
+  /** Os resultados em número, em destaque ao lado (valor grande, legenda pequena). */
+  numeros?: { valor: string; legenda: string }[]
+  /** Cada feito como "Título: detalhe." O título aparece em destaque, o detalhe mais apagado. */
   feitos: string[]
 }
 
@@ -153,12 +158,17 @@ export const experiencias: Marco[] = [
       'GitHub',
       'Code Review',
     ],
+    resumo: 'Saúde digital: assinatura ICP-Brasil, integração com a Anvisa e IA no fluxo de prescrições e consultas.',
+    numeros: [
+      { valor: '4', legenda: 'integrações externas entregues' },
+      { valor: '1', legenda: 'projeto interno liderado do zero' },
+    ],
     feitos: [
-      'Integrei assinatura digital ICP-Brasil em nuvem a prescrições e atestados, eliminando assinaturas manuais.',
-      'Integrei a API SNCR da Anvisa, automatizando o controle de receitas controladas.',
-      'Desenvolvi chatbots com a API da OpenAI para atendimento, agendamento e suporte.',
-      'Integrei o Whisper para transcrever consultas médicas em áudio direto no sistema.',
-      'Liderei um projeto interno desde o início e o conteinerizei com Docker Compose (API, frontend e MySQL).',
+      'Assinatura digital ICP-Brasil: integrei a assinatura em nuvem a prescrições e atestados, eliminando assinaturas manuais.',
+      'Receitas controladas: integrei a API SNCR da Anvisa, automatizando o controle.',
+      'Chatbots com IA: desenvolvi atendimento, agendamento e suporte com a API da OpenAI.',
+      'Transcrição de consultas: integrei o Whisper para transcrever o áudio das consultas direto no sistema.',
+      'Liderança técnica: liderei um projeto interno desde o início e o conteinerizei com Docker Compose (API, frontend e MySQL).',
     ],
   },
   {
@@ -181,10 +191,15 @@ export const experiencias: Marco[] = [
       'Git',
       'GitHub',
     ],
+    resumo: 'Logística: o backend do ERP de rotas e frotas e as integrações que tiraram trabalho manual da operação.',
+    numeros: [
+      { valor: '83%', legenda: 'menos trabalho manual na operação' },
+      { valor: '2h', legenda: 'por dia de processo manual eliminado' },
+    ],
     feitos: [
-      'Desenvolvi o backend do ERP interno de logística para rotas e frotas.',
-      'Integrei APIs externas (Telegram, Autotrac, Sigic), reduzindo em 83% o trabalho manual operacional.',
-      'Criei rotinas ETL em Python que eliminaram um processo manual de 2 horas diárias.',
+      'ERP de logística: desenvolvi o backend do sistema interno de rotas e frotas.',
+      'Integrações externas: conectei Telegram, Autotrac e Sigic, reduzindo em 83% o trabalho manual operacional.',
+      'Rotinas ETL: criei rotinas em Python que eliminaram um processo manual de 2 horas diárias.',
     ],
   },
 ]
