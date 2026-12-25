@@ -16,6 +16,8 @@ import {
 import { contato, experiencias, formacao, obras, publicacao, stack, type Marco } from '../dados/curriculo'
 import charger from '../../photos/charger-mascote.webp'
 import moldura from '../../photos/card-moldura.webp'
+import molduraGaragem from '../../photos/garagem-moldura.webp'
+import portaoGaragem from '../../photos/garagem-portao.webp'
 import type { CSSProperties } from 'react'
 import { andamento, duracaoEmMeses, duracaoPorExtenso } from '../dados/datas'
 import { lugares, usaFerramenta } from '../dados/uso'
@@ -172,7 +174,6 @@ export function Stack({ etapa }: { etapa?: MotionValue<number> }) {
           )}
         </motion.div>
         <div className="stack__lateral">
-          <MascoteCharger />
           <PainelOndeUsei foco={foco} />
         </div>
       </motion.div>
@@ -265,9 +266,31 @@ function CardDoCarrossel(props: {
  * Decorativo: o leitor de tela não o vê. A fumaça fica fora do carro (não vai junto quando ele arranca), e cada roda
  * é um círculo que mostra o próprio aro recortado da mesma imagem (background), para girar sozinha.
  */
+/**
+ * O Charger estacionado na borda de cima do card de Projetos. Ele começa logo depois de onde termina o título do
+ * Capítulo ("Projetos"), anda até o fim do card e volta de ré (o roteiro em CSS: @keyframes mascote). A pista é um
+ * container (container-type): 100cqw é a largura do card, e --recuo-borda (medido aqui) é onde o carro larga.
+ */
 function MascoteCharger() {
+  const pista = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = pista.current
+    if (!el) return
+    const medir = () => {
+      const titulo = el.closest('.capitulo')?.querySelector('.capitulo__titulo')
+      if (!titulo) return
+      // A distância entre o começo do card e o fim do título, mais uma folga; nunca menos que a folga.
+      const recuo = titulo.getBoundingClientRect().right - el.getBoundingClientRect().left + 24
+      el.style.setProperty('--recuo-borda', `${Math.max(16, Math.round(recuo))}px`)
+    }
+    medir()
+    const observador = new ResizeObserver(medir)
+    observador.observe(el)
+    return () => observador.disconnect()
+  }, [])
+
   return (
-    <div className="stack__card-caixa stack__garagem" aria-hidden="true">
+    <div className="charger-pista" ref={pista} aria-hidden="true">
       <span className="stack__fumaca">
         <i />
         <i />
@@ -355,83 +378,33 @@ function PainelOndeUsei({ foco }: { foco: string }) {
 // ---------- 04 · Experiência ----------
 
 /** Um marco da linha do tempo: o período e a duração à esquerda (no trilho, com o nó), o conteúdo à direita. */
-/** O arco do mostrador: 240° (de -120° a 120°, com o zero apontando para cima), como um conta-giros. */
-const ARCO_INICIO = -120
-const ARCO_FIM = 120
-/** A partir de que fração do arco começa a faixa vermelha (a "redline" do conta-giros). */
-const FAIXA_VERMELHA = 0.8
-
-/** Um ponto do círculo de raio r, no ângulo a (em graus, 0 = para cima), num mostrador centrado em (60, 60). */
-function ponto(a: number, r: number) {
-  const rad = ((a - 90) * Math.PI) / 180
-  return `${60 + r * Math.cos(rad)} ${60 + r * Math.sin(rad)}`
-}
-/** O caminho SVG de um arco de raio r, do ângulo a ao ângulo b. */
-function arco(a: number, b: number, r: number) {
-  return `M ${ponto(a, r)} A ${r} ${r} 0 ${b - a > 180 ? 1 : 0} 1 ${ponto(b, r)}`
-}
-
-/** O fundo de escala de um valor: porcentagem vai até 100; horas, até um dia de trabalho (8 h); contagens, um pouco
- *  acima do valor, para o ponteiro parar perto da faixa vermelha, sem estourar. */
-function fundoDeEscala(alvo: number, sufixo: string) {
-  if (sufixo.trim().startsWith('%')) return 100
-  if (sufixo.trim().startsWith('h')) return 8
-  return Math.max(alvo + 1, Math.ceil(alvo * 1.25))
-}
-
 /**
- * Um número da Experiência como um mostrador do painel do carro: o ponteiro sobe do zero até o valor quando ele entra
- * na tela, e o número no centro conta junto. Um MotionValue só (contagem) move os dois: o texto e o giro do ponteiro.
- * useInView avisa quando o mostrador aparece (uma vez); animate() leva a contagem de 0 ao alvo.
+ * Um número da experiência como indicador: o valor grande em neon, que conta do zero até ele quando aparece na tela
+ * (useInView, uma vez só), e a legenda embaixo. "83%" vira o 83 que anima mais o sufixo "%" parado. animate() leva o
+ * MotionValue de 0 ao alvo, e o motion.span mostra o MotionValue direto, sem renderizar o React a cada passo.
  */
-function Mostrador({ valor, legenda }: { valor: string; legenda: string }) {
+function Indicador({ valor, legenda }: { valor: string; legenda: string }) {
   const ref = useRef<HTMLDivElement>(null)
   const visto = useInView(ref, { once: true, margin: '0px 0px -15% 0px' })
   const reduzido = useReducedMotion()
   const [, digitos = '', sufixo = valor] = valor.match(/^(\d+)(.*)$/) ?? []
   const alvo = Number(digitos)
-  const fundo = fundoDeEscala(alvo, sufixo)
   const contagem = useMotionValue(reduzido || !digitos ? alvo : 0)
   const texto = useTransform(contagem, (v) => String(Math.round(v)))
-  const giroPonteiro = useTransform(contagem, [0, fundo], [ARCO_INICIO, ARCO_FIM])
 
   useEffect(() => {
     if (!visto || reduzido || !digitos) return
-    const controle = animate(contagem, alvo, { duration: 1.8, ease: [0.16, 1, 0.3, 1] })
+    const controle = animate(contagem, alvo, { duration: 1.6, ease: [0.16, 1, 0.3, 1] })
     return () => controle.stop()
   }, [visto, reduzido, digitos, alvo, contagem])
 
-  // As marcas da escala: 11 riscos, os da faixa vermelha em vermelho; os de 0, 50% e 100% mais longos.
-  const marcas = Array.from({ length: 11 }, (_, i) => {
-    const a = ARCO_INICIO + ((ARCO_FIM - ARCO_INICIO) * i) / 10
-    const longa = i % 5 === 0
-    return { a, longa, vermelha: i / 10 >= FAIXA_VERMELHA }
-  })
-  const inicioVermelho = ARCO_INICIO + (ARCO_FIM - ARCO_INICIO) * FAIXA_VERMELHA
-
   return (
-    <div ref={ref} className="mostrador">
-      <div className="mostrador__caixa">
-        <svg className="mostrador__escala" viewBox="0 0 120 120" aria-hidden="true">
-          <path className="mostrador__arco" d={arco(ARCO_INICIO, inicioVermelho, 52)} />
-          <path className="mostrador__arco mostrador__arco--vermelho" d={arco(inicioVermelho, ARCO_FIM, 52)} />
-          {marcas.map((m) => (
-            <path
-              key={m.a}
-              className={m.vermelha ? 'mostrador__marca mostrador__marca--vermelha' : 'mostrador__marca'}
-              d={`M ${ponto(m.a, 46)} L ${ponto(m.a, m.longa ? 38 : 42)}`}
-            />
-          ))}
-        </svg>
-        {/* O ponteiro gira em volta do centro do mostrador (transform-origin no CSS). */}
-        <motion.span className="mostrador__ponteiro" style={{ rotate: giroPonteiro }} aria-hidden="true" />
-        <span className="mostrador__eixo" aria-hidden="true" />
-        <strong className="mostrador__valor">
-          {digitos ? <motion.span>{texto}</motion.span> : null}
-          {sufixo}
-        </strong>
-      </div>
-      <span className="mostrador__legenda">{legenda}</span>
+    <div ref={ref} className="indicador">
+      <strong>
+        {digitos ? <motion.span>{texto}</motion.span> : null}
+        {sufixo}
+      </strong>
+      <span>{legenda}</span>
     </div>
   )
 }
@@ -450,6 +423,104 @@ function BandeiraQuadriculada() {
   )
 }
 
+/**
+ * O box de uma experiência: a experiência inteira fica dentro dele, atrás de um portão de enrolar. Quando o box se
+ * enquadra na tela, ele gruda (sticky) e o portão sobe com a rolagem; o vão (overflow: clip) esconde a parte que já
+ * entrou na viga. Depois o box solta e a página segue.
+ */
+function Garagem({ indice, children }: { indice: number; children: ReactNode }) {
+  const trilho = useRef<HTMLDivElement>(null)
+  const caixa = useRef<HTMLDivElement>(null)
+  // Onde o box gruda (o top do sticky, em px): o progresso do portão começa exatamente aí.
+  const [grudaEm, setGrudaEm] = useState(0)
+
+  // O box precisa caber INTEIRO na tela para "enquadrar" e parar. Em telas baixas (notebook) ele é mais alto que a
+  // tela; então medimos a altura natural dele e encolhemos tudo por igual (scale) até caber em 92% da altura, e o
+  // centralizamos na vertical (top do sticky). O scale não muda o espaço que o box ocupa no layout, então a margem
+  // de baixo negativa devolve a sobra, para não ficar um buraco embaixo dele.
+  useEffect(() => {
+    const el = caixa.current
+    if (!el) return
+    const ajustar = () => {
+      const tela = window.innerHeight
+      // O scale encolhe o box por igual, inclusive na largura. Para ele continuar com a largura toda, o box fica mais
+      // largo por dentro na mesma proporção (largura = 100% / escala): encolhido, volta a ocupar 100%. Só que, mais
+      // largo, o texto quebra menos e o box fica mais baixo, o que pede menos encolhimento; então repetimos a conta
+      // algumas vezes até ela assentar.
+      let escala = 1
+      let alto = false
+      for (let i = 0; i < 5; i++) {
+        el.style.setProperty('--escala', String(escala))
+        const necessaria = Math.min(1, (tela * 0.9) / el.offsetHeight)
+        // Se precisasse encolher demais (celular: a experiência fica muito alta numa tela estreita), o texto ficaria
+        // ilegível. Aí o box não encolhe nem gruda (data-alto), e o portão abre enquanto ele rola normalmente.
+        alto = necessaria < 0.6
+        if (alto) {
+          escala = 1
+          break
+        }
+        escala = necessaria
+      }
+      el.toggleAttribute('data-alto', alto)
+      el.style.setProperty('--escala', String(escala))
+      const altura = el.offsetHeight
+      const topo = alto ? 0 : Math.max(0, (tela - altura * escala) / 2)
+      el.style.top = `${topo}px`
+      setGrudaEm(Math.round(topo))
+      el.style.marginBottom = `${altura * (escala - 1)}px`
+    }
+    ajustar()
+    // Observa o trilho (a largura disponível), e não o box: o box muda de tamanho pelas nossas próprias contas.
+    const observador = new ResizeObserver(ajustar)
+    if (el.parentElement) observador.observe(el.parentElement)
+    window.addEventListener('resize', ajustar)
+    return () => {
+      observador.disconnect()
+      window.removeEventListener('resize', ajustar)
+    }
+  }, [])
+
+  // O box gruda centralizado na tela (sticky) e fica parado enquanto o leitor rola uma tela inteira (o espaço extra
+  // embaixo do trilho). O progresso mede só esse tempo parado: 0 quando o box se enquadra e gruda, 1 quando vai soltar.
+  // O box gruda quando o topo do trilho chega no top do sticky (grudaEm); o trecho parado dura uma tela (100svh).
+  const { scrollYProgress: p } = useScroll({
+    target: trilho,
+    offset: [`start ${grudaEm}px`, `start ${grudaEm - window.innerHeight}px`],
+  })
+  // O portão espera um instante fechado, sobe, e fica aberto um pouco antes de o box soltar.
+  const portaoY = useTransform(p, [0.08, 0.8], ['0%', '-100%'])
+  const luzInterna = useTransform(p, [0.08, 0.6], [0.1, 1])
+  const fresta = useTransform(p, [0.06, 0.12, 0.75, 0.8], [0, 1, 1, 0])
+  const dica = useTransform(p, [0.04, 0.12], [1, 0])
+
+  return (
+    <div className="garagem-trilho" ref={trilho}>
+      {/* A moldura é a foto da garagem (fachada, colunas e calçada) em border-image: as bordas da foto viram as bordas
+          do box, e o vão do meio estica até a altura da experiência. */}
+      <div
+        className="garagem"
+        ref={caixa}
+        style={{ '--moldura-garagem': `url(${molduraGaragem})`, '--portao-garagem': `url(${portaoGaragem})` } as CSSProperties}
+      >
+        <span className="garagem__letreiro">Box {doisDigitos(indice + 1)}</span>
+        <div className="garagem__vao">
+          <motion.span className="garagem__luz" style={{ opacity: luzInterna }} aria-hidden="true" />
+          <div className="garagem__interior">{children}</div>
+          {/* O trilho do portão cobre o vão inteiro; o portão (a foto do portão) sobe dentro dele. */}
+          <div className="portao-trilho" aria-hidden="true">
+            <motion.div className="portao" style={{ y: portaoY }}>
+              <motion.span className="portao__dica" style={{ opacity: dica }}>
+                Role para abrir o box
+              </motion.span>
+              <motion.span className="portao__fresta" style={{ opacity: fresta }} />
+            </motion.div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function MarcoExperiencia({ marco, indice, ultimo }: { marco: Marco; indice: number; ultimo: boolean }) {
   const atual = !marco.fim
   // A luz do trilho: enche de cima para baixo enquanto o marco passa pela tela (do topo dele a 65% da altura da tela
@@ -458,26 +529,22 @@ function MarcoExperiencia({ marco, indice, ultimo }: { marco: Marco; indice: num
   const { scrollYProgress } = useScroll({ target: lado, offset: ['start 65%', 'end 65%'] })
   // O nó acende quando a luz chega nele (no começo do trecho).
   const noAceso = useTransform(scrollYProgress, [0, 0.04], [0, 1])
+  // Com menos movimento não há box: a experiência aparece direto, e o painel liga ao entrar na tela.
+  const reduzido = useReducedMotion()
 
-  return (
-    <motion.article className={`marco${atual ? ' marco--atual' : ''}`} variants={item}>
+  const conteudo = (
+    <div className="marco__grade">
       <div className="marco__lado" ref={lado}>
         {!ultimo && <motion.span className="marco__luz" style={{ scaleY: scrollYProgress }} aria-hidden="true" />}
         <span className="marco__no" aria-hidden="true">
           <motion.span className="marco__no-aceso" style={{ opacity: noAceso }} />
         </span>
-        {/* A placa de box (pit board): a posição, o nome curto e o tempo, como a placa que a equipe mostra ao piloto. */}
-        <motion.div
-          className="pitboard"
-          initial={{ x: -24, opacity: 0 }}
-          whileInView={{ x: 0, opacity: 1 }}
-          viewport={{ once: true, margin: '0px 0px -10% 0px' }}
-          transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }}
-        >
+        {/* A placa de box (pit board): a posição, o período e o tempo, como a placa que a equipe mostra ao piloto. */}
+        <div className="pitboard">
           <span className="pitboard__posicao">P{indice + 1}</span>
           <span className="pitboard__linha">{periodo(marco)}</span>
           <span className="pitboard__linha pitboard__linha--fraca">{duracaoPorExtenso(duracaoEmMeses(marco))}</span>
-        </motion.div>
+        </div>
         {atual && (
           <span className="marco__agora">
             <BandeiraQuadriculada /> Na pista
@@ -491,7 +558,7 @@ function MarcoExperiencia({ marco, indice, ultimo }: { marco: Marco; indice: num
         {marco.numeros && (
           <div className="painel">
             {marco.numeros.map((n) => (
-              <Mostrador key={n.legenda} valor={n.valor} legenda={n.legenda} />
+              <Indicador key={n.legenda} valor={n.valor} legenda={n.legenda} />
             ))}
           </div>
         )}
@@ -503,6 +570,18 @@ function MarcoExperiencia({ marco, indice, ultimo }: { marco: Marco; indice: num
         </ol>
         {marco.tecnologias && <Tecnologias itens={marco.tecnologias} />}
       </div>
+    </div>
+  )
+
+  return (
+    <motion.article className={`marco${atual ? ' marco--atual' : ''}`} variants={item}>
+      {reduzido ? (
+        conteudo
+      ) : (
+        <Garagem indice={indice}>
+          {conteudo}
+        </Garagem>
+      )}
     </motion.article>
   )
 }
@@ -715,6 +794,7 @@ function ProjetosDaRolagem({ progresso }: { progresso: MotionValue<number> }) {
 
   return (
     <motion.div className="projetos" variants={item}>
+      <MascoteCharger />
       <article className="projeto moldura-hud" style={{ '--moldura': `url(${moldura})` } as CSSProperties}>
         <div className="stack__card-pilha">
           <AnimatePresence initial={false}>

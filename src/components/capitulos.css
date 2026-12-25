@@ -290,7 +290,7 @@
    moram na caixa, para a fumaça, que é irmã do carro, também enxergá-las. --viagem é a distância até o fim do card: a
    largura da caixa menos a do carro e as duas folgas. */
 .stack__mascote {
-  --viagem: calc(100cqw - var(--largura-carro) - 2 * var(--recuo-borda));
+  --viagem: calc(100cqw - var(--largura-carro) - var(--recuo-borda) - var(--folga-fim, var(--recuo-borda)));
   position: absolute;
   bottom: 100%;
   left: var(--recuo-borda);
@@ -636,6 +636,148 @@
 }
 
 .marco {
+  display: block;
+}
+
+/* ================= O box (a garagem) =================
+   Tudo na paleta do sistema: o quase-preto do fundo, a tinta clara em linhas finas (--linha) e o neon azul nos
+   acentos e nas luzes. Nada de cinza metálico nem amarelo: o box é um contorno escuro aceso por neon. */
+
+/* O trilho: o box mais um espaço vazio embaixo (uma tela). Esse espaço é o "tempo" em que o box fica grudado e o
+   portão sobe. Ele é um bloco de verdade (::after), e não padding: o sticky só anda dentro da área de conteúdo do
+   pai, e o padding fica fora dela; com padding, o box não teria espaço para grudar. */
+.garagem-trilho {
+  margin-bottom: clamp(3rem, 8vh, 5rem);
+}
+
+.garagem-trilho::after {
+  content: '';
+  display: block;
+  height: 100svh;
+}
+
+/* O box: gruda na tela enquanto o trilho passa. O top (centralizado) e a escala (para caber na tela) vêm do código.
+   A moldura é a foto da garagem em border-image, fatiada em 9 partes nas medidas do vão da foto (em pixels da foto,
+   2688 × 1512): 382 em cima (a fachada), 348 à direita e 345 à esquerda (as colunas), 122 embaixo (a calçada).
+   As larguras das bordas são essas medidas em cqw (% da largura do trilho), para a foto manter a proporção em
+   qualquer tela. */
+.garagem-trilho {
+  container-type: inline-size;
+  /* Avança um pouco sobre as margens do Capítulo, para o box ficar mais largo que o texto em volta. */
+  margin-inline: calc(-1 * clamp(0rem, 2.5vw, 3rem));
+}
+
+.garagem {
+  position: sticky;
+  top: 4svh;
+  /* Mais largo por dentro na proporção do encolhimento (e centralizado), para ocupar a largura toda depois do scale. */
+  width: calc(100% / var(--escala, 1));
+  margin-left: calc((100% - 100% / var(--escala, 1)) / 2);
+  box-sizing: border-box;
+  transform: scale(var(--escala, 1));
+  transform-origin: 50% 0;
+  border-style: solid;
+  /* As bordas da foto em 55% do tamanho proporcional: a garagem continua igual, só a moldura fica mais fina em volta
+     do vão, sobrando mais espaço (e menos altura) para a experiência. */
+  --fio: calc(0.55 / 2688 * 100cqw);
+  border-width: calc(382 * var(--fio)) calc(348 * var(--fio)) calc(122 * var(--fio)) calc(345 * var(--fio));
+  /* As bordas da foto esfumadas no fundo da página: duas máscaras (horizontal e vertical) que vão do transparente ao
+     opaco nas pontas, cruzadas (intersect). */
+  mask-image:
+    linear-gradient(to right, transparent 0, #000 3.5%, #000 96.5%, transparent 100%),
+    linear-gradient(to bottom, transparent 0, #000 4%, #000 98%, transparent 100%);
+  mask-composite: intersect;
+  border-image-source: var(--moldura-garagem);
+  border-image-slice: 382 348 122 345;
+  border-image-repeat: stretch;
+}
+
+.garagem[data-alto] {
+  position: relative;
+}
+
+/* O letreiro "BOX 01" na faixa da fachada da foto (por volta de 9% da altura da foto): tubo de neon aceso. */
+.garagem__letreiro {
+  position: absolute;
+  left: 50%;
+  top: calc((140 - 382) * var(--fio));
+  translate: -50% -50%;
+  font-family: var(--fonte-titulo);
+  font-size: clamp(0.7rem, 1.1cqw, 1.2rem);
+  font-weight: 800;
+  letter-spacing: 0.4em;
+  padding-left: 0.4em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--tinta);
+  text-shadow:
+    0 0 4px var(--neon),
+    0 0 14px var(--neon),
+    0 0 32px var(--neon-forte);
+}
+
+/* O vão: onde a experiência mora, no escuro de dentro da garagem. overflow: clip corta o portão que sobe sem virar
+   um contêiner de rolagem. */
+.garagem__vao {
+  position: relative;
+  overflow: clip;
+  background: var(--preto);
+}
+
+/* A luz de dentro: um cone azul descendo do teto, que acende conforme o portão sobe. */
+.garagem__luz {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 60% 45% at 50% 0%, color-mix(in srgb, var(--neon) 16%, transparent), transparent 75%);
+  pointer-events: none;
+}
+
+.garagem__interior {
+  position: relative;
+  padding: clamp(1.75rem, 5vh, 3rem) clamp(1rem, 3vw, 2.5rem) 0;
+}
+
+/* O trilho do portão cobre o vão inteiro. */
+.portao-trilho {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* O portão: a foto do portão, cobrindo o vão (cover), presa pelo topo. */
+.portao {
+  position: absolute;
+  inset: 0;
+  background: var(--portao-garagem) center top / cover no-repeat, var(--preto);
+}
+
+.portao__dica {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1.25rem;
+  text-align: center;
+  font-family: var(--fonte-codigo);
+  font-size: 0.6875rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--tinta);
+  text-shadow: 0 0 8px var(--preto);
+}
+
+/* A fresta: a luz de dentro vazando por baixo do portão enquanto ele sobe. */
+.portao__fresta {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 18px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--neon) 55%, transparent), transparent);
+}
+
+/* Dentro do box, a grade de duas colunas que a experiência tinha antes. */
+.marco__grade {
   display: grid;
   grid-template-columns: minmax(9rem, 13rem) minmax(0, 1fr);
   gap: clamp(1.25rem, 4vw, 4rem);
@@ -691,107 +833,37 @@
   to   { transform: skewY(5deg) scaleX(1); }
 }
 
-/* ---- O painel de instrumentos ---- */
+/* ---- Os indicadores (os números da experiência) ---- */
 .painel {
   display: flex;
   flex-wrap: wrap;
-  gap: clamp(1.25rem, 3vw, 2.5rem);
-  margin: 1.5rem 0 0.75rem;
+  gap: clamp(1.25rem, 3.5vw, 3rem);
+  margin: 1.25rem 0 0.75rem;
 }
 
-.mostrador {
+/* O valor grande em neon com um filete neon à esquerda, e a legenda embaixo. */
+.indicador {
   display: grid;
-  justify-items: center;
-  gap: 0.4rem;
-  width: clamp(9rem, 12vw, 11rem);
+  gap: 0.35rem;
+  padding-left: 0.9rem;
+  border-left: 2px solid var(--neon);
 }
 
-/* A caixa quadrada do mostrador: a escala em SVG atrás, o ponteiro, o eixo e o número por cima. Um halo azul por
-   dentro imita a iluminação do painel à noite. */
-.mostrador__caixa {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--neon) 14%, transparent), transparent 68%);
-}
-
-.mostrador__escala {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.mostrador__arco {
-  fill: none;
-  stroke: color-mix(in srgb, var(--neon) 45%, transparent);
-  stroke-width: 1.5;
-  stroke-linecap: round;
-}
-
-.mostrador__arco--vermelho,
-.mostrador__marca--vermelha {
-  stroke: #ff3b3b;
-}
-
-.mostrador__marca {
-  stroke: var(--tinta);
-  stroke-width: 1.2;
-  stroke-linecap: round;
-}
-
-/* O ponteiro: uma agulha fina que nasce no centro e aponta para cima; o rotate do Motion gira ela em volta do centro. */
-.mostrador__ponteiro {
-  position: absolute;
-  left: calc(50% - 1px);
-  bottom: 50%;
-  width: 2px;
-  height: 40%;
-  border-radius: 2px;
-  background: linear-gradient(to top, #ff3b3b 0%, #ff6a3b 100%);
-  box-shadow: 0 0 8px rgb(255 59 59 / 0.7);
-  transform-origin: 50% 100%;
-}
-
-.mostrador__eixo {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 10px;
-  height: 10px;
-  translate: -50% -50%;
-  border-radius: 50%;
-  background: var(--preto);
-  border: 2px solid var(--tinta);
-}
-
-/* O número digital, embaixo do eixo, onde fica o visor do conta-giros. */
-.mostrador__valor {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 62%;
-  text-align: center;
+.indicador strong {
   font-family: var(--fonte-titulo);
-  font-size: clamp(1.5rem, 2.2vw, 2rem);
-  font-weight: 800;
+  font-size: clamp(2.25rem, 3.6vw, 3.5rem);
+  font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   color: var(--neon);
-  text-shadow: 0 0 14px color-mix(in srgb, var(--neon) 45%, transparent);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--neon) 35%, transparent);
 }
 
-.mostrador__legenda {
-  max-width: 18ch;
-  text-align: center;
-  font-family: var(--fonte-codigo);
-  font-size: 0.6875rem;
-  letter-spacing: 0.06em;
+.indicador > span {
+  max-width: 20ch;
+  font-size: 0.8125rem;
   line-height: 1.4;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--tinta) 60%, transparent);
+  color: color-mix(in srgb, var(--tinta) 65%, transparent);
 }
 
 .marco__lado {
@@ -1443,7 +1515,7 @@
     text-align: left;
   }
 
-  .marco {
+  .marco__grade {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
@@ -1654,10 +1726,17 @@
   align-self: center;
 }
 
-.stack__garagem {
-  min-height: 0;
+/* A pista do Charger em Projetos: uma faixa de altura zero colada na borda de cima do card (a moldura neon avança
+   40 px para fora do card; o carro apoia os pneus nela). É o container das medidas do carro. */
+.charger-pista {
+  position: relative;
   height: 0;
-  margin-top: clamp(3rem, 8vh, 5rem);
+  container-type: inline-size;
+  --recuo-borda: 16px;
+  --folga-fim: clamp(1rem, 2.5vw, 2.25rem);
+  --largura-carro: clamp(110px, 10vw, 170px);
+  top: 18px;
+  z-index: 2;
 }
 
 @media (max-width: 760px) {
