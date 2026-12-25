@@ -1891,11 +1891,204 @@
 }
 
 /* O circuito: o asfalto largo, a faixa tracejada no meio, e o rastro neon por cima, com a ponta arredondada. */
-.volta__pista {
-  display: block;
+/* O palco: dá a distância da câmera (perspective) para o 3D da pista, que gira dentro dele. */
+.volta__palco {
+  position: relative;
+  perspective: 1400px;
+  aspect-ratio: 2.6 / 1;
+  display: grid;
+  place-items: center;
+}
+
+/* O mundo: o plano que inclina e gira (o transform vem do JS a cada quadro). preserve-3d mantém a profundidade dos
+   filhos (as camadas e o chão em translateZ); sem ele o navegador achataria tudo num plano só. */
+.volta__mundo {
+  position: relative;
+  width: 64%;
+  aspect-ratio: 640 / 290;
+  transform-style: preserve-3d;
+  transform: rotateX(58deg) rotateZ(-20deg);
+}
+
+.volta__pista,
+.volta__camada {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: auto;
+  height: 100%;
   overflow: visible;
+}
+
+/* A pista do holograma: o asfalto vira um vidro azulado translúcido, e a faixa e o rastro brilham furta-cor. */
+.volta__pista {
+  animation: holograma-tremor 6s steps(1) infinite;
+}
+
+.volta__pista .volta__asfalto {
+  stroke: color-mix(in srgb, var(--neon) 14%, transparent);
+}
+
+.volta__pista .volta__rastro {
+  stroke: url(#holograma);
+}
+
+.volta__camada path {
+  fill: none;
+  stroke: var(--neon);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+/* O chão: uma grade fina que some num círculo, bem abaixo da pista. */
+.volta__chao {
+  position: absolute;
+  inset: -25% -10%;
+  transform: translateZ(-70px);
+  background:
+    linear-gradient(color-mix(in srgb, var(--neon) 22%, transparent) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, color-mix(in srgb, var(--neon) 22%, transparent) 1px, transparent 1px) 0 0 / 28px 28px;
+  mask-image: radial-gradient(closest-side, #000 30%, transparent);
+  opacity: 0.55;
+}
+
+/* As linhas de varredura por cima de tudo, descendo devagar, e um piscar raro: o que denuncia um holograma. */
+.volta__varredura {
+  position: absolute;
+  inset: 0;
+  z-index: 3000;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, color-mix(in srgb, var(--neon) 7%, transparent) 0 1px, transparent 1px 4px);
+  mask-image: radial-gradient(closest-side, #000 50%, transparent);
+  animation: holograma-varredura 5s linear infinite;
+}
+
+@keyframes holograma-varredura {
+  to { background-position: 0 40px; }
+}
+
+@keyframes holograma-tremor {
+  0%, 100% { opacity: 1; }
+  91% { opacity: 0.55; }
+  92% { opacity: 1; }
+  94% { opacity: 0.75; }
+  95% { opacity: 1; }
+}
+
+/* As legendas: HTML por cima, sempre de pé; a posição, a opacidade e a ordem vêm do JS. */
+.volta__legenda {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  justify-items: center;
+  padding-bottom: 0.6rem;
+  white-space: nowrap;
+  cursor: default;
+  will-change: transform;
+}
+
+/* A área do ponto, abaixo da legenda (onde a legenda é ancorada): um círculo invisível, fácil de acertar com o mouse. */
+.volta__alvo {
+  position: absolute;
+  left: 50%;
+  bottom: -14px;
+  width: 28px;
+  height: 28px;
+  translate: -50% 0;
+  border-radius: 50%;
+}
+
+.volta__legenda--aberta .volta__titulo {
+  color: var(--neon);
+}
+
+/* O balão: um cartão de vidro azulado acima da legenda, com borda neon, cantos e o mesmo brilho do holograma. */
+.balao {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: 50%;
+  translate: -50% 0;
+  transform-origin: 50% 100%;
+  display: grid;
+  gap: 0.35rem;
+  width: max-content;
+  max-width: 19rem;
+  padding: 0.85rem 1rem 0.95rem;
+  border: 1px solid color-mix(in srgb, var(--neon) 55%, transparent);
+  border-radius: 8px;
+  background:
+    linear-gradient(120deg, transparent 35%, color-mix(in srgb, var(--neon) 10%, transparent) 50%, transparent 65%),
+    color-mix(in srgb, var(--preto) 88%, var(--neon-forte));
+  box-shadow: 0 0 24px color-mix(in srgb, var(--neon) 25%, transparent), inset 0 0 18px color-mix(in srgb, var(--neon) 8%, transparent);
+  backdrop-filter: blur(6px);
+  white-space: normal;
+  text-align: left;
+}
+
+/* A setinha do balão, apontando para o ponto. */
+.balao::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  translate: -50% -50%;
+  rotate: 45deg;
+  border-right: 1px solid color-mix(in srgb, var(--neon) 55%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--neon) 55%, transparent);
+  background: color-mix(in srgb, var(--preto) 88%, var(--neon-forte));
+}
+
+.balao__tipo {
+  font-family: var(--fonte-codigo);
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--neon);
+}
+
+.balao__titulo {
+  font-family: var(--fonte-titulo);
+  font-size: 1.05rem;
+  line-height: 1.25;
+  color: var(--tinta);
+}
+
+.balao__detalhe {
+  font-size: 0.8125rem;
+  color: color-mix(in srgb, var(--tinta) 65%, transparent);
+}
+
+.balao__link {
+  justify-self: start;
+  margin-top: 0.2rem;
+  font-size: 0.8125rem;
+  color: var(--neon);
+}
+
+.volta__legenda .volta__ano {
+  font-family: var(--fonte-codigo);
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  color: color-mix(in srgb, var(--tinta) 40%, transparent);
+  transition: color 0.4s;
+}
+
+.volta__legenda .volta__titulo {
+  font-family: var(--fonte-titulo);
+  font-size: clamp(0.85rem, 1.05vw, 1.05rem);
+  font-weight: 700;
+  color: color-mix(in srgb, var(--tinta) 40%, transparent);
+  transition: color 0.4s;
+}
+
+.volta__legenda--acesa .volta__ano {
+  color: var(--neon);
+}
+
+.volta__legenda--acesa .volta__titulo {
+  color: var(--tinta);
 }
 
 .volta__asfalto,
@@ -1929,24 +2122,6 @@
   stroke-width: 1;
 }
 
-.volta__marca text {
-  transition: fill 0.4s;
-}
-
-.volta__ano {
-  font-family: var(--fonte-codigo);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  fill: color-mix(in srgb, var(--tinta) 40%, transparent);
-}
-
-.volta__titulo {
-  font-family: var(--fonte-titulo);
-  font-size: 14px;
-  font-weight: 700;
-  fill: color-mix(in srgb, var(--tinta) 40%, transparent);
-}
-
 .volta__marca circle {
   transition: fill 0.4s, stroke 0.4s;
 }
@@ -1957,13 +2132,7 @@
   stroke: var(--tinta);
 }
 
-.volta__marca--acesa .volta__ano {
-  fill: var(--neon);
-}
 
-.volta__marca--acesa .volta__titulo {
-  fill: var(--tinta);
-}
 
 .volta__carro circle {
   fill: var(--tinta);
@@ -1981,155 +2150,102 @@
   50% { opacity: 1; transform: scale(1.15); }
 }
 
-/* As licenças: cartões lado a lado, com profundidade para o giro de entrada. */
-.licencas {
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-  gap: clamp(1rem, 2.5vw, 1.75rem);
-  margin: 0;
-  padding: 0;
-  perspective: 1200px;
-}
-
-/* Um cartão: fundo preto, borda fina, a faixa neon da emissora no topo e um brilho diagonal, como plástico. */
-.licenca {
-  position: relative;
-  overflow: hidden;
-  border: 1px solid var(--linha);
-  border-radius: 10px;
-  background:
-    linear-gradient(120deg, transparent 40%, color-mix(in srgb, var(--neon) 7%, transparent) 50%, transparent 60%),
-    var(--preto);
-  transform-origin: 0% 50%;
-}
-
-.licenca__faixa {
-  display: flex;
-  justify-content: space-between;
-  padding: 0.5rem 0.9rem;
-  background: linear-gradient(90deg, var(--neon-forte), var(--neon));
-  font-family: var(--fonte-codigo);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--preto);
-}
-
-.licenca__corpo {
-  display: flex;
-  gap: 1rem;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding: 1rem 0.9rem 1.1rem;
-}
-
-.licenca__dados {
-  display: grid;
-  gap: 0.3rem;
-}
-
-.licenca__emissor {
-  font-family: var(--fonte-codigo);
-  font-size: 0.6875rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--neon);
-}
-
-.licenca__curso {
-  font-family: var(--fonte-titulo);
-  font-size: clamp(1.15rem, 1.6vw, 1.4rem);
-  line-height: 1.15;
-  color: var(--tinta);
-}
-
-.licenca__campos {
-  display: flex;
-  gap: 1.25rem;
-  margin: 0.6rem 0 0;
-}
-
-.licenca__campos dt {
-  font-family: var(--fonte-codigo);
-  font-size: 0.625rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--tinta) 50%, transparent);
-}
-
-.licenca__campos dd {
-  margin: 0.15rem 0 0;
-  font-size: 0.8125rem;
-  color: var(--tinta);
-}
-
-/* O selo: um círculo com borda dupla neon e a sigla da emissora, levemente girado como um carimbo. */
-.licenca__selo {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 3.25rem;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  border: 2px solid var(--neon);
-  box-shadow: inset 0 0 0 3px var(--preto), inset 0 0 0 4px color-mix(in srgb, var(--neon) 50%, transparent);
-  font-family: var(--fonte-titulo);
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: var(--neon);
-  transform: rotate(-12deg);
-}
-
-.volta__lista {
-  display: none;
-}
-
 @media (max-width: 760px) {
   .graduacao__grade {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .volta__marca text {
+  .volta__legenda {
     display: none;
   }
 
-  .volta__lista {
-    list-style: none;
-    display: grid;
-    gap: 0.45rem;
-    margin: 1rem 0 0;
-    padding: 0;
-  }
-
-  .volta__lista li {
-    display: flex;
-    gap: 0.75rem;
-    font-size: 0.9375rem;
-    color: color-mix(in srgb, var(--tinta) 45%, transparent);
-    transition: color 0.4s;
-  }
-
-  .volta__lista span {
-    font-family: var(--fonte-codigo);
-    font-size: 0.75rem;
-    letter-spacing: 0.08em;
-    line-height: 1.6;
-  }
-
-  .volta__lista .volta__item--aceso {
-    color: var(--tinta);
-  }
-
-  .volta__lista .volta__item--aceso span {
-    color: var(--neon);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .volta__carro .volta__halo {
+  .volta__carro .volta__halo,
+  .volta__pista,
+  .volta__varredura {
     animation: none;
+  }
+}
+
+/* A formação por escrito, embaixo da pista: quatro colunas compactas, separadas por filetes. */
+.formacoes {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  margin: 0;
+  padding: 1.5rem 0 0;
+  border-top: 1px solid var(--linha);
+}
+
+.formacao {
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+  padding: 0 clamp(1rem, 2vw, 1.75rem);
+  border-left: 1px solid var(--linha);
+}
+
+.formacao:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.formacao__tipo {
+  font-family: var(--fonte-codigo);
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--neon);
+}
+
+.formacao__tipo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  /* A mesma altura em todas as colunas, com ou sem o selo, para os nomes ficarem alinhados. */
+  min-height: 1.4rem;
+}
+
+/* O selo AWS: a sigla em branco num contorno fino neon, do mesmo tamanho do rótulo. */
+.formacao__selo {
+  padding: 0.05rem 0.4rem;
+  border: 1px solid color-mix(in srgb, var(--neon) 60%, transparent);
+  border-radius: 3px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--tinta);
+}
+
+.formacao__nome {
+  font-family: var(--fonte-titulo);
+  font-size: clamp(1rem, 1.25vw, 1.2rem);
+  line-height: 1.25;
+  color: var(--tinta);
+}
+
+.formacao__detalhe {
+  font-size: 0.8125rem;
+  color: color-mix(in srgb, var(--tinta) 60%, transparent);
+}
+
+@media (max-width: 760px) {
+  .formacoes {
+    gap: 1.25rem;
+  }
+
+  .formacao {
+    padding: 0;
+    border-left: 0;
+  }
+
+  /* No celular a pista fica pequena e serve só de imagem; a lista logo abaixo é que informa. */
+  .volta__palco {
+    aspect-ratio: 1.6 / 1;
+  }
+
+  .volta__mundo {
+    width: 88%;
   }
 }

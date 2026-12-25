@@ -3,6 +3,7 @@ import {
   animate,
   AnimatePresence,
   motion,
+  useAnimationFrame,
   useInView,
   useMotionValue,
   useMotionValueEvent,
@@ -867,14 +868,38 @@ const CIRCUITO =
 
 /** Os marcos da trajetória, em ordem, e onde cada um fica na volta (fração do traçado, de 0 a 1). */
 const MARCOS_DA_TRAJETORIA = [
-  { em: 0.07, ano: '2023', titulo: 'Engenharia de Software' },
-  { em: 0.25, ano: '2025', titulo: 'Cloud Developing' },
-  { em: 0.43, ano: '2025', titulo: 'Generative AI' },
-  { em: 0.63, ano: '2026', titulo: 'Cloud Security' },
-  { em: 0.84, ano: '2026', titulo: 'Artigo Qualis B1' },
+  { em: 0.07, ano: '2023', titulo: 'Engenharia de Software', balao: () => balaoDaFormacao(0, 'Graduação') },
+  { em: 0.25, ano: '2025', titulo: 'Cloud Developing', balao: () => balaoDaFormacao(3, 'Certificação') },
+  { em: 0.43, ano: '2025', titulo: 'Generative AI', balao: () => balaoDaFormacao(2, 'Certificação') },
+  { em: 0.63, ano: '2026', titulo: 'Cloud Security', balao: () => balaoDaFormacao(1, 'Certificação') },
+  {
+    em: 0.84,
+    ano: '2026',
+    titulo: 'Artigo Qualis B1',
+    balao: (): Balao => ({ tipo: 'Publicação · Qualis B1', titulo: publicacao.titulo, detalhe: 'Artigo científico publicado', url: publicacao.url }),
+  },
 ]
+
+/** O que o balão de um marco mostra: o tipo (a faixa de cima), o título, uma linha de detalhe e, se houver, um link. */
+type Balao = { tipo: string; titulo: string; detalhe: string; url?: string }
+
+/** O balão de um item da formação (o curso ou uma certificação), lido dos dados do currículo. */
+function balaoDaFormacao(indice: number, tipo: string): Balao {
+  const f = formacao[indice]
+  return { tipo: `${tipo} · ${f.lugar}`, titulo: f.papel, detalhe: periodo(f) }
+}
 /** Até onde o carro anda: um pouco depois do último marco. */
 const FIM_DA_TRAJETORIA = 0.9
+/** O 3D da pista: a inclinação (como a câmera olhando de cima, na diagonal), a distância da câmera (perspective) e a
+ *  velocidade do giro, em graus por segundo (12 = uma volta a cada 30 s). */
+const INCLINACAO = 58
+const DISTANCIA_DA_CAMERA = 1400
+const GIRO_POR_SEGUNDO = 12
+/** O centro do quadro do SVG (viewBox -20 -20 640 290), em volta do qual a pista gira. */
+const CENTRO_DA_PISTA = { x: 300, y: 125 }
+/** O holograma: quantas cópias do contorno empilhadas abaixo da pista (a espessura) e a distância entre elas, em px. */
+const CAMADAS = 9
+const ENTRE_CAMADAS = 4
 
 /**
  * A trajetória de aprendizado como uma volta no circuito: cada marco (o curso, as certificações, o artigo) é um ponto
@@ -892,6 +917,73 @@ function VoltaNaPista() {
   const [pontos, setPontos] = useState<{ x: number; y: number }[]>([])
   // Quantos marcos o carro já passou: só muda 5 vezes na volta toda, então pode ser estado do React.
   const [passados, setPassados] = useState(reduzido ? MARCOS_DA_TRAJETORIA.length : 0)
+  // O marco com o balão aberto (o mouse em cima do ponto ou da legenda dele); null = nenhum.
+  const [aberto, setAberto] = useState<number | null>(null)
+  // A mesma informação numa ref, para o loop de quadros ler sem depender do React.
+  const abertoRef = useRef<number | null>(null)
+  const abrir = (i: number | null) => {
+    abertoRef.current = i
+    setAberto(i)
+  }
+  // O balão fica aberto depois que o mouse sai: fecha ao abrir outro, ao clicar em qualquer lugar fora das legendas
+  // (closest procura, do elemento clicado para cima, um ancestral com a classe) ou com Esc.
+  useEffect(() => {
+    if (aberto === null) return
+    const fora = (e: PointerEvent) => {
+      if (!(e.target as Element).closest('.volta__legenda')) abrir(null)
+    }
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') abrir(null)
+    }
+    document.addEventListener('pointerdown', fora)
+    document.addEventListener('keydown', tecla)
+    return () => {
+      document.removeEventListener('pointerdown', fora)
+      document.removeEventListener('keydown', tecla)
+    }
+  }, [aberto])
+
+  // O giro. O ângulo vive numa ref (não em estado: muda 60 vezes por segundo e não deve renderizar o React) e anda a
+  // cada quadro, sempre (menos com menos movimento): o balão aberto acompanha o ponto dele enquanto a pista gira.
+  const svg = useRef<SVGSVGElement>(null)
+  const legendas = useRef<(HTMLSpanElement | null)[]>([])
+  const angulo = useRef(-20)
+  useAnimationFrame((_, delta) => {
+    const el = svg.current
+    if (!el) return
+    if (!reduzido) angulo.current = (angulo.current + (GIRO_POR_SEGUNDO * delta) / 1000) % 360
+    // O giro vai no "mundo" (o pai da pista com as camadas e o chão), que mantém o 3D dos filhos (preserve-3d).
+    const mundo = el.parentElement!
+    mundo.style.transform = `rotateX(${INCLINACAO}deg) rotateZ(${angulo.current}deg)`
+
+    // As legendas são HTML por cima da pista, sempre de pé. Para cada marco, faz a mesma conta que o navegador faz no
+    // 3D: gira o ponto no plano (rotateZ), inclina (rotateX: o y encurta e vira profundidade z) e aplica a perspectiva
+    // (o que está mais perto fica maior e mais afastado do centro).
+    const escala = el.clientWidth / 640
+    // A pista fica centrada no palco (display: grid; place-items: center), então o centro dela é o centro do palco.
+    const palco = mundo.parentElement!
+    const cx = palco.clientWidth / 2
+    const cy = palco.clientHeight / 2
+    const a = (angulo.current * Math.PI) / 180
+    const t = (INCLINACAO * Math.PI) / 180
+    pontos.forEach((pt, i) => {
+      const legenda = legendas.current[i]
+      if (!legenda) return
+      const dx = (pt.x - CENTRO_DA_PISTA.x) * escala
+      const dy = (pt.y - CENTRO_DA_PISTA.y) * escala
+      const x = dx * Math.cos(a) - dy * Math.sin(a)
+      const y = dx * Math.sin(a) + dy * Math.cos(a)
+      const z = y * Math.sin(t)
+      const perto = DISTANCIA_DA_CAMERA / (DISTANCIA_DA_CAMERA - z)
+      legenda.style.transform = `translate(${cx + x * perto}px, ${cy + y * Math.cos(t) * perto}px) translate(-50%, -100%)`
+      // O que está no fundo fica mais apagado, e o da frente passa por cima.
+      // (o marco com o balão aberto fica inteiro, para o balão não sair apagado).
+      const fundo = 0.45 + 0.55 * Math.min(1, Math.max(0, (z / escala + 140) / 280))
+      legenda.style.opacity = String(i === abertoRef.current ? 1 : fundo)
+      // O marco com o balão aberto fica por cima de todos (o balão não pode ficar atrás de outra legenda).
+      legenda.style.zIndex = String(i === abertoRef.current ? 2500 : Math.round(z + 1000))
+    })
+  })
 
   const posicionar = (f: number) => {
     const p = caminho.current
@@ -925,7 +1017,34 @@ function VoltaNaPista() {
 
   return (
     <div className="volta" ref={caixa}>
-      <svg className="volta__pista" viewBox="-20 -20 640 290" role="img" aria-label="Trajetória de aprendizado">
+      <div className="volta__palco">
+      <span className="volta__varredura" aria-hidden="true" />
+      <div className="volta__mundo">
+      {/* O chão: uma grade que some nas bordas, bem abaixo da pista, como a base de um projetor de holograma. */}
+      <span className="volta__chao" aria-hidden="true" />
+      {/* A espessura: cópias do contorno empilhadas para baixo (translateZ), cada vez mais apagadas. */}
+      {Array.from({ length: CAMADAS }, (_, i) => (
+        <svg
+          key={i}
+          className="volta__camada"
+          viewBox="-20 -20 640 290"
+          aria-hidden="true"
+          style={{ transform: `translateZ(${-(i + 1) * ENTRE_CAMADAS}px)`, opacity: 0.5 * (1 - i / CAMADAS) }}
+        >
+          <path d={CIRCUITO} />
+        </svg>
+      ))}
+      <svg className="volta__pista" ref={svg} viewBox="-20 -20 640 290" role="img" aria-label="Trajetória de aprendizado">
+        {/* O brilho furta-cor do holograma: um degradê que corre ao longo do traçado. */}
+        <defs>
+          <linearGradient id="holograma" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="var(--neon)" />
+            <stop offset="45%" stopColor="#c8f1ff" />
+            <stop offset="70%" stopColor="var(--neon-forte)" />
+            <stop offset="100%" stopColor="#a98bff" />
+            <animateTransform attributeName="gradientTransform" type="rotate" from="0 0.5 0.5" to="360 0.5 0.5" dur="8s" repeatCount="indefinite" />
+          </linearGradient>
+        </defs>
         <path className="volta__asfalto" d={CIRCUITO} />
         <path className="volta__faixa" d={CIRCUITO} ref={caminho} />
         <motion.path className="volta__rastro" d={CIRCUITO} style={{ pathLength: progresso }} />
@@ -936,118 +1055,103 @@ function VoltaNaPista() {
             )),
           )}
         </g>
-        {/* Os marcos: um ponto na pista e a legenda (ano e título), acima do ponto, ou abaixo na reta de baixo. */}
-        {pontos.map((pt, i) => {
-          const m = MARCOS_DA_TRAJETORIA[i]
-          // Nas laterais do circuito, a legenda vai para o lado de dentro (senão ficaria em cima da pista); na reta de
-          // baixo, abaixo do ponto; no resto, acima.
-          const lado = pt.x > 520 ? 'end' : pt.x < 80 ? 'start' : null
-          const embaixo = pt.y > 160
-          const x = lado === 'end' ? -18 : lado === 'start' ? 18 : 0
-          const [yAno, yTitulo] = lado ? [-4, 12] : embaixo ? [30, 45] : [-30, -15]
-          return (
-            <g key={m.titulo} className={`volta__marca${i < passados ? ' volta__marca--acesa' : ''}`} transform={`translate(${pt.x} ${pt.y})`}>
-              <circle r="5" />
-              <text className="volta__ano" x={x} y={yAno} textAnchor={lado ?? 'middle'}>
-                {m.ano}
-              </text>
-              <text className="volta__titulo" x={x} y={yTitulo} textAnchor={lado ?? 'middle'}>
-                {m.titulo}
-              </text>
-            </g>
-          )
-        })}
+        {/* Os marcos: só o ponto na pista; a legenda é HTML, por cima (logo abaixo). */}
+        {pontos.map((pt, i) => (
+          <g
+            key={MARCOS_DA_TRAJETORIA[i].titulo}
+            className={`volta__marca${i < passados ? ' volta__marca--acesa' : ''}`}
+            transform={`translate(${pt.x} ${pt.y})`}
+          >
+            <circle r="6" />
+          </g>
+        ))}
         <g ref={carro} className="volta__carro">
           <circle r="11" className="volta__halo" />
           <circle r="5" />
         </g>
       </svg>
-      {/* No celular a pista fica pequena demais para as legendas: elas viram esta lista, que acende junto. */}
-      <ol className="volta__lista" aria-hidden="true">
-        {MARCOS_DA_TRAJETORIA.map((m, i) => (
-          <li key={m.titulo} className={i < passados ? 'volta__item--aceso' : undefined}>
-            <span>{m.ano}</span> {m.titulo}
-          </li>
-        ))}
-      </ol>
+      </div>
+      {MARCOS_DA_TRAJETORIA.map((m, i) => (
+        <span
+          key={m.titulo}
+          ref={(el) => {
+            legendas.current[i] = el
+          }}
+          className={`volta__legenda${i < passados ? ' volta__legenda--acesa' : ''}${i === aberto ? ' volta__legenda--aberta' : ''}`}
+          onPointerEnter={() => abrir(i)}
+        >
+          {/* O balão: nasce do ponto, crescendo de baixo para cima, e some ao tirar o mouse. */}
+          <AnimatePresence>
+            {i === aberto && <BalaoDoMarco balao={m.balao()} />}
+          </AnimatePresence>
+          <span className="volta__ano">{m.ano}</span>
+          <span className="volta__titulo">{m.titulo}</span>
+          {/* A área do ponto, logo abaixo da legenda: é onde o ponto da pista aparece na tela. */}
+          <span className="volta__alvo" aria-hidden="true" />
+        </span>
+      ))}
+      </div>
     </div>
   )
 }
 
 /**
- * Uma certificação como licença de piloto: a faixa da emissora, o número, o curso, quem é o titular e a validade, com
- * um selo. Entra girando de lado (rotateY), uma depois da outra, como cartões sendo virados na mesa.
+ * O balão de um marco da trajetória: um cartão holográfico acima da legenda, com o tipo, o título e o detalhe. Entra
+ * crescendo a partir de baixo (scale com a origem embaixo, onde está o ponto) e sai do mesmo jeito.
  */
-function Licenca({ cert, numero }: { cert: Marco; numero: number }) {
+function BalaoDoMarco({ balao }: { balao: Balao }) {
   return (
-    <motion.li
-      className="licenca"
-      variants={{
-        oculto: { opacity: 0, rotateY: -35, y: 20 },
-        visivel: { opacity: 1, rotateY: 0, y: 0, transition: { duration: 0.7, ease: [0.2, 0.8, 0.2, 1] } },
-      }}
+    <motion.span
+      className="balao"
+      role="tooltip"
+      initial={{ opacity: 0, scale: 0.85, y: 8 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.9, y: 6 }}
+      transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
     >
-      <div className="licenca__faixa">
-        <span>Licença de piloto</span>
-        <span>Nº {doisDigitos(numero)}</span>
-      </div>
-      <div className="licenca__corpo">
-        <div className="licenca__dados">
-          <span className="licenca__emissor">{cert.lugar}</span>
-          <strong className="licenca__curso">{cert.papel}</strong>
-          <dl className="licenca__campos">
-            <div>
-              <dt>Titular</dt>
-              <dd>Carlos Murilo</dd>
-            </div>
-            <div>
-              <dt>Período</dt>
-              <dd>{periodo(cert)}</dd>
-            </div>
-          </dl>
-        </div>
-        <span className="licenca__selo" aria-hidden="true">
-          AWS
-        </span>
-      </div>
-    </motion.li>
+      <span className="balao__tipo">{balao.tipo}</span>
+      <strong className="balao__titulo">{balao.titulo}</strong>
+      <span className="balao__detalhe">{balao.detalhe}</span>
+      {balao.url && (
+        <a className="balao__link" href={balao.url} target="_blank" rel="noreferrer">
+          Ler o artigo ↗
+        </a>
+      )}
+    </motion.span>
   )
 }
 
 export function Formacao() {
   const [graduacao, ...certificados] = formacao
-  const reduzido = useReducedMotion()
   return (
     <Capitulo id="educacao" numero="06" titulo="Educação">
       <motion.div className="educacao" variants={grupo}>
         <motion.article className="graduacao" variants={item}>
           <Regua indice="01" titulo="Trajetória" extra={graduacao.cidade} />
-          <div className="graduacao__grade">
-            <div className="graduacao__texto">
-              <h3 className="graduacao__lugar">{graduacao.lugar}</h3>
-              <p className="graduacao__curso">{graduacao.papel}</p>
-              <p className="graduacao__percentual">
-                <strong>{doisDigitos(MARCOS_DA_TRAJETORIA.length)}</strong> marcos na trajetória, do código à publicação
-              </p>
-            </div>
-            <VoltaNaPista />
-          </div>
+          <VoltaNaPista />
+          {/* A formação por escrito, sempre visível: quem passa os olhos lê o curso e as certificações sem precisar
+              passar o mouse na pista (e no celular, onde não existe hover). A pista é o efeito; esta lista é a fonte. */}
+          <ul className="formacoes">
+            <li className="formacao">
+              <span className="formacao__tipo">Graduação</span>
+              <strong className="formacao__nome">{graduacao.papel}</strong>
+              <span className="formacao__detalhe">{graduacao.lugar}</span>
+            </li>
+            {certificados.map((c) => (
+              <li key={c.papel} className="formacao">
+                {/* "AWS" num selo de contorno fino: discreto, mas é a primeira coisa que o olho pega na coluna. */}
+                <span className="formacao__tipo">
+                  Certificação <span className="formacao__selo">AWS</span>
+                </span>
+                <strong className="formacao__nome">{c.papel}</strong>
+                <span className="formacao__detalhe">
+                  {c.lugar} · {periodo(c)}
+                </span>
+              </li>
+            ))}
+          </ul>
         </motion.article>
 
-        <motion.article className="certificados" variants={item}>
-          <Regua indice="02" titulo="Certificações" extra={`${doisDigitos(certificados.length)} licenças`} />
-          <motion.ul
-            className="licencas"
-            variants={{ oculto: {}, visivel: { transition: { staggerChildren: 0.15 } } }}
-            initial={reduzido ? false : 'oculto'}
-            whileInView="visivel"
-            viewport={{ once: true, amount: 0.3 }}
-          >
-            {certificados.map((c, i) => (
-              <Licenca key={c.papel} cert={c} numero={i + 1} />
-            ))}
-          </motion.ul>
-        </motion.article>
       </motion.div>
     </Capitulo>
   )
