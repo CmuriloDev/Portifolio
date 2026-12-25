@@ -776,11 +776,99 @@
   background: linear-gradient(to bottom, color-mix(in srgb, var(--neon) 55%, transparent), transparent);
 }
 
-/* Dentro do box, a grade de duas colunas que a experiência tinha antes. */
+/* Dentro do box: a história à esquerda e a ficha técnica à direita, separadas por um filete. */
 .marco__grade {
   display: grid;
-  grid-template-columns: minmax(9rem, 13rem) minmax(0, 1fr);
-  gap: clamp(1.25rem, 4vw, 4rem);
+  grid-template-columns: minmax(0, 1.7fr) minmax(14rem, 1fr);
+  gap: clamp(1.5rem, 3.5vw, 3.5rem);
+}
+
+/* O conteúdo maior dentro do box (o box não cresce: o código encolhe tudo por igual para caber na tela, e as duas
+   colunas deixam o conteúdo mais baixo do que era numa coluna só). */
+.marco__grade .marco__lugar {
+  font-size: clamp(2.25rem, 4vw, 3.75rem);
+}
+
+.marco__grade .marco__papel {
+  font-size: 1.125rem;
+}
+
+.marco__grade .marco__resumo {
+  font-size: clamp(1.15rem, 1.4vw, 1.4rem);
+}
+
+.marco__grade .marco__feitos {
+  font-size: 1.0625rem;
+}
+
+.marco__cabeca {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.marco__cabeca .marco__agora {
+  margin-top: 0;
+}
+
+/* A ficha: os números em pilha e as ferramentas, com um filete neon fraco à esquerda. */
+.marco__ficha {
+  display: grid;
+  align-content: start;
+  gap: 2rem;
+  padding-left: clamp(1.25rem, 2.5vw, 2.25rem);
+  border-left: 1px solid var(--linha);
+}
+
+.marco__ficha .painel {
+  flex-direction: column;
+  margin: 0;
+  gap: 1.5rem;
+}
+
+.marco__ficha .indicador strong {
+  font-size: clamp(2.75rem, 4.5vw, 4.25rem);
+}
+
+.marco__ferramentas ul {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+}
+
+/* Cada ferramenta numa etiqueta de contorno fino, que acende no hover. */
+.marco__ferramentas li {
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--linha);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  color: color-mix(in srgb, var(--tinta) 80%, transparent);
+  transition: border-color 0.2s, color 0.2s;
+}
+
+.marco__ferramentas li:hover {
+  border-color: var(--neon);
+  color: var(--neon);
+}
+
+@media (max-width: 900px) {
+  .marco__grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .marco__ficha {
+    padding-left: 0;
+    border-left: 0;
+    border-top: 1px solid var(--linha);
+    padding-top: 1.5rem;
+  }
+
+  .marco__ficha .painel {
+    flex-direction: row;
+  }
 }
 
 /* ---- A placa de box (pit board) ---- */
@@ -1251,7 +1339,8 @@
 /* ---------- 06 · Educação ---------- */
 .educacao {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  /* Uma coluna: a volta na pista em largura toda, e as licenças embaixo, lado a lado. */
+  grid-template-columns: minmax(0, 1fr);
   gap: clamp(2rem, 5vw, 5rem);
   align-items: start;
 }
@@ -1765,4 +1854,282 @@
 
 @media (prefers-reduced-motion: reduce) {
   .bandeira { animation: none; }
+}
+
+/* ================= Educação: a volta na pista e as licenças ================= */
+
+.graduacao__grade {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: clamp(1.5rem, 4vw, 4rem);
+  align-items: center;
+}
+
+.graduacao__percentual {
+  margin: 1.25rem 0 0.25rem;
+  font-size: 0.875rem;
+  color: color-mix(in srgb, var(--tinta) 65%, transparent);
+}
+
+.graduacao__percentual strong {
+  display: block;
+  font-family: var(--fonte-titulo);
+  font-size: clamp(3rem, 6vw, 5rem);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--neon);
+  text-shadow: 0 0 22px color-mix(in srgb, var(--neon) 35%, transparent);
+}
+
+.graduacao__datas {
+  margin: 0;
+  font-family: var(--fonte-codigo);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--tinta) 55%, transparent);
+}
+
+/* O circuito: o asfalto largo, a faixa tracejada no meio, e o rastro neon por cima, com a ponta arredondada. */
+.volta__pista {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.volta__asfalto,
+.volta__faixa,
+.volta__rastro {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.volta__asfalto {
+  stroke: color-mix(in srgb, var(--tinta) 10%, var(--preto));
+  stroke-width: 22;
+}
+
+.volta__faixa {
+  stroke: color-mix(in srgb, var(--tinta) 35%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 6 8;
+}
+
+.volta__rastro {
+  stroke: var(--neon);
+  stroke-width: 3;
+  filter: drop-shadow(0 0 6px var(--neon));
+}
+
+.volta__marca circle {
+  fill: var(--preto);
+  stroke: color-mix(in srgb, var(--tinta) 55%, transparent);
+  stroke-width: 1;
+}
+
+.volta__marca text {
+  transition: fill 0.4s;
+}
+
+.volta__ano {
+  font-family: var(--fonte-codigo);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  fill: color-mix(in srgb, var(--tinta) 40%, transparent);
+}
+
+.volta__titulo {
+  font-family: var(--fonte-titulo);
+  font-size: 14px;
+  font-weight: 700;
+  fill: color-mix(in srgb, var(--tinta) 40%, transparent);
+}
+
+.volta__marca circle {
+  transition: fill 0.4s, stroke 0.4s;
+}
+
+/* O marco aceso: o carro já passou por ele. */
+.volta__marca--acesa circle {
+  fill: var(--neon);
+  stroke: var(--tinta);
+}
+
+.volta__marca--acesa .volta__ano {
+  fill: var(--neon);
+}
+
+.volta__marca--acesa .volta__titulo {
+  fill: var(--tinta);
+}
+
+.volta__carro circle {
+  fill: var(--tinta);
+}
+
+.volta__carro .volta__halo {
+  fill: color-mix(in srgb, var(--neon) 35%, transparent);
+  animation: volta-halo 1.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes volta-halo {
+  0%, 100% { opacity: 0.4; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+/* As licenças: cartões lado a lado, com profundidade para o giro de entrada. */
+.licencas {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: clamp(1rem, 2.5vw, 1.75rem);
+  margin: 0;
+  padding: 0;
+  perspective: 1200px;
+}
+
+/* Um cartão: fundo preto, borda fina, a faixa neon da emissora no topo e um brilho diagonal, como plástico. */
+.licenca {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--linha);
+  border-radius: 10px;
+  background:
+    linear-gradient(120deg, transparent 40%, color-mix(in srgb, var(--neon) 7%, transparent) 50%, transparent 60%),
+    var(--preto);
+  transform-origin: 0% 50%;
+}
+
+.licenca__faixa {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem 0.9rem;
+  background: linear-gradient(90deg, var(--neon-forte), var(--neon));
+  font-family: var(--fonte-codigo);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--preto);
+}
+
+.licenca__corpo {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 1rem 0.9rem 1.1rem;
+}
+
+.licenca__dados {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.licenca__emissor {
+  font-family: var(--fonte-codigo);
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--neon);
+}
+
+.licenca__curso {
+  font-family: var(--fonte-titulo);
+  font-size: clamp(1.15rem, 1.6vw, 1.4rem);
+  line-height: 1.15;
+  color: var(--tinta);
+}
+
+.licenca__campos {
+  display: flex;
+  gap: 1.25rem;
+  margin: 0.6rem 0 0;
+}
+
+.licenca__campos dt {
+  font-family: var(--fonte-codigo);
+  font-size: 0.625rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--tinta) 50%, transparent);
+}
+
+.licenca__campos dd {
+  margin: 0.15rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--tinta);
+}
+
+/* O selo: um círculo com borda dupla neon e a sigla da emissora, levemente girado como um carimbo. */
+.licenca__selo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid var(--neon);
+  box-shadow: inset 0 0 0 3px var(--preto), inset 0 0 0 4px color-mix(in srgb, var(--neon) 50%, transparent);
+  font-family: var(--fonte-titulo);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--neon);
+  transform: rotate(-12deg);
+}
+
+.volta__lista {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .graduacao__grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .volta__marca text {
+    display: none;
+  }
+
+  .volta__lista {
+    list-style: none;
+    display: grid;
+    gap: 0.45rem;
+    margin: 1rem 0 0;
+    padding: 0;
+  }
+
+  .volta__lista li {
+    display: flex;
+    gap: 0.75rem;
+    font-size: 0.9375rem;
+    color: color-mix(in srgb, var(--tinta) 45%, transparent);
+    transition: color 0.4s;
+  }
+
+  .volta__lista span {
+    font-family: var(--fonte-codigo);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    line-height: 1.6;
+  }
+
+  .volta__lista .volta__item--aceso {
+    color: var(--tinta);
+  }
+
+  .volta__lista .volta__item--aceso span {
+    color: var(--neon);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .volta__carro .volta__halo {
+    animation: none;
+  }
 }

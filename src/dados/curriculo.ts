@@ -279,7 +279,7 @@ export const formacao: Marco[] = [
   {
     tipo: 'formacao',
     lugar: 'iCEV · Instituto de Ensino Superior',
-    papel: 'Bacharelado em Engenharia de Software (8º período)',
+    papel: 'Bacharelado em Engenharia de Software',
     inicio: 'Ago. 2023',
     fim: 'Jun. 2027',
     cidade: 'Teresina, PI',

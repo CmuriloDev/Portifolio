@@ -19,7 +19,6 @@ import moldura from '../../photos/card-moldura.webp'
 import molduraGaragem from '../../photos/garagem-moldura.webp'
 import portaoGaragem from '../../photos/garagem-portao.webp'
 import type { CSSProperties } from 'react'
-import { andamento, duracaoEmMeses, duracaoPorExtenso } from '../dados/datas'
 import { lugares, usaFerramenta } from '../dados/uso'
 import Contador from './contador'
 import { grupo, item } from './variantes'
@@ -521,40 +520,34 @@ function Garagem({ indice, children }: { indice: number; children: ReactNode }) 
   )
 }
 
-function MarcoExperiencia({ marco, indice, ultimo }: { marco: Marco; indice: number; ultimo: boolean }) {
+function MarcoExperiencia({ marco, indice }: { marco: Marco; indice: number }) {
   const atual = !marco.fim
-  // A luz do trilho: enche de cima para baixo enquanto o marco passa pela tela (do topo dele a 65% da altura da tela
-  // até o fim dele chegar lá). useScroll mede esse trecho de 0 a 1, e o scaleY da luz segue.
-  const lado = useRef<HTMLDivElement>(null)
-  const { scrollYProgress } = useScroll({ target: lado, offset: ['start 65%', 'end 65%'] })
-  // O nó acende quando a luz chega nele (no começo do trecho).
-  const noAceso = useTransform(scrollYProgress, [0, 0.04], [0, 1])
-  // Com menos movimento não há box: a experiência aparece direto, e o painel liga ao entrar na tela.
+  // Com menos movimento não há box: a experiência aparece direto.
   const reduzido = useReducedMotion()
 
+  // Duas colunas: à esquerda a história (empresa, cargo, resumo e os feitos); à direita a ficha técnica (os números e
+  // as ferramentas), como a coluna de dados ao lado de uma reportagem.
   const conteudo = (
     <div className="marco__grade">
-      <div className="marco__lado" ref={lado}>
-        {!ultimo && <motion.span className="marco__luz" style={{ scaleY: scrollYProgress }} aria-hidden="true" />}
-        <span className="marco__no" aria-hidden="true">
-          <motion.span className="marco__no-aceso" style={{ opacity: noAceso }} />
-        </span>
-        {/* A placa de box (pit board): a posição, o período e o tempo, como a placa que a equipe mostra ao piloto. */}
-        <div className="pitboard">
-          <span className="pitboard__posicao">P{indice + 1}</span>
-          <span className="pitboard__linha">{periodo(marco)}</span>
-          <span className="pitboard__linha pitboard__linha--fraca">{duracaoPorExtenso(duracaoEmMeses(marco))}</span>
-        </div>
-        {atual && (
-          <span className="marco__agora">
-            <BandeiraQuadriculada /> Na pista
-          </span>
-        )}
-      </div>
       <div className="marco__corpo">
-        <p className="rotulo">{marco.cidade}</p>
+        <p className="rotulo marco__cabeca">
+          {marco.cidade}
+          {atual && (
+            <span className="marco__agora">
+              <BandeiraQuadriculada /> Na pista
+            </span>
+          )}
+        </p>
         <h3 className="marco__lugar">{marco.lugar}</h3>
         <p className="marco__papel">{marco.papel}</p>
+        {marco.resumo && <p className="marco__resumo">{marco.resumo}</p>}
+        <ol className="marco__feitos">
+          {marco.feitos.map((f, i) => (
+            <FeitoRevelado key={f} texto={f} indice={i} />
+          ))}
+        </ol>
+      </div>
+      <aside className="marco__ficha">
         {marco.numeros && (
           <div className="painel">
             {marco.numeros.map((n) => (
@@ -562,26 +555,23 @@ function MarcoExperiencia({ marco, indice, ultimo }: { marco: Marco; indice: num
             ))}
           </div>
         )}
-        {marco.resumo && <p className="marco__resumo">{marco.resumo}</p>}
-        <ol className="marco__feitos">
-          {marco.feitos.map((f, i) => (
-            <FeitoRevelado key={f} texto={f} indice={i} />
-          ))}
-        </ol>
-        {marco.tecnologias && <Tecnologias itens={marco.tecnologias} />}
-      </div>
+        {marco.tecnologias && (
+          <div className="marco__ferramentas">
+            <p className="rotulo">Ferramentas</p>
+            <ul>
+              {marco.tecnologias.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </aside>
     </div>
   )
 
   return (
     <motion.article className={`marco${atual ? ' marco--atual' : ''}`} variants={item}>
-      {reduzido ? (
-        conteudo
-      ) : (
-        <Garagem indice={indice}>
-          {conteudo}
-        </Garagem>
-      )}
+      {reduzido ? conteudo : <Garagem indice={indice}>{conteudo}</Garagem>}
     </motion.article>
   )
 }
@@ -652,7 +642,7 @@ export function Experiencia() {
     <Capitulo id="experiencia" numero="04" titulo="Experiência">
       <motion.div className="trajetoria" variants={grupo}>
         {experiencias.map((m, i) => (
-          <MarcoExperiencia key={m.lugar} marco={m} indice={i} ultimo={i === experiencias.length - 1} />
+          <MarcoExperiencia key={m.lugar} marco={m} indice={i} />
         ))}
       </motion.div>
     </Capitulo>
@@ -870,48 +860,193 @@ export function Obras() {
 
 // ---------- 06 · Educação ----------
 
+/** O circuito da trajetória, num quadro de 600 × 240: retas, um "S" no meio e curvas largas, fechando a volta. A
+ *  largada (e a chegada) fica no meio da reta de baixo. */
+const CIRCUITO =
+  'M300 212 H492 Q560 212 560 150 V104 Q560 46 500 40 L392 30 Q344 26 322 64 L296 108 Q276 142 234 132 L128 104 Q62 88 48 146 Q40 208 112 212 Z'
+
+/** Os marcos da trajetória, em ordem, e onde cada um fica na volta (fração do traçado, de 0 a 1). */
+const MARCOS_DA_TRAJETORIA = [
+  { em: 0.07, ano: '2023', titulo: 'Engenharia de Software' },
+  { em: 0.25, ano: '2025', titulo: 'Cloud Developing' },
+  { em: 0.43, ano: '2025', titulo: 'Generative AI' },
+  { em: 0.63, ano: '2026', titulo: 'Cloud Security' },
+  { em: 0.84, ano: '2026', titulo: 'Artigo Qualis B1' },
+]
+/** Até onde o carro anda: um pouco depois do último marco. */
+const FIM_DA_TRAJETORIA = 0.9
+
+/**
+ * A trajetória de aprendizado como uma volta no circuito: cada marco (o curso, as certificações, o artigo) é um ponto
+ * na pista, e o carro sai da largada e passa por todos, acendendo cada um quando chega nele. A posição do carro vem do
+ * próprio traçado: getPointAtLength devolve o ponto do caminho a uma distância dada, e o carro é movido para lá a cada
+ * passo da animação, sem renderizar o React. O rastro neon é o pathLength do mesmo caminho.
+ */
+function VoltaNaPista() {
+  const caminho = useRef<SVGPathElement>(null)
+  const carro = useRef<SVGGElement>(null)
+  const caixa = useRef<HTMLDivElement>(null)
+  const visto = useInView(caixa, { once: true, amount: 0.6 })
+  const reduzido = useReducedMotion()
+  const progresso = useMotionValue(reduzido ? FIM_DA_TRAJETORIA : 0)
+  const [pontos, setPontos] = useState<{ x: number; y: number }[]>([])
+  // Quantos marcos o carro já passou: só muda 5 vezes na volta toda, então pode ser estado do React.
+  const [passados, setPassados] = useState(reduzido ? MARCOS_DA_TRAJETORIA.length : 0)
+
+  const posicionar = (f: number) => {
+    const p = caminho.current
+    if (!p || !carro.current) return
+    const ponto = p.getPointAtLength(f * p.getTotalLength())
+    carro.current.setAttribute('transform', `translate(${ponto.x} ${ponto.y})`)
+  }
+  useMotionValueEvent(progresso, 'change', (f) => {
+    posicionar(f)
+    const n = MARCOS_DA_TRAJETORIA.filter((m) => f >= m.em).length
+    if (n !== passados) setPassados(n)
+  })
+
+  useEffect(() => {
+    const p = caminho.current
+    if (!p) return
+    const total = p.getTotalLength()
+    setPontos(MARCOS_DA_TRAJETORIA.map((m) => {
+      const ponto = p.getPointAtLength(m.em * total)
+      return { x: ponto.x, y: ponto.y }
+    }))
+    posicionar(progresso.get())
+    // Roda uma vez, ao montar: o traçado não muda.
+  }, [progresso])
+
+  useEffect(() => {
+    if (!visto || reduzido) return
+    const controle = animate(progresso, FIM_DA_TRAJETORIA, { duration: 3.2, ease: [0.45, 0, 0.25, 1], delay: 0.2 })
+    return () => controle.stop()
+  }, [visto, reduzido, progresso])
+
+  return (
+    <div className="volta" ref={caixa}>
+      <svg className="volta__pista" viewBox="-20 -20 640 290" role="img" aria-label="Trajetória de aprendizado">
+        <path className="volta__asfalto" d={CIRCUITO} />
+        <path className="volta__faixa" d={CIRCUITO} ref={caminho} />
+        <motion.path className="volta__rastro" d={CIRCUITO} style={{ pathLength: progresso }} />
+        <g className="volta__chegada" transform="translate(300 212)">
+          {[0, 1, 2, 3].map((l) =>
+            [0, 1].map((c) => (
+              <rect key={`${l}-${c}`} x={c * 5 - 5} y={l * 5 - 10} width="5" height="5" fill={(l + c) % 2 ? 'var(--preto)' : 'var(--tinta)'} />
+            )),
+          )}
+        </g>
+        {/* Os marcos: um ponto na pista e a legenda (ano e título), acima do ponto, ou abaixo na reta de baixo. */}
+        {pontos.map((pt, i) => {
+          const m = MARCOS_DA_TRAJETORIA[i]
+          // Nas laterais do circuito, a legenda vai para o lado de dentro (senão ficaria em cima da pista); na reta de
+          // baixo, abaixo do ponto; no resto, acima.
+          const lado = pt.x > 520 ? 'end' : pt.x < 80 ? 'start' : null
+          const embaixo = pt.y > 160
+          const x = lado === 'end' ? -18 : lado === 'start' ? 18 : 0
+          const [yAno, yTitulo] = lado ? [-4, 12] : embaixo ? [30, 45] : [-30, -15]
+          return (
+            <g key={m.titulo} className={`volta__marca${i < passados ? ' volta__marca--acesa' : ''}`} transform={`translate(${pt.x} ${pt.y})`}>
+              <circle r="5" />
+              <text className="volta__ano" x={x} y={yAno} textAnchor={lado ?? 'middle'}>
+                {m.ano}
+              </text>
+              <text className="volta__titulo" x={x} y={yTitulo} textAnchor={lado ?? 'middle'}>
+                {m.titulo}
+              </text>
+            </g>
+          )
+        })}
+        <g ref={carro} className="volta__carro">
+          <circle r="11" className="volta__halo" />
+          <circle r="5" />
+        </g>
+      </svg>
+      {/* No celular a pista fica pequena demais para as legendas: elas viram esta lista, que acende junto. */}
+      <ol className="volta__lista" aria-hidden="true">
+        {MARCOS_DA_TRAJETORIA.map((m, i) => (
+          <li key={m.titulo} className={i < passados ? 'volta__item--aceso' : undefined}>
+            <span>{m.ano}</span> {m.titulo}
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}
+
+/**
+ * Uma certificação como licença de piloto: a faixa da emissora, o número, o curso, quem é o titular e a validade, com
+ * um selo. Entra girando de lado (rotateY), uma depois da outra, como cartões sendo virados na mesa.
+ */
+function Licenca({ cert, numero }: { cert: Marco; numero: number }) {
+  return (
+    <motion.li
+      className="licenca"
+      variants={{
+        oculto: { opacity: 0, rotateY: -35, y: 20 },
+        visivel: { opacity: 1, rotateY: 0, y: 0, transition: { duration: 0.7, ease: [0.2, 0.8, 0.2, 1] } },
+      }}
+    >
+      <div className="licenca__faixa">
+        <span>Licença de piloto</span>
+        <span>Nº {doisDigitos(numero)}</span>
+      </div>
+      <div className="licenca__corpo">
+        <div className="licenca__dados">
+          <span className="licenca__emissor">{cert.lugar}</span>
+          <strong className="licenca__curso">{cert.papel}</strong>
+          <dl className="licenca__campos">
+            <div>
+              <dt>Titular</dt>
+              <dd>Carlos Murilo</dd>
+            </div>
+            <div>
+              <dt>Período</dt>
+              <dd>{periodo(cert)}</dd>
+            </div>
+          </dl>
+        </div>
+        <span className="licenca__selo" aria-hidden="true">
+          AWS
+        </span>
+      </div>
+    </motion.li>
+  )
+}
+
 export function Formacao() {
   const [graduacao, ...certificados] = formacao
-  const feito = andamento({ inicio: graduacao.inicio, fim: graduacao.fim ?? graduacao.inicio })
+  const reduzido = useReducedMotion()
   return (
     <Capitulo id="educacao" numero="06" titulo="Educação">
       <motion.div className="educacao" variants={grupo}>
         <motion.article className="graduacao" variants={item}>
-          <Regua indice="01" titulo="Graduação" extra={graduacao.cidade} />
-          <h3 className="graduacao__lugar">{graduacao.lugar}</h3>
-          <p className="graduacao__curso">{graduacao.papel}</p>
-          {/* O andamento do curso, calculado pela data de hoje entre o início e a conclusão prevista. */}
-          <div className="andamento">
-            <div className="andamento__trilho" role="progressbar" aria-valuenow={Math.round(feito * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Andamento do curso">
-              <motion.span
-                className="andamento__barra"
-                initial={{ scaleX: 0 }}
-                whileInView={{ scaleX: feito }}
-                viewport={{ once: true, amount: 0.8 }}
-                transition={{ duration: 1.2, ease: [0.2, 0.8, 0.2, 1], delay: 0.2 }}
-              />
+          <Regua indice="01" titulo="Trajetória" extra={graduacao.cidade} />
+          <div className="graduacao__grade">
+            <div className="graduacao__texto">
+              <h3 className="graduacao__lugar">{graduacao.lugar}</h3>
+              <p className="graduacao__curso">{graduacao.papel}</p>
+              <p className="graduacao__percentual">
+                <strong>{doisDigitos(MARCOS_DA_TRAJETORIA.length)}</strong> marcos na trajetória, do código à publicação
+              </p>
             </div>
-            <div className="andamento__legenda">
-              <span>{graduacao.inicio}</span>
-              <span className="andamento__percentual">{Math.round(feito * 100)}% concluído</span>
-              <span>Conclusão prevista {graduacao.fim}</span>
-            </div>
+            <VoltaNaPista />
           </div>
         </motion.article>
 
         <motion.article className="certificados" variants={item}>
-          <Regua indice="02" titulo="Certificações" extra={`${doisDigitos(certificados.length)} cursos`} />
-          <ul className="ficha">
-            {certificados.map((c) => (
-              <li key={c.papel} className="ficha__linha">
-                <span className="ficha__rotulo">{c.lugar}</span>
-                <span className="ficha__valor">
-                  <strong>{c.papel}</strong>
-                  <span className="ficha__data">{periodo(c)}</span>
-                </span>
-              </li>
+          <Regua indice="02" titulo="Certificações" extra={`${doisDigitos(certificados.length)} licenças`} />
+          <motion.ul
+            className="licencas"
+            variants={{ oculto: {}, visivel: { transition: { staggerChildren: 0.15 } } }}
+            initial={reduzido ? false : 'oculto'}
+            whileInView="visivel"
+            viewport={{ once: true, amount: 0.3 }}
+          >
+            {certificados.map((c, i) => (
+              <Licenca key={c.papel} cert={c} numero={i + 1} />
             ))}
-          </ul>
+          </motion.ul>
         </motion.article>
       </motion.div>
     </Capitulo>
