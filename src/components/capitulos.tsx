@@ -888,8 +888,8 @@ function balaoDaFormacao(indice: number, tipo: string): Balao {
   const f = formacao[indice]
   return { tipo: `${tipo} · ${f.lugar}`, titulo: f.papel, detalhe: periodo(f) }
 }
-/** Até onde o carro anda: um pouco depois do último marco. */
-const FIM_DA_TRAJETORIA = 0.9
+/** Quanto tempo o carro leva para dar uma volta completa, em segundos. */
+const TEMPO_DA_VOLTA = 7
 /** O 3D da pista: a inclinação (como a câmera olhando de cima, na diagonal), a distância da câmera (perspective) e a
  *  velocidade do giro, em graus por segundo (12 = uma volta a cada 30 s). */
 const INCLINACAO = 58
@@ -913,7 +913,7 @@ function VoltaNaPista() {
   const caixa = useRef<HTMLDivElement>(null)
   const visto = useInView(caixa, { once: true, amount: 0.6 })
   const reduzido = useReducedMotion()
-  const progresso = useMotionValue(reduzido ? FIM_DA_TRAJETORIA : 0)
+  const progresso = useMotionValue(reduzido ? 1 : 0)
   const [pontos, setPontos] = useState<{ x: number; y: number }[]>([])
   // Quantos marcos o carro já passou: só muda 5 vezes na volta toda, então pode ser estado do React.
   const [passados, setPassados] = useState(reduzido ? MARCOS_DA_TRAJETORIA.length : 0)
@@ -1011,7 +1011,16 @@ function VoltaNaPista() {
 
   useEffect(() => {
     if (!visto || reduzido) return
-    const controle = animate(progresso, FIM_DA_TRAJETORIA, { duration: 3.2, ease: [0.45, 0, 0.25, 1], delay: 0.2 })
+    // A volta em loop: de 0 a 1 (a largada até a chegada) e recomeça do zero, para sempre. repeatType 'loop' volta ao
+    // começo (e não de ré, como 'reverse'); o easeInOut dá a arrancada e a chegada mais suaves a cada volta.
+    const controle = animate(progresso, [0, 1], {
+      duration: TEMPO_DA_VOLTA,
+      ease: 'easeInOut',
+      repeat: Infinity,
+      repeatType: 'loop',
+      repeatDelay: 0.6,
+      delay: 0.2,
+    })
     return () => controle.stop()
   }, [visto, reduzido, progresso])
 
