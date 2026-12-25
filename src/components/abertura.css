@@ -196,11 +196,42 @@
 .abertura__rolar {
   bottom: 2.5rem;
   right: 2rem;
-  /* A dica de rolagem como um comentário de código: mono, pequena, discreta. Parada: nada pisca. */
-  color: color-mix(in srgb, var(--tinta) 55%, transparent);
+  /* A dica de rolagem como um comentário de código, em mono. Cor cheia e uma sombra escura atrás das letras: por
+     cima de uma foto escura e cheia de detalhe, sem a sombra o texto some. */
+  color: var(--tinta);
   font-family: var(--fonte-codigo);
-  font-size: 0.8125rem;
+  font-size: 0.9375rem;
   letter-spacing: 0.02em;
+  text-shadow:
+    0 0 6px rgb(0 0 0 / 0.9),
+    0 1px 2px rgb(0 0 0 / 0.9);
+}
+
+/* A seta: o azul neon do capacete, com brilho (o text-shadow azul), e um balanço suave para baixo, que é o que o
+   olho percebe primeiro. inline-block: transform não funciona num elemento inline. */
+.abertura__seta {
+  display: inline-block;
+  color: #7cc4ff;
+  text-shadow:
+    0 0 6px rgb(124 196 255 / 0.9),
+    0 0 14px rgb(45 140 255 / 0.7);
+  animation: abertura-seta 1.6s ease-in-out infinite;
+}
+
+@keyframes abertura-seta {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .abertura__seta {
+    animation: none;
+  }
 }
 
 /* No celular a foto é larga demais para a altura: limitamos pela largura. */
@@ -228,3 +259,28 @@
 
 }
 
+
+/* Grão de filme: um ruído SVG (feTurbulence) em mosaico, que salta de posição 8 vezes por segundo.
+   O salto usa transform (só a placa de vídeo trabalha) e steps() faz o ruído "piscar" como película, sem deslizar.
+   mix-blend-mode: overlay clareia os claros e escurece os escuros, então o grão aparece na pele e some no preto. */
+.abertura__grao {
+  position: absolute;
+  inset: -50%;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.6 -0.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+  opacity: 0.30;
+  animation: abertura-grao 1s steps(8) infinite;
+}
+
+@keyframes abertura-grao {
+  0%   { transform: translate(0, 0); }
+  25%  { transform: translate(-7%, 4%); }
+  50%  { transform: translate(5%, -6%); }
+  75%  { transform: translate(-3%, -8%); }
+  100% { transform: translate(8%, 3%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .abertura__grao { animation: none; }
+}

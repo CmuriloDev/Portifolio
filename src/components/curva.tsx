@@ -1,14 +1,19 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react'
 import { naGrade } from '../efeitos/pixel'
-import { Sobre, Stack } from './capitulos'
+import { Stack } from './capitulos'
+import Sobre from './sobre'
 import { COMPRIMENTO_CARRO } from './corrida/carros'
-import { RETA_DO_TOPO, margemDaPista, montar, type Geometria } from './corrida/geometria'
+import { CALCADA, LARGURA_PISTA, RETA_DO_TOPO, margemDaPista, montar, type Geometria } from './corrida/geometria'
 import { Pista } from './corrida/pista'
 import './curva.css'
 
 /** Quanto do site inteiro (0 a 1) este trecho representa: a Corrida começa daí (INICIO_NO_SITE, em corrida.tsx). */
 const FIM_NO_SITE = 0.25
+
+/** Quantas telas de rolagem a faixa fica PARADA na Stack, no fim do trilho: é nelas que a rolagem troca o card da
+ *  Stack (um grupo de ferramentas por etapa). O CSS lê o mesmo número (--parada) para a altura do trilho. */
+const PARADA = 3.5
 
 /**
  * Curva: o trecho HORIZONTAL da pista. O Sobre e a Stack ficam lado a lado numa faixa, e o scroll vertical a faz
@@ -52,7 +57,7 @@ export default function Curva() {
   }, [])
 
   return (
-    <section ref={trilhoRef} className="curva">
+    <section ref={trilhoRef} className="curva" style={{ '--parada': PARADA } as CSSProperties}>
       <div ref={palcoRef} className="curva__palco">
         {/* key: quando a tela muda de tamanho, o React recria a Faixa. As funções passadas ao useTransform ficam
             presas aos números do render em que foram criadas (closure velha); recriando, elas pegam os novos. */}
@@ -92,11 +97,16 @@ function Faixa({
   const gruda = tela.altura / tela.trilho
   // A largada é dada com o Sobre na metade da subida.
   const partida = gruda * 0.5
-  const R = 1 - gruda // o que sobra do trilho depois de grudar: a parte horizontal
+  // Onde a faixa chega à Stack e PARA: as últimas PARADA telas do trilho são da troca de cards (com movimento
+  // reduzido não há parada: a Curva vira uma página comum).
+  const chega = reduzido ? 1 : 1 - (PARADA * tela.altura) / tela.trilho
+  const R = chega - gruda // a parte horizontal: de grudar até chegar à Stack
 
-  // A faixa anda SEMPRE, em velocidade constante, do momento em que gruda até o fim do trilho: a tela nunca para.
-  // useTransform com duas listas é interpolação linear: de gruda a 1, x vai de 0 a uma tela inteira para a esquerda.
-  const x = useTransform(p, [gruda, 1], [0, -tela.largura])
+  // A faixa anda em velocidade constante do momento em que gruda até chegar à Stack, e para ali. useTransform com
+  // duas listas é interpolação linear, e PRENDE nas pontas: depois de `chega`, x fica em uma tela para a esquerda.
+  const x = useTransform(p, [gruda, chega], [0, -tela.largura])
+  // O progresso da parada (0 a 1), entregue à Stack: é ele que escolhe o card.
+  const etapa = useTransform(p, [chega, 1], [0, 1])
 
   // O caminho da pista, em coordenadas da faixa (duas telas de largura).
   const L = tela.largura
@@ -112,6 +122,8 @@ function Faixa({
   // A margem direita da Stack: a MESMA conta da Corrida (naGrade(largura - margem)), mais a tela que a faixa andou.
   // Assim as duas pistas caem na mesma coluna de pixels em qualquer largura.
   const direita = L + naGrade(L - margemDaPista(L))
+  // Do meio da pista até a borda de fora da calçada.
+  const bordaDaPista = LARGURA_PISTA / 2 + CALCADA
   const geo: Geometria = useMemo(() => {
     const pontos = [
       { x: centro, y: 0 },
@@ -147,12 +159,13 @@ function Faixa({
   //   - antes de grudar, enquanto o Sobre ainda sobe: terminam a reta de cima e DESCEM a margem esquerda. A descida
   //     acompanha a tela subindo (o pé do Sobre só aparece quando ele gruda, junto com os carros);
   //   - na metade da parte horizontal, chegam à divisa (no meio da tela) pela reta de baixo;
-  //   - sobem a divisa rápido (até 65%) e atravessam o topo da Stack;
+  //   - sobem a divisa rápido (até 65%) e chegam ao topo da Stack junto com ela;
+  //   - na parada (a faixa parada, os cards trocando), atravessam devagar a reta do topo da Stack;
   //   - no fim do trilho, estão na quina de cima à direita: a troca com a Corrida, que os leva para baixo já com a
   //     página rolando na vertical.
   const comprimento = useTransform(
     p,
-    [0, partida, gruda * 0.65, gruda, gruda + 0.5 * R, gruda + 0.65 * R, 1],
+    [0, partida, gruda * 0.65, gruda, gruda + 0.5 * R, chega, 1],
     [largada, largada, fim(1), fim(2), fim(3), fim(4), fim(5)],
   )
 
@@ -160,11 +173,35 @@ function Faixa({
     <motion.div className="curva__faixa" style={{ x }}>
       {/* O respiro do topo de cada painel, do tamanho da pista que passa ali (calculado aqui, junto do caminho, para
           nunca desalinhar): no Sobre, o desvio da largada; na Stack, a reta do topo. */}
-      <div className="curva__painel" style={{ '--respiro': `${desvio + 40}px` } as CSSProperties}>
+      {/* No Sobre, a pista o contorna por três lados: a margem esquerda, a reta de baixo e a divisa (a borda direita).
+          A área livre de cada lado vem do mesmo cálculo do caminho: onde a pista passa + meia pista com a calçada +
+          uma folga. Assim o conteúdo nunca encosta nela, em qualquer tela. */}
+      <div
+        className="curva__painel"
+        style={
+          {
+            '--respiro': `${desvio + 40}px`,
+            '--livre-esquerda': `${margem + bordaDaPista + 20}px`,
+            '--livre-direita': `${bordaDaPista + 20}px`,
+            '--livre-baixo': `${A - baixo + bordaDaPista + 16}px`,
+          } as CSSProperties
+        }
+      >
         <Sobre />
       </div>
-      <div className="curva__painel" style={{ '--respiro': `${topo + 40}px` } as CSSProperties}>
-        <Stack />
+      {/* Na Stack, a pista sobe pela divisa (a borda esquerda do painel), atravessa o topo e desce pela margem direita:
+          os lados livres vêm da mesma conta do Sobre. */}
+      <div
+        className="curva__painel"
+        style={
+          {
+            '--respiro': `${topo + 40}px`,
+            '--livre-esquerda': `${bordaDaPista + 24}px`,
+            '--livre-direita': `${L - (direita - L) + bordaDaPista + 24}px`,
+          } as CSSProperties
+        }
+      >
+        <Stack etapa={reduzido ? undefined : etapa} />
       </div>
       <svg
         className="curva__pista"

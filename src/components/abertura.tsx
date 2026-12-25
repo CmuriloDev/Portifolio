@@ -18,7 +18,7 @@ import './abertura.css'
 const QUADROS = 240
 const urlDoQuadro = (pasta: string, i: number) => `/abertura/${pasta}/${String(i + 1).padStart(3, '0')}.webp`
 
-/** Qual versão do vídeo baixar: 1080p (quadros, ≈ 13 MB) ou 720p (quadros-720, ≈ 7,6 MB). A 720p vai para quem
+/** Qual versão do vídeo baixar: 1080p (quadros, ≈ 16 MB) ou 720p (quadros-720, ≈ 8,3 MB). A 720p vai para quem
  *  pediu economia de dados ou está numa rede lenta, e para telas que não precisam de mais de 720 pixels de altura
  *  (com o "cover", a altura necessária é a da tela ou, numa tela muito larga, largura × 9/16). Num celular em pé, a
  *  1080p já é ampliada (a tela pede ≈ 1700 px de altura): a 720p ficaria borrada, então ela não vai por tamanho.
@@ -52,6 +52,9 @@ const PARALLAX_TEXTOS = { x: 6, y: 4 }
 const ZOOM_DA_CENA = 1.06
 /** A mola do parallax: a cena "atrasa" e se acomoda, em vez de seguir o ponteiro travada. */
 const MOLA_PARALLAX = { stiffness: 120, damping: 20, mass: 0.6 }
+/** Mola do vídeo. stiffness = força que puxa o quadro para o alvo; damping = freio (sem ele, o vídeo passaria do
+ *  ponto e voltaria); mass = inércia. Mais stiffness: menos atraso, mais quadros pulados numa rolada rápida. */
+const MOLA_DO_VIDEO = { stiffness: 45, damping: 22, mass: 1 }
 
 /** Até que fração do trilho o vídeo corre. Daí até o fim, o véu escurece a tela até o preto do Sobre. */
 const FIM_DO_VIDEO = 0.85
@@ -154,12 +157,20 @@ export default function Abertura() {
 
   // A cada mudança do progresso: converte em índice de quadro e desenha, se mudou. useMotionValueEvent escuta o
   // MotionValue sem renderizar o componente.
-  useMotionValueEvent(p, 'change', (v) => {
+  //
+  // O vídeo não segue o scroll cru, e sim uma mola em cima dele (pVideo). Numa rolada rápida o scroll salta do quadro
+  // 10 ao 150 de uma vez; a mola faz o quadro exibido "correr atrás" do alvo passando pelos quadros do meio, como um
+  // vídeo acelerado, em vez de teleportar. O scroll em si continua livre: só o vídeo se atrasa um pouco.
+  // Quem pediu menos movimento recebe o scroll direto, sem a perseguição.
+  const pVideo = useSpring(p, MOLA_DO_VIDEO)
+  const quadroDe = (v: number) => {
     const i = Math.round(Math.min(1, Math.max(0, v / FIM_DO_VIDEO)) * (QUADROS - 1))
     if (i === alvo.current) return
     alvo.current = i
     desenhar(i)
-  })
+  }
+  useMotionValueEvent(pVideo, 'change', (v) => { if (!reduzido) quadroDe(v) })
+  useMotionValueEvent(p, 'change', (v) => { if (reduzido) quadroDe(v) })
 
   // Pré-carrega todos os quadros, na ordem de ordemDeCarga. new Image() baixa a imagem sem pô-la na página. Quando um
   // quadro chega e ele está mais perto do que o scroll pede do que o que está no canvas, redesenha: a imagem vai
@@ -210,6 +221,10 @@ export default function Abertura() {
             {/* Por cima do rosto: o esqueleto do capacete e o rastro que o revela (veja capacete.tsx). */}
             <Capacete opacidade={capaceteOpacidade} />
           </motion.div>
+
+          {/* Grão de filme por cima do vídeo e do retrato: devolve textura à pele lisa do vídeo gerado por IA.
+              Fica no navegador (e não gravado nos quadros) porque ruído não comprime: nos arquivos, 16 MB virariam 150 MB. */}
+          <div className="abertura__grao" aria-hidden="true" />
         </motion.div>
 
         <motion.div className="abertura__veu" style={{ opacity: veuOpacidade }} aria-hidden="true" />
@@ -225,7 +240,8 @@ export default function Abertura() {
           <Construindo />
 
           <span className="abertura__rolar" aria-hidden="true">
-            {'// role para começar ↓'}
+            {'// role para começar '}
+            <span className="abertura__seta">↓</span>
           </span>
         </motion.div>
       </div>

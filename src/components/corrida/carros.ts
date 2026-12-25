@@ -44,20 +44,21 @@ export const SKYLINE: Carro = {
   neon: '#2d8cff',
 }
 
-/** O rival. photos/supra.png, recortado por scripts/recortar-fundo-conectado.ps1 (fundo branco, flood fill):
- *  -SombraDesdeY 345 -Espelhar, a partir de photos/supra-original.png, e reduzido para 360 px de largura. */
+/** O rival. photos/supra.png: a ilustração photos/supra-pixel.jpeg (já removida) recortada do fundo azul por
+ *  scripts/recortar-fundo-conectado.ps1 -Espelhar, cortada logo abaixo dos pneus e reduzida para 360 px de largura.
+ *  As rodas foram medidas pelo centro do cubo, ampliando a imagem. */
 export const SUPRA: Carro = {
   nome: 'supra',
   imagem: supra,
   largura: 360,
-  altura: 116,
-  chao: 113,
+  altura: 108,
+  chao: 108,
   rodas: [
-    { x: 80, y: 86 },
-    { x: 292, y: 86.5 },
+    { x: 77.7, y: 81.6 },
+    { x: 289.8, y: 81.6 },
   ],
-  giroR: 23,
-  pneuR: 26,
+  giroR: 22,
+  pneuR: 26.5,
   comprimento: 150,
   neon: '#ff7a1a',
 }

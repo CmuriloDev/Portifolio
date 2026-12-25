@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 import { motion, useMotionValueEvent, useSpring, useTransform, type MotionValue } from 'motion/react'
 import { FAIXA_RIVAL, COMPRIMENTO_CARRO, SKYLINE, SUPRA, orientacao, teto, vantagemDoRival, type Carro } from './carros'
-import { LARGURA_PISTA, caminhoParalelo, pontoEm, type Geometria } from './geometria'
+import { CALCADA, LARGURA_PISTA, caminhoParalelo, pontoEm, type Geometria } from './geometria'
 import { Cauda, ImagemDoCarro } from './carro'
 
 /**
@@ -19,9 +19,6 @@ import { Cauda, ImagemDoCarro } from './carro'
  */
 /** A espessura de cada meio-fio, em px. */
 const MEIO_FIO = 3
-/** A calçada de cada lado, por fora do meio-fio (px): piso escuro, dividido em placas por juntas, com uma guia clara
- *  de 1 px na borda de fora. */
-const CALCADA = 12
 
 /** O comprimento das linhas quadriculadas de largada e chegada, em px do caminho. */
 export const XADREZ = 16
@@ -79,13 +76,20 @@ export function Pista({
 
   // O rastro aceso termina na TRASEIRA do carro (comprimento - COMPRIMENTO_CARRO): a luz sai de trás dele, nunca da frente.
   // O rastro do rival: o mesmo cálculo, com a vantagem dele, num caminho paralelo (a faixa dele).
-  const caminhoRival = useMemo(() => caminhoParalelo(geo, FAIXA_RIVAL), [geo])
-  const progressoRival = useTransform(comprimento, (c) =>
-    estatico ? 1 : Math.min(1, Math.max(0, c - COMPRIMENTO_CARRO + vantagemDoRival(noSite(c))) / geo.total),
+  // Os rastros vão em TRECHOS, um por reta (veja RastroEmTrechos): o d de cada reta, do seu caminho e do paralelo.
+  const trechos = useMemo(() => geo.segmentos.map((g) => ({ ...g, d: `M${g.x1} ${g.y1} L${g.x2} ${g.y2}` })), [geo])
+  const trechosRival = useMemo(() => {
+    const pontos = caminhoParalelo(geo, FAIXA_RIVAL)
+      .split(/[ML]/)
+      .filter(Boolean)
+      .map((p) => p.trim().split(' ').map(Number))
+    return geo.segmentos.map((g, i) => ({ ...g, d: `M${pontos[i][0]} ${pontos[i][1]} L${pontos[i + 1][0]} ${pontos[i + 1][1]}` }))
+  }, [geo])
+  // Até onde cada rastro está aceso, em px do caminho (no estático, inteiro).
+  const acesoRival = useTransform(comprimento, (c) =>
+    estatico ? geo.total : c - COMPRIMENTO_CARRO + vantagemDoRival(noSite(c)),
   )
-  const progresso = useTransform(comprimento, (c) =>
-    estatico ? 1 : Math.min(1, Math.max(0, c - COMPRIMENTO_CARRO) / geo.total),
-  )
+  const aceso = useTransform(comprimento, (c) => (estatico ? geo.total : c - COMPRIMENTO_CARRO))
 
   // O carro "acelera" visualmente: quanto mais rápido o comprimento muda, mais longa a cauda quente atrás dele.
   const velocidade = useSpring(0, { stiffness: 200, damping: 30 })
@@ -228,21 +232,10 @@ export function Pista({
       {children}
 
       {/* O rastro do LED: uma luz azul fina no meio da pista, desenhada só até onde o carro já passou. */}
-      {/* O brilho é um segundo traço, largo e transparente, por baixo: mais leve que um filtro de blur, que seria
-            recalculado a cada quadro sobre um caminho do tamanho da página inteira. */}
+      {/* O brilho é um segundo traço, largo e transparente, por baixo: mais leve que um filtro de blur. */}
       <motion.g style={{ opacity: rastrosVisiveis }}>
-      <motion.path
-        className="pista__rastro pista__rastro--brilho pista__rastro--rival"
-        d={caminhoRival}
-        style={{ pathLength: progressoRival }}
-      />
-      <motion.path
-        className="pista__rastro pista__rastro--rival"
-        d={caminhoRival}
-        style={{ pathLength: progressoRival }}
-      />
-      <motion.path className="pista__rastro pista__rastro--brilho" d={geo.d} style={{ pathLength: progresso }} />
-      <motion.path className="pista__rastro" d={geo.d} style={{ pathLength: progresso }} />
+        <RastroEmTrechos trechos={trechosRival} aceso={acesoRival} classe="pista__rastro--rival" />
+        <RastroEmTrechos trechos={trechos} aceso={aceso} />
       </motion.g>
 
       {/* Os carros. Origem (0,0) de cada um = o centro do carro NO CHÃO, apontando para +x: é o ponto que colocar()
@@ -260,5 +253,44 @@ export function Pista({
         </g>
       )}
     </>
+  )
+}
+
+/**
+ * Um rastro de LED em TRECHOS: um caminho por reta da pista, cada um aceso de 0 a 1 conforme o carro passa por ele.
+ *
+ * Por que não um caminho só com pathLength: quando o pathLength de um caminho muda, o navegador repinta o retângulo
+ * que o envolve, e o de uma pista em zigue-zague é a página inteira (1920 × 9000 px a cada quadro: os engasgos). Em
+ * trechos, os já percorridos ficam em 1 e não mudam mais (o Motion não reescreve um valor igual), e só o trecho atual
+ * é repintado: o retângulo de uma reta é fino (a largura do traço).
+ */
+function RastroEmTrechos({
+  trechos,
+  aceso,
+  classe = '',
+}: {
+  trechos: { d: string; inicio: number; comprimento: number }[]
+  aceso: MotionValue<number>
+  classe?: string
+}) {
+  return (
+    <>
+      {trechos.map((t) => (
+        <Trecho key={t.inicio} d={t.d} inicio={t.inicio} comprimento={t.comprimento} aceso={aceso} classe={classe} />
+      ))}
+    </>
+  )
+}
+
+function Trecho(props: { d: string; inicio: number; comprimento: number; aceso: MotionValue<number>; classe: string }) {
+  // Quanto deste trecho está aceso: 0 antes do carro chegar nele, 1 depois que ele passou.
+  const fracao = useTransform(props.aceso, (c) => Math.min(1, Math.max(0, (c - props.inicio) / props.comprimento)))
+  // Com 0, o traço quadrado (linecap square) ainda desenharia um pontinho: escondido até começar a acender.
+  const visivel = useTransform(fracao, (f) => (f > 0 ? 1 : 0))
+  return (
+    <motion.g style={{ opacity: visivel }}>
+      <motion.path className={`pista__rastro pista__rastro--brilho ${props.classe}`} d={props.d} style={{ pathLength: fracao }} />
+      <motion.path className={`pista__rastro ${props.classe}`} d={props.d} style={{ pathLength: fracao }} />
+    </motion.g>
   )
 }

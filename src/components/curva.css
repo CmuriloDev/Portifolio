@@ -1,7 +1,8 @@
 /* O trilho: só altura. 500svh = 1 tela do Sobre subindo + 4 telas de percurso (descida, travessia, subida na
-   divisa, topo da Stack e saída). Mais alto = a corrida fica mais lenta. */
+   divisa, topo da Stack e saída), mais a PARADA na Stack (--parada telas, vem do curva.tsx: uma fonte só), em que a
+   faixa fica parada e a rolagem troca o card da Stack. Mais alto = a corrida fica mais lenta. */
 .curva {
-  --trilho: 500svh;
+  --trilho: calc((5 + var(--parada, 0)) * 100svh);
   position: relative;
   height: var(--trilho);
 }
@@ -50,7 +51,10 @@
   min-height: 0;
   /* Em cima, o respiro da pista que passa no topo do painel (--respiro, vem do curva.tsx); embaixo, o da reta do pé. */
   padding-top: var(--respiro, 3rem);
-  padding-bottom: 72px;
+  padding-bottom: var(--livre-baixo, 72px);
+  /* Os lados livres da pista, quando o painel os informa (o Sobre); senão, o respiro padrão dos Capítulos. */
+  padding-left: var(--livre-esquerda, clamp(1.25rem, 6vw, 6rem));
+  padding-right: var(--livre-direita, clamp(1.25rem, 6vw, 6rem));
 }
 
 .curva__painel .capitulo__cabeca {
@@ -59,23 +63,6 @@
 
 .curva__painel .capitulo__titulo {
   font-size: clamp(2.5rem, 6vw, 5rem);
-}
-
-.curva__painel .sobre__frase {
-  margin-bottom: 1rem;
-  font-size: clamp(1.4rem, 2.6vw, 2.25rem);
-}
-
-.curva__painel .sobre__texto {
-  font-size: clamp(0.95rem, 1.1vw, 1.0625rem);
-}
-
-.curva__painel .numeros {
-  gap: clamp(0.75rem, 2.5vh, 1.5rem);
-}
-
-.curva__painel .numeros__item strong {
-  font-size: clamp(2rem, 4vw, 3.5rem);
 }
 
 /* Menos movimento: desmonta a curva. Os dois Capítulos voltam a ficar um embaixo do outro, com altura natural, e a

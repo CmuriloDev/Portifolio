@@ -1,0 +1,477 @@
+/* Sobre: o neon azul da Abertura vira a cor do capítulo, inclusive o "02" (que lê --destaque). --linha é a cor das
+   linhas finas da folha técnica. */
+#sobre {
+  --neon: #7cc4ff;
+  --neon-forte: #2d8cff;
+  --destaque: var(--neon);
+  --linha: color-mix(in srgb, var(--tinta) 16%, transparent);
+}
+
+/* Duas colunas que ocupam toda a altura que sobra no painel da Curva (flex: 1 + min-height: 0 deixam o grid
+   encolher, em vez de empurrar o capítulo para fora da tela). */
+.sobre {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: clamp(1.5rem, 3.5vw, 4rem);
+}
+
+/* ---------- O perfil (coluna esquerda) ---------- */
+.sobre__perfil {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1rem, 2.6vh, 2rem);
+  min-height: 0;
+}
+
+/* A declaração: sem caixa, com uma barra de neon à esquerda, como uma citação. */
+.sobre__frase {
+  margin: 0;
+  padding-left: 1rem;
+  border-left: 3px solid var(--neon);
+  font-family: var(--fonte-titulo);
+  font-size: clamp(1rem, min(1.45vw, 2.4vh), 1.5rem);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* A foto em cima e a ficha embaixo: a foto ocupa o resto da altura da coluna (a linha 1fr da grade). */
+.sobre__foto {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 1.1rem;
+  margin: 0;
+  padding: 7px;
+}
+
+/* O visor: a foto com marcas de enquadramento nos quatro cantos, como o visor de uma câmera. As oito barrinhas são
+   gradientes de cor sólida (linear-gradient(cor, cor) desenha um retângulo cheio) com tamanho e posição próprios:
+   duas por canto, uma deitada e uma em pé, formando um L. Ficam num ::after um pouco maior que a foto (inset
+   negativo), para as marcas "abraçarem" a imagem com um respiro. */
+.sobre__visor {
+  position: relative;
+  min-height: 0;
+}
+
+.sobre__visor img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 35%; /* o rosto fica a 35% da altura da foto: é ele que o corte preserva */
+}
+
+.sobre__visor::after {
+  --cor: var(--neon);
+  --tam: 18px;
+  content: '';
+  position: absolute;
+  inset: -7px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--cor), var(--cor)) top left / var(--tam) 2px no-repeat,
+    linear-gradient(var(--cor), var(--cor)) top left / 2px var(--tam) no-repeat,
+    linear-gradient(var(--cor), var(--cor)) top right / var(--tam) 2px no-repeat,
+    linear-gradient(var(--cor), var(--cor)) top right / 2px var(--tam) no-repeat,
+    linear-gradient(var(--cor), var(--cor)) bottom left / var(--tam) 2px no-repeat,
+    linear-gradient(var(--cor), var(--cor)) bottom left / 2px var(--tam) no-repeat,
+    linear-gradient(var(--cor), var(--cor)) bottom right / var(--tam) 2px no-repeat,
+    linear-gradient(var(--cor), var(--cor)) bottom right / 2px var(--tam) no-repeat;
+}
+
+/* A ficha: cada linha é "rótulo ....... valor". O rótulo e o valor ficam nas pontas (flex) e o pontilhado é a borda
+   de baixo de um ::after que ocupa o meio (flex: 1). `order` põe o ::after entre os dois. */
+.sobre__ficha {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: clamp(0.75rem, min(0.85vw, 1.45vh), 0.9375rem);
+}
+
+.sobre__ficha div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.sobre__ficha div::after {
+  content: '';
+  order: 1;
+  flex: 1;
+  border-bottom: 1px dotted color-mix(in srgb, var(--tinta) 30%, transparent);
+  transform: translateY(-0.25em);
+}
+
+.sobre__ficha dt {
+  order: 0;
+  color: var(--neon);
+  font-family: var(--fonte-codigo);
+  font-size: 0.85em;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.sobre__ficha dd {
+  order: 2;
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+/* ---------- As áreas (coluna direita) ----------
+   Uma grade 2 × 2. Sem caixas: cada módulo é separado pela régua do cabeçalho. */
+.sobre__areas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1rem, 4vh, 3.5rem) clamp(1.25rem, 3vw, 3.5rem);
+  min-height: 0;
+  align-content: center;
+}
+
+.modulo {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.6rem, 1.6vh, 1rem);
+  min-height: 0;
+}
+
+/* O cabeçalho do módulo: índice e título numa linha, sobre uma régua fina. A régua tem um trecho de neon
+   no começo (o primeiro gradiente, 48 px) por cima da linha cinza (o segundo, a largura toda): dois gradientes
+   empilhados desenham as duas cores numa borda só. */
+.modulo__cabeca {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding-bottom: 0.55rem;
+  background:
+    linear-gradient(var(--neon), var(--neon)) bottom left / 48px 2px no-repeat,
+    linear-gradient(var(--linha), var(--linha)) bottom left / 100% 1px no-repeat;
+}
+
+.modulo__indice {
+  font-family: var(--fonte-codigo);
+  font-size: 0.75rem;
+  color: var(--neon);
+}
+
+.modulo__titulo {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: clamp(1rem, min(1.6vw, 2.8vh), 1.75rem);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.modulo__texto {
+  margin: 0;
+  font-size: clamp(0.85rem, min(1.3vw, 2vh), 1.35rem);
+  line-height: 1.55;
+  color: color-mix(in srgb, var(--tinta) 82%, transparent);
+}
+
+/* ---------- Os desenhos (desenhos.tsx) ----------
+   A faixa do desenho, acima do título: a altura acompanha a tela (vh), para caber também num notebook baixo. O SVG
+   preenche a faixa sem distorcer ("meet") e fica encostado à esquerda, junto do título (xMinYMid, no SVG). */
+.modulo__desenho {
+  height: clamp(44px, 8.5vh, 120px);
+  margin-bottom: clamp(0rem, 0.8vh, 0.75rem);
+}
+
+.desenho {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* As famílias de traço: o contorno principal, o traço fraco (detalhes) e o forte (o que acende). Todos sem
+   preenchimento; a espessura não escala com o desenho (non-scaling-stroke), como no esqueleto do capacete. */
+.desenho__linha,
+.desenho__fraca,
+.desenho__forte,
+.desenho__trilho,
+.desenho__peca,
+.desenho__eixo,
+.desenho__pacote {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.desenho__linha {
+  stroke: color-mix(in srgb, var(--neon) 75%, transparent);
+  stroke-width: 1.25;
+}
+
+.desenho__linha--tracejada {
+  stroke-dasharray: 4 3;
+}
+
+.desenho__fraca {
+  stroke: color-mix(in srgb, var(--neon) 35%, transparent);
+  stroke-width: 1;
+}
+
+.desenho__forte {
+  stroke: var(--neon);
+  stroke-width: 1.5;
+  filter: drop-shadow(0 0 3px var(--neon-forte));
+}
+
+.desenho__rotulo {
+  fill: color-mix(in srgb, var(--neon) 80%, transparent);
+  font-family: var(--fonte-codigo);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+.desenho__rotulo--canto {
+  fill: color-mix(in srgb, var(--tinta) 40%, transparent);
+  font-size: 7px;
+  letter-spacing: 0.2em;
+}
+
+.desenho__rotulo--forte {
+  fill: var(--neon);
+}
+
+/* O módulo com o mouse em cima: o desenho todo fica um pouco mais aceso, junto com a animação de cada um. */
+.modulo .desenho {
+  opacity: 0.8;
+  transition: opacity 0.3s;
+}
+
+.modulo:hover .desenho {
+  opacity: 1;
+}
+
+.desenho__farol {
+  stroke: #e6f6ff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 4px #7cc4ff);
+}
+
+/* Motor: as galerias de admissão e escape (o trilho, fraco) e o pacote que corre sobre elas. O pacote é um tracejado de um
+   traço só (7 de 100, pathLength); animar o stroke-dashoffset de 100 a 0 o leva do começo ao fim da rota. Parado, o
+   pacote fica apagado e a animação pausada; no hover, acende e corre. */
+.desenho__trilho {
+  stroke: color-mix(in srgb, var(--tinta) 22%, transparent);
+  stroke-width: 3;
+}
+
+.desenho__pacote {
+  stroke-width: 2.5;
+  stroke-dasharray: 7 93;
+  opacity: 0;
+  animation: desenho-pacote 1.6s linear infinite paused;
+  transition: opacity 0.3s;
+}
+
+.desenho__pacote--azul {
+  stroke: #5fb4ff;
+  filter: drop-shadow(0 0 4px #2d8cff);
+}
+
+.desenho__pacote--laranja {
+  stroke: #ff9a4a;
+  filter: drop-shadow(0 0 4px #ff6a00);
+}
+
+.desenho--ativo .desenho__pacote {
+  opacity: 1;
+  animation-play-state: running;
+}
+
+@keyframes desenho-pacote {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Motor: os pistões sobem e descem (translateY, em unidades do SVG) e a faísca pisca no ponto morto superior (o
+   começo do ciclo). Os dois com o mesmo ciclo e o mesmo atraso por cilindro (vem do componente), então cada faísca
+   acontece com o seu pistão em cima. Parados, ficam no meio do curso, sem faísca. */
+.desenho__pistao {
+  animation: desenho-pistao 0.8s ease-in-out infinite paused;
+}
+
+.desenho__faisca {
+  fill: none;
+  stroke: #ffd27a;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  opacity: 0;
+  filter: drop-shadow(0 0 3px #ff9a4a);
+  animation: desenho-faisca 0.8s linear infinite paused;
+}
+
+.desenho--ativo .desenho__pistao,
+.desenho--ativo .desenho__faisca {
+  animation-play-state: running;
+}
+
+/* Sem o hover a faísca não aparece nem pausada no meio de um piscar. */
+.desenho:not(.desenho--ativo) .desenho__faisca {
+  animation: none;
+}
+
+@keyframes desenho-pistao {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(20px);
+  }
+}
+
+@keyframes desenho-faisca {
+  0%,
+  10% {
+    opacity: 1;
+  }
+  14%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Visão: o leque do sensor (o degradê vem do SVG), fraco parado e aceso no hover; a linha de varredura gira de uma
+   borda à outra do leque, em volta do sensor (transform-origin no ponto do sensor, em unidades do SVG). As caixas de
+   detecção em neon tracejado, com a etiqueta cheia em cima, como as de um modelo de visão computacional. */
+.desenho__leque {
+  opacity: 0.35;
+  transition: opacity 0.3s;
+}
+
+.desenho--ativo .desenho__leque {
+  opacity: 1;
+}
+
+.desenho__varredura {
+  stroke: var(--neon);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  opacity: 0;
+  filter: drop-shadow(0 0 3px var(--neon-forte));
+  transform-origin: 70px 57px;
+  animation: desenho-varredura 1.6s ease-in-out infinite alternate paused;
+}
+
+.desenho--ativo .desenho__varredura {
+  opacity: 1;
+  animation-play-state: running;
+}
+
+@keyframes desenho-varredura {
+  from {
+    transform: rotate(-26deg);
+  }
+  to {
+    transform: rotate(26deg);
+  }
+}
+
+.desenho__deteccao {
+  fill: color-mix(in srgb, var(--neon) 8%, transparent);
+  stroke: var(--neon);
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.desenho__etiqueta {
+  fill: var(--neon);
+}
+
+.desenho__etiqueta-texto {
+  fill: #05121f;
+  font-family: var(--fonte-codigo);
+  font-size: 7px;
+  font-weight: 700;
+}
+
+/* Roda: as peças (contorno cheio) e o eixo traço-ponto (dasharray com um traço longo, um vão, um ponto, um vão). */
+.desenho__peca {
+  stroke: var(--neon);
+  stroke-width: 1.25;
+  fill: color-mix(in srgb, var(--neon-forte) 8%, transparent);
+}
+
+.desenho__eixo {
+  stroke: color-mix(in srgb, var(--tinta) 30%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 14 4 2 4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desenho__pacote,
+  .desenho__pistao,
+  .desenho__faisca,
+  .desenho__varredura {
+    animation: none;
+  }
+}
+
+/* ---------- Telas estreitas ----------
+   O painel da Curva tem uma tela de altura: no celular não cabe tudo. */
+@media (max-width: 760px) {
+  /* No celular, uma coluna só com as quatro áreas: sem a declaração, a foto e a ficha (a Abertura, logo antes, já
+     mostra quem eu sou, e os textos das áreas dizem o que eu faço). align-content: start empilha tudo no topo. */
+  .sobre {
+    grid-template-columns: 1fr;
+    align-content: start;
+    gap: 1.25rem;
+  }
+
+  /* Os desenhos também saem: quatro faixas a mais não cabem numa tela de celular junto com os textos. */
+  .sobre__perfil,
+  .modulo__desenho {
+    display: none;
+  }
+
+  .modulo__titulo {
+    font-size: 1rem;
+  }
+
+  .modulo__texto {
+    font-size: 0.8rem;
+    line-height: 1.5;
+  }
+
+  .sobre__areas {
+    grid-template-columns: 1fr;
+    align-content: start;
+    gap: 1.1rem;
+  }
+
+  .modulo {
+    gap: 0.45rem;
+  }
+}
+
+/* Celular baixo (iPhone SE, 667 px): os quatro textos não cabem. Troca: volta a declaração (que resume o que eu
+   faço, sem a foto) e as áreas ficam só com os títulos. */
+@media (max-width: 760px) and (max-height: 740px) {
+  .sobre__perfil {
+    display: flex;
+  }
+
+  .sobre__foto,
+  .modulo__texto {
+    display: none;
+  }
+
+  .sobre__frase {
+    font-size: 0.9rem;
+  }
+}

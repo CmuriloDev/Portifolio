@@ -9,11 +9,42 @@
   --tinta-creme: #111111; /* texto sobre o creme */
   --marca: #e10600; /* o vermelho da zebra: a cor da marca */
   --marca-quente: #ffe3e0; /* a versão clara da marca, para brilhos */
+  /* O neon azul da Abertura (o esqueleto do capacete): a cor de destaque de todos os Capítulos. --linha é a cor das
+     réguas e linhas finas da folha técnica. */
+  --neon: #7cc4ff;
+  --neon-forte: #2d8cff;
+  --linha: color-mix(in srgb, var(--tinta) 16%, transparent);
   /* As fontes (registradas em main.tsx). A de código serve aos números e rótulos: lembra programação e telemetria. */
   --fonte-titulo: 'Space Grotesk Variable', system-ui, sans-serif;
-  --fonte-codigo: 'JetBrains Mono Variable', ui-monospace, monospace;
+  /* San Francisco: a fonte de sistema da Apple. Ela não pode ser embutida num site, então
+     só aparece em Mac e iPhone; no Windows cai na Segoe UI e no Android na Roboto. */
+  --fonte-codigo: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color-scheme: dark;
+}
+
+/* A barra de rolagem nativa: fina, com o polegar em neon sobre o trilho preto. scrollbar-color e scrollbar-width são
+   o padrão (Firefox, Chrome 121+, Edge); ::-webkit-scrollbar cobre o Safari. */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--neon) var(--preto);
+  /* A página nunca rola para os lados. Com a barra estilizada, o Windows reserva a largura dela, e o que é medido em
+     vw (os painéis de 100vw da Curva) passa da área visível por alguns pixels. clip corta esse excesso sem criar uma
+     área rolável; hidden criaria, e quebraria o position: sticky da Curva. */
+  overflow-x: clip;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--preto);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--neon);
+  border: 2px solid var(--preto);
 }
 
 html,
@@ -24,3 +55,11 @@ body {
   color: var(--tinta);
 }
 
+
+/* Seção fora da tela (atributo data-fora, posto por pausar-fora-da-tela.ts): as animações CSS dela ficam paradas,
+   para não roubarem tempo dos carros enquanto o visitante rola por outra parte. */
+section[data-fora] *,
+section[data-fora] *::before,
+section[data-fora] *::after {
+  animation-play-state: paused !important;
+}
