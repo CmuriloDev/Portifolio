@@ -637,52 +637,161 @@
 
 .marco {
   display: grid;
-  grid-template-columns: minmax(9rem, 13rem) minmax(0, 1fr) minmax(10rem, 14rem);
+  grid-template-columns: minmax(9rem, 13rem) minmax(0, 1fr);
   gap: clamp(1.25rem, 4vw, 4rem);
 }
 
-/* A coluna da direita: os resultados em número, grandes, como a leitura de um painel. */
-.marco__numeros {
+/* ---- A placa de box (pit board) ---- */
+/* Um quadro preto com letras brancas em bloco, a moldura fina em neon, levemente inclinado como a placa que a equipe
+   estende no muro do box. */
+.pitboard {
   display: grid;
-  align-content: start;
-  gap: clamp(1rem, 3vh, 1.75rem);
-  padding-top: 2.4rem;
+  gap: 0.2rem;
+  justify-items: start;
+  margin-top: -0.2rem;
+  padding: 0.6rem 0.8rem 0.7rem;
+  background: var(--preto);
+  border: 1px solid color-mix(in srgb, var(--neon) 55%, transparent);
+  box-shadow: inset 0 0 0 3px var(--preto), inset 0 0 0 4px color-mix(in srgb, var(--tinta) 12%, transparent);
+  transform: rotate(-1.5deg);
 }
 
-.marco__numero {
-  display: grid;
-  gap: 0.3rem;
-  padding-left: 0.9rem;
-  border-left: 2px solid var(--neon);
-}
-
-.marco__numero strong {
+.pitboard__posicao {
   font-family: var(--fonte-titulo);
-  font-size: clamp(2.25rem, 3.6vw, 3.5rem);
+  font-size: clamp(2.25rem, 3.4vw, 3rem);
+  font-weight: 900;
+  line-height: 0.9;
+  color: var(--tinta);
+}
+
+.pitboard__linha {
+  font-family: var(--fonte-codigo);
+  font-size: 0.75rem;
   font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tinta);
+}
+
+.pitboard__linha--fraca {
+  font-weight: 400;
+  color: color-mix(in srgb, var(--tinta) 55%, transparent);
+}
+
+/* A bandeira quadriculada: tremula pelo skewY, girando pela borda presa ao mastro (a esquerda). */
+.bandeira {
+  width: 1.15rem;
+  height: auto;
+  transform-origin: 0 50%;
+  animation: bandeira-tremula 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes bandeira-tremula {
+  from { transform: skewY(-6deg) scaleX(0.92); }
+  to   { transform: skewY(5deg) scaleX(1); }
+}
+
+/* ---- O painel de instrumentos ---- */
+.painel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(1.25rem, 3vw, 2.5rem);
+  margin: 1.5rem 0 0.75rem;
+}
+
+.mostrador {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  width: clamp(9rem, 12vw, 11rem);
+}
+
+/* A caixa quadrada do mostrador: a escala em SVG atrás, o ponteiro, o eixo e o número por cima. Um halo azul por
+   dentro imita a iluminação do painel à noite. */
+.mostrador__caixa {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--neon) 14%, transparent), transparent 68%);
+}
+
+.mostrador__escala {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.mostrador__arco {
+  fill: none;
+  stroke: color-mix(in srgb, var(--neon) 45%, transparent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.mostrador__arco--vermelho,
+.mostrador__marca--vermelha {
+  stroke: #ff3b3b;
+}
+
+.mostrador__marca {
+  stroke: var(--tinta);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+/* O ponteiro: uma agulha fina que nasce no centro e aponta para cima; o rotate do Motion gira ela em volta do centro. */
+.mostrador__ponteiro {
+  position: absolute;
+  left: calc(50% - 1px);
+  bottom: 50%;
+  width: 2px;
+  height: 40%;
+  border-radius: 2px;
+  background: linear-gradient(to top, #ff3b3b 0%, #ff6a3b 100%);
+  box-shadow: 0 0 8px rgb(255 59 59 / 0.7);
+  transform-origin: 50% 100%;
+}
+
+.mostrador__eixo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--preto);
+  border: 2px solid var(--tinta);
+}
+
+/* O número digital, embaixo do eixo, onde fica o visor do conta-giros. */
+.mostrador__valor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 62%;
+  text-align: center;
+  font-family: var(--fonte-titulo);
+  font-size: clamp(1.5rem, 2.2vw, 2rem);
+  font-weight: 800;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
   color: var(--neon);
+  text-shadow: 0 0 14px color-mix(in srgb, var(--neon) 45%, transparent);
 }
 
-.marco__numero span {
-  font-size: 0.8125rem;
+.mostrador__legenda {
+  max-width: 18ch;
+  text-align: center;
+  font-family: var(--fonte-codigo);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
   line-height: 1.4;
-  color: color-mix(in srgb, var(--tinta) 65%, transparent);
-}
-
-@media (max-width: 1100px) {
-  .marco {
-    grid-template-columns: minmax(9rem, 13rem) minmax(0, 1fr);
-  }
-
-  /* Sem coluna da direita: os números vão para baixo do conteúdo, lado a lado. */
-  .marco__numeros {
-    grid-column: 2;
-    grid-auto-flow: column;
-    justify-content: start;
-    gap: 2rem;
-    padding: 0 0 clamp(2.5rem, 7vh, 4.5rem);
-  }
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--tinta) 60%, transparent);
 }
 
 .marco__lado {
@@ -756,6 +865,9 @@
 }
 
 .marco__agora {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
   align-self: flex-start;
   margin-top: 0.3rem;
   padding: 0.1rem 0.45rem;
@@ -1570,4 +1682,8 @@
 
 .palavra__miolo {
   display: inline-block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bandeira { animation: none; }
 }

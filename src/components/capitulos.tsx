@@ -1,7 +1,10 @@
-import { Fragment, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import {
+  animate,
   AnimatePresence,
   motion,
+  useInView,
+  useMotionValue,
   useMotionValueEvent,
   useReducedMotion,
   useScroll,
@@ -352,6 +355,101 @@ function PainelOndeUsei({ foco }: { foco: string }) {
 // ---------- 04 · Experiência ----------
 
 /** Um marco da linha do tempo: o período e a duração à esquerda (no trilho, com o nó), o conteúdo à direita. */
+/** O arco do mostrador: 240° (de -120° a 120°, com o zero apontando para cima), como um conta-giros. */
+const ARCO_INICIO = -120
+const ARCO_FIM = 120
+/** A partir de que fração do arco começa a faixa vermelha (a "redline" do conta-giros). */
+const FAIXA_VERMELHA = 0.8
+
+/** Um ponto do círculo de raio r, no ângulo a (em graus, 0 = para cima), num mostrador centrado em (60, 60). */
+function ponto(a: number, r: number) {
+  const rad = ((a - 90) * Math.PI) / 180
+  return `${60 + r * Math.cos(rad)} ${60 + r * Math.sin(rad)}`
+}
+/** O caminho SVG de um arco de raio r, do ângulo a ao ângulo b. */
+function arco(a: number, b: number, r: number) {
+  return `M ${ponto(a, r)} A ${r} ${r} 0 ${b - a > 180 ? 1 : 0} 1 ${ponto(b, r)}`
+}
+
+/** O fundo de escala de um valor: porcentagem vai até 100; horas, até um dia de trabalho (8 h); contagens, um pouco
+ *  acima do valor, para o ponteiro parar perto da faixa vermelha, sem estourar. */
+function fundoDeEscala(alvo: number, sufixo: string) {
+  if (sufixo.trim().startsWith('%')) return 100
+  if (sufixo.trim().startsWith('h')) return 8
+  return Math.max(alvo + 1, Math.ceil(alvo * 1.25))
+}
+
+/**
+ * Um número da Experiência como um mostrador do painel do carro: o ponteiro sobe do zero até o valor quando ele entra
+ * na tela, e o número no centro conta junto. Um MotionValue só (contagem) move os dois: o texto e o giro do ponteiro.
+ * useInView avisa quando o mostrador aparece (uma vez); animate() leva a contagem de 0 ao alvo.
+ */
+function Mostrador({ valor, legenda }: { valor: string; legenda: string }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const visto = useInView(ref, { once: true, margin: '0px 0px -15% 0px' })
+  const reduzido = useReducedMotion()
+  const [, digitos = '', sufixo = valor] = valor.match(/^(\d+)(.*)$/) ?? []
+  const alvo = Number(digitos)
+  const fundo = fundoDeEscala(alvo, sufixo)
+  const contagem = useMotionValue(reduzido || !digitos ? alvo : 0)
+  const texto = useTransform(contagem, (v) => String(Math.round(v)))
+  const giroPonteiro = useTransform(contagem, [0, fundo], [ARCO_INICIO, ARCO_FIM])
+
+  useEffect(() => {
+    if (!visto || reduzido || !digitos) return
+    const controle = animate(contagem, alvo, { duration: 1.8, ease: [0.16, 1, 0.3, 1] })
+    return () => controle.stop()
+  }, [visto, reduzido, digitos, alvo, contagem])
+
+  // As marcas da escala: 11 riscos, os da faixa vermelha em vermelho; os de 0, 50% e 100% mais longos.
+  const marcas = Array.from({ length: 11 }, (_, i) => {
+    const a = ARCO_INICIO + ((ARCO_FIM - ARCO_INICIO) * i) / 10
+    const longa = i % 5 === 0
+    return { a, longa, vermelha: i / 10 >= FAIXA_VERMELHA }
+  })
+  const inicioVermelho = ARCO_INICIO + (ARCO_FIM - ARCO_INICIO) * FAIXA_VERMELHA
+
+  return (
+    <div ref={ref} className="mostrador">
+      <div className="mostrador__caixa">
+        <svg className="mostrador__escala" viewBox="0 0 120 120" aria-hidden="true">
+          <path className="mostrador__arco" d={arco(ARCO_INICIO, inicioVermelho, 52)} />
+          <path className="mostrador__arco mostrador__arco--vermelho" d={arco(inicioVermelho, ARCO_FIM, 52)} />
+          {marcas.map((m) => (
+            <path
+              key={m.a}
+              className={m.vermelha ? 'mostrador__marca mostrador__marca--vermelha' : 'mostrador__marca'}
+              d={`M ${ponto(m.a, 46)} L ${ponto(m.a, m.longa ? 38 : 42)}`}
+            />
+          ))}
+        </svg>
+        {/* O ponteiro gira em volta do centro do mostrador (transform-origin no CSS). */}
+        <motion.span className="mostrador__ponteiro" style={{ rotate: giroPonteiro }} aria-hidden="true" />
+        <span className="mostrador__eixo" aria-hidden="true" />
+        <strong className="mostrador__valor">
+          {digitos ? <motion.span>{texto}</motion.span> : null}
+          {sufixo}
+        </strong>
+      </div>
+      <span className="mostrador__legenda">{legenda}</span>
+    </div>
+  )
+}
+
+/** A bandeira quadriculada da experiência atual: um tabuleiro 4 × 3 em SVG que tremula (skew animado no CSS). */
+function BandeiraQuadriculada() {
+  const casas = []
+  for (let l = 0; l < 3; l++) for (let c = 0; c < 4; c++) if ((l + c) % 2 === 0) casas.push({ x: c * 6, y: l * 6 })
+  return (
+    <svg className="bandeira" viewBox="0 0 24 18" aria-hidden="true">
+      <rect width="24" height="18" fill="var(--tinta)" />
+      {casas.map((q) => (
+        <rect key={`${q.x}-${q.y}`} x={q.x} y={q.y} width="6" height="6" fill="var(--preto)" />
+      ))}
+    </svg>
+  )
+}
+
 function MarcoExperiencia({ marco, indice, ultimo }: { marco: Marco; indice: number; ultimo: boolean }) {
   const atual = !marco.fim
   // A luz do trilho: enche de cima para baixo enquanto o marco passa pela tela (do topo dele a 65% da altura da tela
@@ -368,16 +466,35 @@ function MarcoExperiencia({ marco, indice, ultimo }: { marco: Marco; indice: num
         <span className="marco__no" aria-hidden="true">
           <motion.span className="marco__no-aceso" style={{ opacity: noAceso }} />
         </span>
-        <span className="marco__periodo">{periodo(marco)}</span>
-        <span className="marco__duracao">{duracaoPorExtenso(duracaoEmMeses(marco))}</span>
-        {atual && <span className="marco__agora">Atual</span>}
+        {/* A placa de box (pit board): a posição, o nome curto e o tempo, como a placa que a equipe mostra ao piloto. */}
+        <motion.div
+          className="pitboard"
+          initial={{ x: -24, opacity: 0 }}
+          whileInView={{ x: 0, opacity: 1 }}
+          viewport={{ once: true, margin: '0px 0px -10% 0px' }}
+          transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }}
+        >
+          <span className="pitboard__posicao">P{indice + 1}</span>
+          <span className="pitboard__linha">{periodo(marco)}</span>
+          <span className="pitboard__linha pitboard__linha--fraca">{duracaoPorExtenso(duracaoEmMeses(marco))}</span>
+        </motion.div>
+        {atual && (
+          <span className="marco__agora">
+            <BandeiraQuadriculada /> Na pista
+          </span>
+        )}
       </div>
       <div className="marco__corpo">
-        <p className="rotulo">
-          {doisDigitos(indice + 1)} · {marco.cidade}
-        </p>
+        <p className="rotulo">{marco.cidade}</p>
         <h3 className="marco__lugar">{marco.lugar}</h3>
         <p className="marco__papel">{marco.papel}</p>
+        {marco.numeros && (
+          <div className="painel">
+            {marco.numeros.map((n) => (
+              <Mostrador key={n.legenda} valor={n.valor} legenda={n.legenda} />
+            ))}
+          </div>
+        )}
         {marco.resumo && <p className="marco__resumo">{marco.resumo}</p>}
         <ol className="marco__feitos">
           {marco.feitos.map((f, i) => (
@@ -386,16 +503,6 @@ function MarcoExperiencia({ marco, indice, ultimo }: { marco: Marco; indice: num
         </ol>
         {marco.tecnologias && <Tecnologias itens={marco.tecnologias} />}
       </div>
-      {marco.numeros && (
-        <aside className="marco__numeros">
-          {marco.numeros.map((n) => (
-            <div key={n.legenda} className="marco__numero">
-              <strong>{n.valor}</strong>
-              <span>{n.legenda}</span>
-            </div>
-          ))}
-        </aside>
-      )}
     </motion.article>
   )
 }
