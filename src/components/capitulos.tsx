@@ -17,10 +17,11 @@ import {
 import { contato, experiencias, formacao, obras, publicacao, stack, type Marco } from '../dados/curriculo'
 import charger from '../../photos/charger-mascote.webp'
 import moldura from '../../photos/card-moldura.webp'
-import molduraGaragem from '../../photos/garagem-moldura.webp'
-import portaoGaragem from '../../photos/garagem-portao.webp'
+import daytona from '../../photos/daytona-arrancada.webp'
+import mazda from '../../photos/mazda-mascote.webp'
 import type { CSSProperties } from 'react'
 import { lugares, usaFerramenta } from '../dados/uso'
+import { duracaoEmMeses, duracaoPorExtenso } from '../dados/datas'
 import Contador from './contador'
 import { grupo, item } from './variantes'
 import './capitulos.css'
@@ -267,11 +268,11 @@ function CardDoCarrossel(props: {
  * é um círculo que mostra o próprio aro recortado da mesma imagem (background), para girar sozinha.
  */
 /**
- * O Charger estacionado na borda de cima do card de Projetos. Ele começa logo depois de onde termina o título do
+ * O Mazda estacionado na borda de cima do card de Projetos. Ele começa logo depois de onde termina o título do
  * Capítulo ("Projetos"), anda até o fim do card e volta de ré (o roteiro em CSS: @keyframes mascote). A pista é um
  * container (container-type): 100cqw é a largura do card, e --recuo-borda (medido aqui) é onde o carro larga.
  */
-function MascoteCharger() {
+function MascoteMazda() {
   const pista = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = pista.current
@@ -296,8 +297,8 @@ function MascoteCharger() {
         <i />
         <i />
       </span>
-      <div className="stack__mascote" style={{ '--imagem': `url(${charger})` } as CSSProperties}>
-        <img src={charger} alt="" width="720" height="193" />
+      <div className="stack__mascote" style={{ '--imagem': `url(${mazda})` } as CSSProperties}>
+        <img src={mazda} alt="" width="720" height="194" />
         <span className="stack__roda stack__roda--tras" />
         <span className="stack__roda stack__roda--frente" />
       </div>
@@ -409,171 +410,156 @@ function Indicador({ valor, legenda }: { valor: string; legenda: string }) {
   )
 }
 
-/** A bandeira quadriculada da experiência atual: um tabuleiro 4 × 3 em SVG que tremula (skew animado no CSS). */
-function BandeiraQuadriculada() {
-  const casas = []
-  for (let l = 0; l < 3; l++) for (let c = 0; c < 4; c++) if ((l + c) % 2 === 0) casas.push({ x: c * 6, y: l * 6 })
+function MarcoExperiencia({ marco }: { marco: Marco }) {
+  const atual = !marco.fim
+  // A ordem em que um recrutador lê: quando (discreto), o cargo (o maior texto), a empresa, a frase de impacto e os
+  // feitos; à direita, a ficha técnica (os números e as ferramentas).
   return (
-    <svg className="bandeira" viewBox="0 0 24 18" aria-hidden="true">
-      <rect width="24" height="18" fill="var(--tinta)" />
-      {casas.map((q) => (
-        <rect key={`${q.x}-${q.y}`} x={q.x} y={q.y} width="6" height="6" fill="var(--preto)" />
-      ))}
-    </svg>
+    <motion.article className={`marco${atual ? ' marco--atual' : ''}`} variants={item}>
+      <div className="marco__grade">
+        <div className="marco__corpo">
+          <p className="marco__quando">
+            {atual && (
+              <span className="marco__atual">
+                <span className="marco__pulso" aria-hidden="true" /> Atual
+              </span>
+            )}
+            <span>
+              {periodo(marco)} · {duracaoPorExtenso(duracaoEmMeses(marco))}
+              {marco.cidade && ` · ${marco.cidade}`}
+            </span>
+          </p>
+          <h3 className="marco__cargo">{marco.papel}</h3>
+          <p className="marco__empresa">{marco.lugar}</p>
+          {marco.resumo && <p className="marco__resumo">{marco.resumo}</p>}
+          <ol className="marco__feitos">
+            {marco.feitos.map((f, i) => (
+              <FeitoRevelado key={f} texto={f} indice={i} />
+            ))}
+          </ol>
+        </div>
+        <aside className="marco__ficha">
+          {marco.numeros && (
+            <div className="painel">
+              {marco.numeros.map((n) => (
+                <Indicador key={n.legenda} valor={n.valor} legenda={n.legenda} />
+              ))}
+            </div>
+          )}
+          {marco.tecnologias && (
+            <div className="marco__ferramentas">
+              <p className="rotulo">Ferramentas</p>
+              <ul>
+                {marco.tecnologias.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </aside>
+      </div>
+    </motion.article>
   )
+}
+
+/** Uma roda que gira: o aro recortado da própria imagem do carro (ver .roda no CSS), girado pelo valor de giro. */
+function Roda({ lado, giro }: { lado: 'tras' | 'frente'; giro: MotionValue<number> }) {
+  return <motion.span className={`roda roda--${lado}`} style={{ rotate: giro }} />
 }
 
 /**
- * O box de uma experiência: a experiência inteira fica dentro dele, atrás de um portão de enrolar. Quando o box se
- * enquadra na tela, ele gruda (sticky) e o portão sobe com a rolagem; o vão (overflow: clip) esconde a parte que já
- * entrou na viga. Depois o box solta e a página segue.
+ * A arrancada entre duas experiências: o Charger e o Daytona parados na largada, com a árvore de luzes entre eles. A
+ * rolagem conduz tudo (useScroll, de 0 a 1 enquanto a faixa atravessa a tela): as três luzes amarelas acendem uma
+ * a uma, o verde acende, e os dois arrancam. O Charger empina (gira em volta da roda de trás) com o farol riscando a
+ * frente, e os dois atravessam a tela (antes do verde, os dois fazem burnout: rodas de trás girando no lugar e fumaça); o Charger chega na frente. Rolar para cima
+ * volta a cena: não há pausa forçada, quem tem pressa passa direto.
  */
-function Garagem({ indice, children }: { indice: number; children: ReactNode }) {
+function Arrancada() {
   const trilho = useRef<HTMLDivElement>(null)
-  const caixa = useRef<HTMLDivElement>(null)
-  // Onde o box gruda (o top do sticky, em px): o progresso do portão começa exatamente aí.
-  const [grudaEm, setGrudaEm] = useState(0)
+  const reduzido = useReducedMotion()
+  // A corrida acontece enquanto a faixa atravessa a tela: começa quando o topo dela entra por baixo (85% da altura) e
+  // termina quando o fim dela chega a 30% do topo. Sem grudar: a página rola normalmente.
+  const { scrollYProgress: p } = useScroll({ target: trilho, offset: ['start 85%', 'end 30%'] })
 
-  // O box precisa caber INTEIRO na tela para "enquadrar" e parar. Em telas baixas (notebook) ele é mais alto que a
-  // tela; então medimos a altura natural dele e encolhemos tudo por igual (scale) até caber em 92% da altura, e o
-  // centralizamos na vertical (top do sticky). O scale não muda o espaço que o box ocupa no layout, então a margem
-  // de baixo negativa devolve a sobra, para não ficar um buraco embaixo dele.
-  useEffect(() => {
-    const el = caixa.current
-    if (!el) return
-    const ajustar = () => {
-      const tela = window.innerHeight
-      // O scale encolhe o box por igual, inclusive na largura. Para ele continuar com a largura toda, o box fica mais
-      // largo por dentro na mesma proporção (largura = 100% / escala): encolhido, volta a ocupar 100%. Só que, mais
-      // largo, o texto quebra menos e o box fica mais baixo, o que pede menos encolhimento; então repetimos a conta
-      // algumas vezes até ela assentar.
-      let escala = 1
-      let alto = false
-      for (let i = 0; i < 5; i++) {
-        el.style.setProperty('--escala', String(escala))
-        const necessaria = Math.min(1, (tela * 0.9) / el.offsetHeight)
-        // Se precisasse encolher demais (celular: a experiência fica muito alta numa tela estreita), o texto ficaria
-        // ilegível. Aí o box não encolhe nem gruda (data-alto), e o portão abre enquanto ele rola normalmente.
-        alto = necessaria < 0.6
-        if (alto) {
-          escala = 1
-          break
-        }
-        escala = necessaria
-      }
-      el.toggleAttribute('data-alto', alto)
-      el.style.setProperty('--escala', String(escala))
-      const altura = el.offsetHeight
-      const topo = alto ? 0 : Math.max(0, (tela - altura * escala) / 2)
-      el.style.top = `${topo}px`
-      setGrudaEm(Math.round(topo))
-      el.style.marginBottom = `${altura * (escala - 1)}px`
-    }
-    ajustar()
-    // Observa o trilho (a largura disponível), e não o box: o box muda de tamanho pelas nossas próprias contas.
-    const observador = new ResizeObserver(ajustar)
-    if (el.parentElement) observador.observe(el.parentElement)
-    window.addEventListener('resize', ajustar)
-    return () => {
-      observador.disconnect()
-      window.removeEventListener('resize', ajustar)
-    }
-  }, [])
+  // As luzes: cada amarela acende no seu tempo e apaga quando o verde acende (como na árvore de verdade).
+  const VERDE = 0.34
+  const luzes = [
+    useTransform(p, [0.09, 0.1, VERDE - 0.005, VERDE], [0.12, 1, 1, 0.12]),
+    useTransform(p, [0.17, 0.18, VERDE - 0.005, VERDE], [0.12, 1, 1, 0.12]),
+    useTransform(p, [0.25, 0.26, VERDE - 0.005, VERDE], [0.12, 1, 1, 0.12]),
+  ]
+  const verde = useTransform(p, [VERDE - 0.01, VERDE], [0.12, 1])
 
-  // O box gruda centralizado na tela (sticky) e fica parado enquanto o leitor rola uma tela inteira (o espaço extra
-  // embaixo do trilho). O progresso mede só esse tempo parado: 0 quando o box se enquadra e gruda, 1 quando vai soltar.
-  // O box gruda quando o topo do trilho chega no top do sticky (grudaEm); o trecho parado dura uma tela (100svh).
-  const { scrollYProgress: p } = useScroll({
-    target: trilho,
-    offset: [`start ${grudaEm}px`, `start ${grudaEm - window.innerHeight}px`],
-  })
-  // O portão espera um instante fechado, sobe, e fica aberto um pouco antes de o box soltar.
-  const portaoY = useTransform(p, [0.08, 0.8], ['0%', '-100%'])
-  const luzInterna = useTransform(p, [0.08, 0.6], [0.1, 1])
-  const fresta = useTransform(p, [0.06, 0.12, 0.75, 0.8], [0, 1, 1, 0])
-  const dica = useTransform(p, [0.04, 0.12], [1, 0])
+  // A corrida: depois do verde, os dois aceleram (easeIn: começa devagar e vai ganhando velocidade) até sair da tela.
+  // O Charger anda mais, então chega na frente.
+  const acelera = (t: number) => t * t * t
+  const xCharger = useTransform(p, [VERDE, 0.95], ['0vw', '125vw'], { ease: acelera })
+  const xDaytona = useTransform(p, [VERDE, 0.95], ['0vw', '108vw'], { ease: acelera })
+  // O empinar: o bico sobe logo na arrancada, segura e assenta.
+  const empina = useTransform(p, [VERDE, VERDE + 0.08, VERDE + 0.24, VERDE + 0.34], [0, -13, -9, 0])
+  // Antes do verde, o burnout: as rodas de trás giram no lugar (o carro não sai), os carros tremem e a fumaça sobe dos
+  // pneus de trás. No verde, as rodas de trás seguem girando com a corrida, e as da frente começam a girar.
+  const tremor = useTransform(p, (v) => (v < VERDE ? Math.sin(v * 1400) * 1.2 : 0))
+  const giroTrasCharger = useTransform(p, [0.04, VERDE, 0.95], [0, 2600, 2600 + 4200], { ease: [(t) => t, acelera] })
+  const giroTrasDaytona = useTransform(p, [0.04, VERDE, 0.95], [0, 2300, 2300 + 3600], { ease: [(t) => t, acelera] })
+  const giroFrenteCharger = useTransform(p, [VERDE, 0.95], [0, 4200], { ease: acelera })
+  const giroFrenteDaytona = useTransform(p, [VERDE, 0.95], [0, 3600], { ease: acelera })
+  // A fumaça cresce durante o burnout e some logo depois da arrancada (os carros saem e ela fica para trás).
+  const fumaca = useTransform(p, [0.04, 0.14, VERDE, VERDE + 0.1], [0, 1, 1, 0])
+  const farol = useTransform(p, [0, 0.05], [0.35, 1])
 
   return (
-    <div className="garagem-trilho" ref={trilho}>
-      {/* A moldura é a foto da garagem (fachada, colunas e calçada) em border-image: as bordas da foto viram as bordas
-          do box, e o vão do meio estica até a altura da experiência. */}
-      <div
-        className="garagem"
-        ref={caixa}
-        style={{ '--moldura-garagem': `url(${molduraGaragem})`, '--portao-garagem': `url(${portaoGaragem})` } as CSSProperties}
-      >
-        <span className="garagem__letreiro">Box {doisDigitos(indice + 1)}</span>
-        <div className="garagem__vao">
-          <motion.span className="garagem__luz" style={{ opacity: luzInterna }} aria-hidden="true" />
-          <div className="garagem__interior">{children}</div>
-          {/* O trilho do portão cobre o vão inteiro; o portão (a foto do portão) sobe dentro dele. */}
-          <div className="portao-trilho" aria-hidden="true">
-            <motion.div className="portao" style={{ y: portaoY }}>
-              <motion.span className="portao__dica" style={{ opacity: dica }}>
-                Role para abrir o box
-              </motion.span>
-              <motion.span className="portao__fresta" style={{ opacity: fresta }} />
-            </motion.div>
+    <div className={`arrancada${reduzido ? ' arrancada--parada' : ''}`} ref={trilho} aria-hidden="true">
+      <div className="arrancada__palco">
+        <div className="arrancada__pista">
+          <span className="arrancada__largada" />
+          {/* A árvore de largada: três amarelas e a verde, num poste entre as faixas. */}
+          <div className="arvore">
+            {luzes.map((o, i) => (
+              <motion.span
+                key={i}
+                // A de cima é vermelha; as outras, amarelas.
+                className={`arvore__luz arvore__luz--${i === 0 ? 'vermelha' : 'amarela'}`}
+                style={{ opacity: reduzido ? 0.12 : o }}
+              />
+            ))}
+            <motion.span className="arvore__luz arvore__luz--verde" style={{ opacity: reduzido ? 1 : verde }} />
           </div>
+
+          {/* A faixa de cima (mais longe): o Daytona, um pouco menor e mais escuro. */}
+          <motion.div className="arrancada__faixa arrancada__faixa--longe" style={{ x: xDaytona, y: tremor }}>
+            <motion.span className="arrancada__fumaca" style={{ opacity: fumaca }}>
+              <i />
+              <i />
+              <i />
+            </motion.span>
+            <div className="carro carro--daytona" style={{ '--imagem': `url(${daytona})` } as CSSProperties}>
+              <img src={daytona} alt="" width="900" height="241" />
+              <Roda lado="tras" giro={giroTrasDaytona} />
+              <Roda lado="frente" giro={giroFrenteDaytona} />
+            </div>
+          </motion.div>
+
+          {/* A faixa de baixo (mais perto): o Charger, que empina com o farol aceso. */}
+          <motion.div className="arrancada__faixa arrancada__faixa--perto" style={{ x: xCharger, y: tremor }}>
+            <motion.span className="arrancada__fumaca" style={{ opacity: fumaca }}>
+              <i />
+              <i />
+              <i />
+            </motion.span>
+            <motion.div
+              className="carro carro--charger"
+              style={{ '--imagem': `url(${charger})`, rotate: empina } as unknown as CSSProperties}
+            >
+              <motion.span className="carro__farol" style={{ opacity: farol }} />
+              <img src={charger} alt="" width="720" height="193" />
+              <Roda lado="tras" giro={giroTrasCharger} />
+              <Roda lado="frente" giro={giroFrenteCharger} />
+            </motion.div>
+          </motion.div>
         </div>
       </div>
     </div>
-  )
-}
-
-function MarcoExperiencia({ marco, indice }: { marco: Marco; indice: number }) {
-  const atual = !marco.fim
-  // Com menos movimento não há box: a experiência aparece direto.
-  const reduzido = useReducedMotion()
-
-  // Duas colunas: à esquerda a história (empresa, cargo, resumo e os feitos); à direita a ficha técnica (os números e
-  // as ferramentas), como a coluna de dados ao lado de uma reportagem.
-  const conteudo = (
-    <div className="marco__grade">
-      <div className="marco__corpo">
-        <p className="rotulo marco__cabeca">
-          {marco.cidade}
-          {atual && (
-            <span className="marco__agora">
-              <BandeiraQuadriculada /> Na pista
-            </span>
-          )}
-        </p>
-        <h3 className="marco__lugar">{marco.lugar}</h3>
-        <p className="marco__papel">{marco.papel}</p>
-        {marco.resumo && <p className="marco__resumo">{marco.resumo}</p>}
-        <ol className="marco__feitos">
-          {marco.feitos.map((f, i) => (
-            <FeitoRevelado key={f} texto={f} indice={i} />
-          ))}
-        </ol>
-      </div>
-      <aside className="marco__ficha">
-        {marco.numeros && (
-          <div className="painel">
-            {marco.numeros.map((n) => (
-              <Indicador key={n.legenda} valor={n.valor} legenda={n.legenda} />
-            ))}
-          </div>
-        )}
-        {marco.tecnologias && (
-          <div className="marco__ferramentas">
-            <p className="rotulo">Ferramentas</p>
-            <ul>
-              {marco.tecnologias.map((t) => (
-                <li key={t}>{t}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </aside>
-    </div>
-  )
-
-  return (
-    <motion.article className={`marco${atual ? ' marco--atual' : ''}`} variants={item}>
-      {reduzido ? conteudo : <Garagem indice={indice}>{conteudo}</Garagem>}
-    </motion.article>
   )
 }
 
@@ -643,7 +629,11 @@ export function Experiencia() {
     <Capitulo id="experiencia" numero="04" titulo="Experiência">
       <motion.div className="trajetoria" variants={grupo}>
         {experiencias.map((m, i) => (
-          <MarcoExperiencia key={m.lugar} marco={m} indice={i} />
+          <Fragment key={m.lugar}>
+            {/* A arrancada é a divisória entre uma experiência e a próxima: uma faixa baixa, sem grudar na tela. */}
+            {i > 0 && <Arrancada />}
+            <MarcoExperiencia marco={m} />
+          </Fragment>
         ))}
       </motion.div>
     </Capitulo>
@@ -785,7 +775,7 @@ function ProjetosDaRolagem({ progresso }: { progresso: MotionValue<number> }) {
 
   return (
     <motion.div className="projetos" variants={item}>
-      <MascoteCharger />
+      <MascoteMazda />
       <article className="projeto moldura-hud" style={{ '--moldura': `url(${moldura})` } as CSSProperties}>
         <div className="stack__card-pilha">
           <AnimatePresence initial={false}>

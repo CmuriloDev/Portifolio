@@ -307,27 +307,27 @@
   height: auto;
 }
 
-/* As rodas: um círculo do tamanho do aro (62 px na imagem de 720 × 193), no lugar do aro, mostrando a mesma imagem
-   ampliada (720 / 62 = 1161%) e deslocada até o aro. Girar o círculo gira o aro. */
+/* As rodas do Mazda: um círculo do tamanho do aro (11,35% da largura da imagem de 720 × 194), no lugar do aro,
+   mostrando a mesma imagem ampliada (100 / 11,35 = 881%) e deslocada até o aro. Girar o círculo gira o aro. */
 .stack__roda {
   position: absolute;
-  top: 62.18%;
-  width: 8.611%;
+  top: 56.165%;
+  width: 11.35%;
   aspect-ratio: 1;
   border-radius: 50%;
   background: var(--imagem) no-repeat;
-  background-size: 1161.3% auto;
+  background-size: 881.1% auto;
   animation: roda 7s infinite;
 }
 
 .stack__roda--tras {
-  left: 20%;
-  background-position: 21.884% 91.6%;
+  left: 16.853%;
+  background-position: 19.011% 97.042%;
 }
 
 .stack__roda--frente {
-  left: 76.25%;
-  background-position: 83.435% 91.6%;
+  left: 74.291%;
+  background-position: 83.802% 97.042%;
 }
 
 /* A fumaça: três bolas cinza que nascem na roda de trás, crescem, sobem para trás e somem. */
@@ -2247,5 +2247,296 @@
 
   .volta__mundo {
     width: 88%;
+  }
+}
+
+/* ================= Experiência: a arrancada ================= */
+
+/* Uma faixa baixa entre duas experiências, sem grudar na tela: a corrida acontece enquanto ela passa. */
+.arrancada {
+  --carro: min(clamp(9rem, 15vw, 15rem), 34%);
+  /* Folga antes dos carros: espaço para a fumaça do burnout aparecer fora do esfumado da borda da pista. */
+  --recuo-largada: clamp(2.5rem, 7vw, 7rem);
+  position: relative;
+}
+
+.arrancada__palco {
+  overflow: clip;
+}
+
+.arrancada__pista {
+  position: relative;
+  height: clamp(8.5rem, 15vw, 13rem);
+  background:
+    linear-gradient(to bottom, transparent calc(50% - 1px), color-mix(in srgb, var(--tinta) 30%, transparent) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)) 0 0 / 56px 100% repeat-x,
+    linear-gradient(to bottom, color-mix(in srgb, var(--tinta) 4%, var(--preto)), color-mix(in srgb, var(--tinta) 7%, var(--preto)));
+  border-block: 1px solid color-mix(in srgb, var(--neon) 25%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+
+/* O tracejado do meio só aparece em pedaços: o gradiente acima, cortado em traços por esta máscara. */
+.arrancada__pista::before {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 1px) 0 auto;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--tinta) 45%, transparent) 0 28px, transparent 28px 56px);
+}
+
+/* A linha de largada: um quadriculado vertical logo à frente dos carros. */
+.arrancada__largada {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--recuo-largada) + var(--carro) + 0.75rem);
+  width: 8px;
+  background: conic-gradient(var(--tinta) 25%, var(--preto) 0 50%, var(--tinta) 0 75%, var(--preto) 0) 0 0 / 8px 8px;
+  opacity: 0.45;
+}
+
+/* A árvore de largada: um poste fino entre as pistas, com as quatro luzes empilhadas. */
+.arvore {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--recuo-largada) + var(--carro) + 2rem);
+  translate: 0 -50%;
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.4rem 0.3rem;
+  border: 1px solid color-mix(in srgb, var(--tinta) 20%, transparent);
+  border-radius: 999px;
+  background: var(--preto);
+  z-index: 2;
+}
+
+.arvore__luz {
+  width: clamp(0.45rem, 0.7vw, 0.65rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+.arvore__luz--vermelha {
+  background: #ff3b3b;
+  box-shadow: 0 0 14px #ff3b3b, 0 0 34px color-mix(in srgb, #ff3b3b 60%, transparent);
+}
+
+.arvore__luz--amarela {
+  background: #ffb020;
+  box-shadow: 0 0 14px #ffb020, 0 0 34px color-mix(in srgb, #ffb020 60%, transparent);
+}
+
+.arvore__luz--verde {
+  background: #3dff7a;
+  box-shadow: 0 0 14px #3dff7a, 0 0 40px color-mix(in srgb, #3dff7a 60%, transparent);
+}
+
+/* Cada carro anda na sua faixa; a largura do carro (--carro) vale para os dois, e o de longe fica menor. */
+.arrancada__faixa {
+  position: absolute;
+  left: var(--recuo-largada);
+  width: var(--carro);
+  will-change: transform;
+}
+
+.arrancada__faixa--longe {
+  bottom: calc(50% + 0.9rem);
+  scale: 0.86;
+  transform-origin: 0 100%;
+  filter: brightness(0.82);
+}
+
+.arrancada__faixa--perto {
+  bottom: 6%;
+  z-index: 1;
+}
+
+.carro {
+  position: relative;
+}
+
+.carro img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* O Charger empina girando em volta do pneu de trás (onde ele toca o chão). */
+.carro--charger {
+  transform-origin: 26% 96%;
+}
+
+/* O farol: um facho de luz saindo da frente do Charger, que sobe junto quando ele empina. */
+.carro__farol {
+  position: absolute;
+  top: 44%;
+  left: 97%;
+  width: 90%;
+  height: 70%;
+  translate: 0 -50%;
+  background: radial-gradient(ellipse at 0% 50%, rgb(255 248 220 / 0.55), rgb(255 248 220 / 0.18) 35%, transparent 70%);
+  clip-path: polygon(0 44%, 100% 0, 100% 100%, 0 56%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+/* As rodas: o aro recortado da própria imagem (a mesma técnica do Mazda), girado pelo JS. */
+.roda {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--imagem) no-repeat;
+}
+
+.carro--charger .roda {
+  top: 62.18%;
+  width: 8.611%;
+  background-size: 1161.3% auto;
+}
+
+.carro--charger .roda--tras {
+  left: 20%;
+  background-position: 21.884% 91.6%;
+}
+
+.carro--charger .roda--frente {
+  left: 76.25%;
+  background-position: 83.435% 91.6%;
+}
+
+.carro--daytona .roda {
+  top: 62.241%;
+  width: 10.101%;
+  background-size: 990% auto;
+}
+
+.carro--daytona .roda--tras {
+  left: 18.939%;
+  background-position: 21.067% 99.939%;
+}
+
+.carro--daytona .roda--frente {
+  left: 74.495%;
+  background-position: 82.865% 99.939%;
+}
+
+/* A fumaça do Daytona na arrancada: três nuvens atrás da roda de trás. */
+.arrancada__fumaca {
+  position: absolute;
+  bottom: -4%;
+  left: -18%;
+  width: 55%;
+  height: 90%;
+  pointer-events: none;
+}
+
+.arrancada__fumaca i {
+  position: absolute;
+  bottom: 0;
+  width: 60%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(225 230 235 / 0.75), rgb(225 230 235 / 0) 68%);
+}
+
+/* Cada nuvem nasce no pneu, cresce e vai para trás, em loop; o JS só controla quanto da fumaça aparece. */
+.arrancada__fumaca i {
+  left: 40%;
+  animation: fumaca-burnout 1.1s linear infinite;
+}
+
+.arrancada__fumaca i:nth-child(2) { animation-delay: -0.37s; }
+.arrancada__fumaca i:nth-child(3) { animation-delay: -0.74s; }
+
+@keyframes fumaca-burnout {
+  0% { translate: 0 0; scale: 0.4; opacity: 0.9; }
+  100% { translate: -120% -35%; scale: 1.6; opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrancada__fumaca {
+    display: none;
+  }
+}
+
+/* ================= Experiência: o conteúdo ================= */
+
+.trajetoria {
+  gap: clamp(3rem, 8vh, 6rem);
+}
+
+.marco {
+  padding-top: clamp(1.5rem, 3vh, 2.25rem);
+  border-top: 1px solid var(--linha);
+}
+
+/* Quando: o período, a duração e a cidade, numa linha discreta, com o selo "Atual" antes. */
+.marco__quando {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  font-family: var(--fonte-codigo);
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  color: color-mix(in srgb, var(--tinta) 60%, transparent);
+}
+
+.marco__atual {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.1rem 0.55rem;
+  border: 1px solid var(--neon);
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--neon);
+}
+
+.marco__pulso {
+  width: 0.45rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--neon);
+  box-shadow: 0 0 8px var(--neon);
+  animation: pulso-atual 1.6s ease-in-out infinite;
+}
+
+@keyframes pulso-atual {
+  50% { opacity: 0.35; }
+}
+
+/* O cargo: o maior texto do marco. A empresa logo abaixo, em neon. */
+.marco__cargo {
+  margin: 0.75rem 0 0;
+  font-family: var(--fonte-titulo);
+  font-size: clamp(1.75rem, 3.2vw, 2.9rem);
+  font-weight: 800;
+  line-height: 1.08;
+  color: var(--tinta);
+}
+
+.marco__empresa {
+  margin: 0.4rem 0 0;
+  font-family: var(--fonte-titulo);
+  font-size: clamp(1.1rem, 1.6vw, 1.45rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--neon);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marco__pulso {
+    animation: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .arrancada {
+    --carro: 42%;
   }
 }
