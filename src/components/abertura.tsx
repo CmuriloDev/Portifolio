@@ -18,7 +18,7 @@ import './abertura.css'
 const QUADROS = 240
 const urlDoQuadro = (pasta: string, i: number) => `/abertura/${pasta}/${String(i + 1).padStart(3, '0')}.webp`
 
-/** Qual versão do vídeo baixar: 1080p (quadros, ≈ 13 MB) ou 720p (quadros-720, ≈ 7,6 MB). A 720p vai para quem
+/** Qual versão do vídeo baixar: 1080p (quadros, ≈ 16 MB) ou 720p (quadros-720, ≈ 8,3 MB). A 720p vai para quem
  *  pediu economia de dados ou está numa rede lenta, e para telas que não precisam de mais de 720 pixels de altura
  *  (com o "cover", a altura necessária é a da tela ou, numa tela muito larga, largura × 9/16). Num celular em pé, a
  *  1080p já é ampliada (a tela pede ≈ 1700 px de altura): a 720p ficaria borrada, então ela não vai por tamanho.
@@ -210,6 +210,10 @@ export default function Abertura() {
             {/* Por cima do rosto: o esqueleto do capacete e o rastro que o revela (veja capacete.tsx). */}
             <Capacete opacidade={capaceteOpacidade} />
           </motion.div>
+
+          {/* Grão de filme por cima do vídeo e do retrato: devolve textura à pele lisa do vídeo gerado por IA.
+              Fica no navegador (e não gravado nos quadros) porque ruído não comprime: nos arquivos, 16 MB virariam 150 MB. */}
+          <div className="abertura__grao" aria-hidden="true" />
         </motion.div>
 
         <motion.div className="abertura__veu" style={{ opacity: veuOpacidade }} aria-hidden="true" />

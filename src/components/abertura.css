@@ -259,3 +259,28 @@
 
 }
 
+
+/* Grão de filme: um ruído SVG (feTurbulence) em mosaico, que salta de posição 8 vezes por segundo.
+   O salto usa transform (só a placa de vídeo trabalha) e steps() faz o ruído "piscar" como película, sem deslizar.
+   mix-blend-mode: overlay clareia os claros e escurece os escuros, então o grão aparece na pele e some no preto. */
+.abertura__grao {
+  position: absolute;
+  inset: -50%;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.6 -0.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+  opacity: 0.30;
+  animation: abertura-grao 1s steps(8) infinite;
+}
+
+@keyframes abertura-grao {
+  0%   { transform: translate(0, 0); }
+  25%  { transform: translate(-7%, 4%); }
+  50%  { transform: translate(5%, -6%); }
+  75%  { transform: translate(-3%, -8%); }
+  100% { transform: translate(8%, 3%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .abertura__grao { animation: none; }
+}
