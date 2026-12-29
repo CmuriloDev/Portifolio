@@ -2254,53 +2254,140 @@
 
 /* Uma faixa baixa entre duas experiências, sem grudar na tela: a corrida acontece enquanto ela passa. */
 .arrancada {
-  --carro: min(clamp(9rem, 15vw, 15rem), 34%);
+  /* Em cqw: a largura da pista, que é um container. */
+  --carro: min(clamp(9rem, 15vw, 15rem), 34cqw);
   /* Folga antes dos carros: espaço para a fumaça do burnout aparecer fora do esfumado da borda da pista. */
   --recuo-largada: clamp(2.5rem, 7vw, 7rem);
   position: relative;
 }
 
+/* O palco: a câmera do 3D (perspective) e uma folga em cima, para o chão inclinado não encostar no texto. */
 .arrancada__palco {
-  overflow: clip;
-}
-
-.arrancada__pista {
   position: relative;
-  height: clamp(8.5rem, 15vw, 13rem);
-  background:
-    linear-gradient(to bottom, transparent calc(50% - 1px), color-mix(in srgb, var(--tinta) 30%, transparent) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)) 0 0 / 56px 100% repeat-x,
-    linear-gradient(to bottom, color-mix(in srgb, var(--tinta) 4%, var(--preto)), color-mix(in srgb, var(--tinta) 7%, var(--preto)));
-  border-block: 1px solid color-mix(in srgb, var(--neon) 25%, transparent);
+  overflow: clip;
+  /* Folga em cima para a bandeira da chegada, que fica de pé no fundo da pista. */
+  padding-top: clamp(4rem, 7vw, 6.5rem);
+  perspective: 700px;
+  /* A câmera fica sobre a largada (à esquerda), para a linha de largada não entortar demais. */
+  perspective-origin: 28% 15%;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
   mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
 }
 
-/* O tracejado do meio só aparece em pedaços: o gradiente acima, cortado em traços por esta máscara. */
-.arrancada__pista::before {
-  content: '';
+.arrancada__filtros {
   position: absolute;
-  inset: calc(50% - 1px) 0 auto;
-  height: 2px;
-  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--tinta) 45%, transparent) 0 28px, transparent 28px 56px);
 }
 
-/* A linha de largada: um quadriculado vertical logo à frente dos carros. */
+/* A pista: só o espaço dos carros; o asfalto é o chão inclinado aqui dentro. */
+.arrancada__pista {
+  position: relative;
+  container-type: inline-size;
+  height: clamp(9.5rem, 16vw, 14.5rem);
+  transform-style: preserve-3d;
+}
+
+/* O chão: um plano quase duas vezes mais alto que a pista, deitado para trás (rotateX) a partir da borda de baixo.
+   Com a perspectiva do palco, as linhas de cima ficam mais curtas e juntas: o fundo da pista está longe. */
+.arrancada__chao {
+  position: absolute;
+  inset: auto -15% 0;
+  height: 190%;
+  transform: rotateX(58deg);
+  transform-origin: 50% 100%;
+  transform-style: preserve-3d;
+  background:
+    /* As bordas da pista, em neon fraco. */
+    linear-gradient(to bottom, color-mix(in srgb, var(--neon) 40%, transparent) 0 2px, transparent 2px calc(100% - 2px), color-mix(in srgb, var(--neon) 40%, transparent) calc(100% - 2px)),
+    /* O tracejado do meio, entre as duas faixas. */
+    linear-gradient(to bottom, transparent calc(50% - 2px), color-mix(in srgb, var(--tinta) 45%, transparent) calc(50% - 2px) calc(50% + 2px), transparent calc(50% + 2px)) 0 0 / 90px 100% repeat-x,
+    /* As marcas de distância, de tempos em tempos, que dão a noção de profundidade. */
+    linear-gradient(90deg, color-mix(in srgb, var(--tinta) 6%, transparent) 0 2px, transparent 2px) 0 0 / 240px 100%,
+    /* O asfalto: mais escuro no fundo, mais claro perto. */
+    linear-gradient(to bottom, color-mix(in srgb, var(--tinta) 3%, var(--preto)), color-mix(in srgb, var(--tinta) 9%, var(--preto)));
+}
+
+/* O mundo do chão: tudo o que fica para trás com a câmera (o JS anda ele para a esquerda). É bem mais comprido que a
+   pista: vai da largada até depois da chegada. No chão, x = 0 fica 15cqw antes da pista (o chão começa em -15%). */
+.arrancada__mundo-chao {
+  --largada: calc(15cqw + var(--recuo-largada) + var(--carro) + 0.75rem);
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--largada) + 6000px + 4000px);
+}
+
+/* As luzes dos postes no chão: elipses de luz fria, uma fileira em cada faixa, a cada 520 px (ENTRE_POSTES no
+   código). A primeira fica bem embaixo de cada carro na largada. */
+.arrancada__luzes {
+  --centro: calc(15cqw + var(--recuo-largada) + var(--carro) / 2 - 260px);
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 200px 22% at 50% 76%, rgb(225 235 255 / 0.2), rgb(225 235 255 / 0.06) 45%, transparent 70%) var(--centro) 0 / 520px 100% repeat-x,
+    radial-gradient(ellipse 190px 17% at 50% 27%, rgb(225 235 255 / 0.13), rgb(225 235 255 / 0.04) 45%, transparent 70%) var(--centro) 0 / 520px 100% repeat-x;
+  pointer-events: none;
+}
+
+/* A linha de chegada: um quadriculado mais largo que o da largada, PISTA px depois dela. */
+.arrancada__chegada {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--largada) + var(--chegada));
+  width: 28px;
+  background: conic-gradient(var(--tinta) 25%, var(--preto) 0 50%, var(--tinta) 0 75%, var(--preto) 0) 0 0 / 14px 14px;
+  opacity: 0.8;
+}
+
+/* O tracejado é cortado em traços por esta máscara. */
+.arrancada__chao::before {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 2px) 0 auto;
+  height: 4px;
+  background: repeating-linear-gradient(90deg, transparent 0 45px, var(--preto) 45px 90px);
+  opacity: 0.85;
+}
+
+/* A linha de largada: um quadriculado que atravessa o chão (e, com a perspectiva, foge para o fundo). */
 .arrancada__largada {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: calc(var(--recuo-largada) + var(--carro) + 0.75rem);
-  width: 8px;
-  background: conic-gradient(var(--tinta) 25%, var(--preto) 0 50%, var(--tinta) 0 75%, var(--preto) 0) 0 0 / 8px 8px;
-  opacity: 0.45;
+  left: var(--largada);
+  width: 12px;
+  background: conic-gradient(var(--tinta) 25%, var(--preto) 0 50%, var(--tinta) 0 75%, var(--preto) 0) 0 0 / 12px 12px;
+  opacity: 0.5;
+}
+
+/* As linhas de vento: traços finos em alturas diferentes que passam rápido para a esquerda. O elemento é mais largo
+   que a pista e anda 1520 px em loop (múltiplo das quatro larguras de traço), então a emenda não aparece. */
+.arrancada__vento {
+  position: absolute;
+  inset: 8% auto 8% 0;
+  width: calc(100% + 1520px);
+  z-index: 3;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, transparent 72%, color-mix(in srgb, var(--tinta) 22%, transparent) 72%) 0 14% / 380px 1px repeat-x,
+    linear-gradient(90deg, transparent 80%, color-mix(in srgb, var(--neon) 30%, transparent) 80%) 0 38% / 760px 1px repeat-x,
+    linear-gradient(90deg, transparent 60%, color-mix(in srgb, var(--tinta) 15%, transparent) 60%) 0 63% / 190px 1px repeat-x,
+    linear-gradient(90deg, transparent 85%, color-mix(in srgb, var(--tinta) 25%, transparent) 85%) 0 88% / 1520px 1px repeat-x;
+  animation: vento 0.45s linear infinite;
+}
+
+@keyframes vento {
+  to { translate: -1520px 0; }
 }
 
 /* A árvore de largada: um poste fino entre as pistas, com as quatro luzes empilhadas. */
 .arvore {
   position: absolute;
   top: 50%;
-  left: calc(var(--recuo-largada) + var(--carro) + 2rem);
-  translate: 0 -50%;
+  left: 0;
+  /* O left vem do JS (o meio da linha de largada na tela); daqui, um pouco à direita dela. */
+  translate: 1rem -50%;
   display: grid;
   gap: 0.3rem;
   padding: 0.4rem 0.3rem;
@@ -2340,15 +2427,140 @@
 }
 
 .arrancada__faixa--longe {
-  bottom: calc(50% + 0.9rem);
-  scale: 0.86;
+  bottom: 47%;
+  left: calc(var(--recuo-largada) + 4%);
+  scale: 0.74;
   transform-origin: 0 100%;
-  filter: brightness(0.82);
+  filter: brightness(0.72) saturate(0.85);
 }
 
 .arrancada__faixa--perto {
-  bottom: 6%;
+  bottom: 4%;
   z-index: 1;
+}
+
+/* A sombra de contato: uma elipse escura e borrada embaixo do carro, que o cola no chão. */
+.carro__sombra {
+  position: absolute;
+  left: 5%;
+  right: 4%;
+  bottom: -5%;
+  height: 16%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.85), transparent);
+  filter: blur(3px);
+  transform-origin: 25% 50%;
+}
+
+/* O reflexo no asfalto: a imagem de cabeça para baixo logo abaixo do pneu, apagada e sumindo para baixo. Gira em
+   volta do mesmo ponto do carro (o pneu de trás no chão), só que ao contrário. */
+.carro__reflexo {
+  position: absolute;
+  top: 96%;
+  left: 0;
+  width: 100%;
+  transform-origin: 26% 0;
+  opacity: 0.16;
+  filter: blur(1.5px);
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent 50%);
+  mask-image: linear-gradient(to bottom, #000, transparent 50%);
+  pointer-events: none;
+}
+
+.carro__reflexo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  scale: 1 -1;
+}
+
+/* A luz do farol no chão: uma mancha quente à frente do Charger. */
+.carro__luz-no-chao {
+  position: absolute;
+  left: 90%;
+  bottom: -14%;
+  width: 140%;
+  height: 34%;
+  background: radial-gradient(ellipse at 0% 50%, rgb(255 240 200 / 0.32), rgb(255 240 200 / 0.08) 45%, transparent 70%);
+  mix-blend-mode: screen;
+  filter: blur(3px);
+  pointer-events: none;
+}
+
+/* A chegada, de pé no fundo da pista: um poste com a bandeira quadriculada tremulando e, ao lado, a placa que acende
+   quando o Charger cruza a linha. O left vem do JS (o canto de cima da linha de chegada na tela). */
+.chegada {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  height: clamp(3.5rem, 6vw, 5.5rem);
+  padding-left: 3px;
+  border-left: 2px solid color-mix(in srgb, var(--tinta) 55%, transparent);
+  pointer-events: none;
+}
+
+.chegada__bandeira {
+  width: clamp(2.2rem, 3.6vw, 3.4rem);
+  aspect-ratio: 3 / 2;
+  background: conic-gradient(var(--tinta) 25%, var(--preto) 0 50%, var(--tinta) 0 75%, var(--preto) 0) 0 0 / 25% 33.4%;
+  transform-origin: 0 50%;
+  animation: bandeira 0.6s ease-in-out infinite alternate;
+}
+
+/* Tremular: a bandeira entorta (skewY) e encolhe um pouco na ponta, indo e voltando. */
+@keyframes bandeira {
+  from { transform: skewY(-6deg) scaleX(1); }
+  to { transform: skewY(5deg) scaleX(0.92); }
+}
+
+.chegada__placa {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid var(--neon);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--preto) 85%, var(--neon-forte));
+  box-shadow: 0 0 18px color-mix(in srgb, var(--neon) 40%, transparent);
+  font-family: var(--fonte-codigo);
+  font-size: clamp(0.6rem, 0.8vw, 0.75rem);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--tinta);
+  transform-origin: 0 50%;
+}
+
+.chegada__luz {
+  width: 0.5rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--neon);
+  box-shadow: 0 0 10px var(--neon);
+}
+
+/* As bordas escurecendo com a velocidade: o centro limpo, as laterais pretas. */
+.arrancada__vinheta {
+  position: absolute;
+  inset: -20% -5%;
+  z-index: 4;
+  background: radial-gradient(ellipse 60% 70% at 45% 55%, transparent 55%, rgb(0 0 0 / 0.75));
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrancada__vento,
+  .chegada__bandeira {
+    animation: none;
+  }
+
+  .arrancada__vento {
+    display: none;
+  }
 }
 
 .carro {
@@ -2537,6 +2749,6 @@
 
 @media (max-width: 760px) {
   .arrancada {
-    --carro: 42%;
+    --carro: 42cqw;
   }
 }

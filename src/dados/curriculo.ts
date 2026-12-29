@@ -200,6 +200,7 @@ export const experiencias: Marco[] = [
       'ERP de logística: desenvolvi o backend do sistema interno de rotas e frotas.',
       'Integrações externas: conectei Telegram, Autotrac e Sigic, reduzindo em 83% o trabalho manual operacional.',
       'Rotinas ETL: criei rotinas em Python que eliminaram um processo manual de 2 horas diárias.',
+      'Dashboards e análise de dados: desenvolvi dashboards com os dados da empresa, transformando informações operacionais em indicadores visuais para acompanhamento.',
     ],
   },
 ]

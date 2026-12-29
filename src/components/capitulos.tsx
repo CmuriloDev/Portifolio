@@ -5,6 +5,7 @@ import {
   motion,
   useAnimationFrame,
   useInView,
+  useMotionTemplate,
   useMotionValue,
   useMotionValueEvent,
   useReducedMotion,
@@ -467,89 +468,223 @@ function Roda({ lado, giro }: { lado: 'tras' | 'frente'; giro: MotionValue<numbe
   return <motion.span className={`roda roda--${lado}`} style={{ rotate: giro }} />
 }
 
+/** O comprimento da pista, em px do chão: da largada até a chegada. */
+const PISTA = 6000
+/** A distância entre duas luzes de poste no chão, em px do chão (o mesmo do CSS: .arrancada__luzes). */
+const ENTRE_POSTES = 520
+
 /**
- * A arrancada entre duas experiências: o Charger e o Daytona parados na largada, com a árvore de luzes entre eles. A
- * rolagem conduz tudo (useScroll, de 0 a 1 enquanto a faixa atravessa a tela): as três luzes amarelas acendem uma
- * a uma, o verde acende, e os dois arrancam. O Charger empina (gira em volta da roda de trás) com o farol riscando a
- * frente, e os dois atravessam a tela (antes do verde, os dois fazem burnout: rodas de trás girando no lugar e fumaça); o Charger chega na frente. Rolar para cima
- * volta a cena: não há pausa forçada, quem tem pressa passa direto.
+ * A arrancada entre duas experiências, com a câmera acompanhando os carros. A rolagem conduz tudo (useScroll, de 0 a 1
+ * enquanto a faixa atravessa a tela):
+ *   0 → VERDE        burnout parado na largada, e a árvore acende: vermelha, amarelas, verde;
+ *   VERDE → CHEGADA  a corrida: os carros aceleram e a câmera vai junto (o mundo — chão, luzes, largada — anda para
+ *                    trás); o Charger empina na saída e vai abrindo vantagem; a velocidade sobe até o extremo
+ *                    (borrão, vento, tremor da câmera, bordas escurecendo);
+ *   CHEGADA → 1      o Charger cruza a linha de chegada primeiro: a bandeira quadriculada tremula e a placa acende
+ *                    indicando o vencedor; os dois desaceleram.
+ * Tudo é calculado em px: a distância de cada carro no chão (desde a largada) e a posição da câmera.
  */
 function Arrancada() {
   const trilho = useRef<HTMLDivElement>(null)
+  const pista = useRef<HTMLDivElement>(null)
   const reduzido = useReducedMotion()
-  // A corrida acontece enquanto a faixa atravessa a tela: começa quando o topo dela entra por baixo (85% da altura) e
-  // termina quando o fim dela chega a 30% do topo. Sem grudar: a página rola normalmente.
-  const { scrollYProgress: p } = useScroll({ target: trilho, offset: ['start 85%', 'end 30%'] })
+  const { scrollYProgress: p } = useScroll({ target: trilho, offset: ['start 85%', 'end 20%'] })
 
-  // As luzes: cada amarela acende no seu tempo e apaga quando o verde acende (como na árvore de verdade).
-  const VERDE = 0.34
+  const VERDE = 0.3
+  const CHEGADA = 0.82
   const luzes = [
-    useTransform(p, [0.09, 0.1, VERDE - 0.005, VERDE], [0.12, 1, 1, 0.12]),
-    useTransform(p, [0.17, 0.18, VERDE - 0.005, VERDE], [0.12, 1, 1, 0.12]),
-    useTransform(p, [0.25, 0.26, VERDE - 0.005, VERDE], [0.12, 1, 1, 0.12]),
+    useTransform(p, [0.07, 0.08, VERDE - 0.005, VERDE], [0.12, 1, 1, 0.12]),
+    useTransform(p, [0.14, 0.15, VERDE - 0.005, VERDE], [0.12, 1, 1, 0.12]),
+    useTransform(p, [0.21, 0.22, VERDE - 0.005, VERDE], [0.12, 1, 1, 0.12]),
   ]
   const verde = useTransform(p, [VERDE - 0.01, VERDE], [0.12, 1])
 
-  // A corrida: depois do verde, os dois aceleram (easeIn: começa devagar e vai ganhando velocidade) até sair da tela.
-  // O Charger anda mais, então chega na frente.
-  const acelera = (t: number) => t * t * t
-  const xCharger = useTransform(p, [VERDE, 0.95], ['0vw', '125vw'], { ease: acelera })
-  const xDaytona = useTransform(p, [VERDE, 0.95], ['0vw', '108vw'], { ease: acelera })
-  // O empinar: o bico sobe logo na arrancada, segura e assenta.
-  const empina = useTransform(p, [VERDE, VERDE + 0.08, VERDE + 0.24, VERDE + 0.34], [0, -13, -9, 0])
-  // Antes do verde, o burnout: as rodas de trás giram no lugar (o carro não sai), os carros tremem e a fumaça sobe dos
-  // pneus de trás. No verde, as rodas de trás seguem girando com a corrida, e as da frente começam a girar.
+  /**
+   * Onde está tudo, para um progresso v: u é a corrida (0 na largada, 1 quando o Charger cruza a chegada) e w é a
+   * desaceleração depois dela. O Charger percorre PISTA·u² (acelera o tempo todo). Na tela, ele fica a até 35% da
+   * largura à frente de onde largou (a câmera não o perde de vista) e o Daytona, a 9%: a câmera é o que sobra.
+   */
+  const cena = (v: number) => {
+    const largura = pista.current?.clientWidth ?? 1200
+    const u = Math.min(1, Math.max(0, (v - VERDE) / (CHEGADA - VERDE)))
+    const w = Math.min(1, Math.max(0, (v - CHEGADA) / (1 - CHEGADA)))
+    const freia = 1 - (1 - w) * (1 - w)
+    const charger = PISTA * u * u + 900 * freia
+    const telaCharger = largura * (0.35 * u * u + 0.05 * freia)
+    const telaDaytona = largura * (0.09 * u * u + 0.12 * freia)
+    const camera = charger - telaCharger
+    // O Daytona está na faixa de trás, que na tela anda ~80% (a perspectiva): no chão, ele está em camera + tela/0,8.
+    const daytona = camera + telaDaytona / 0.8
+    // A velocidade, de 0 a 1: cresce com a corrida (a derivada de u² é 2u) e cai na desaceleração.
+    const velocidade = v < CHEGADA ? u : 1 - freia * 0.85
+    return { charger, daytona, camera, telaCharger, telaDaytona, velocidade }
+  }
+
+  const xCharger = useTransform(p, (v) => cena(v).telaCharger)
+  const xDaytona = useTransform(p, (v) => cena(v).telaDaytona)
+  const xMundo = useTransform(p, (v) => -cena(v).camera)
+  // A árvore e a bandeira ficam de pé, fora do chão: elas leem onde as linhas de largada e de chegada (que estão no
+  // chão, em perspectiva) foram parar na tela, e se colocam ali. Assim não escorregam em relação às linhas.
+  const largada = useRef<HTMLSpanElement>(null)
+  const chegada = useRef<HTMLSpanElement>(null)
+  const arvore = useRef<HTMLDivElement>(null)
+  const bandeira = useRef<HTMLDivElement>(null)
+  const acompanharLinhas = () => {
+    const base = pista.current
+    if (!base || !largada.current || !chegada.current) return
+    const caixa = base.getBoundingClientRect()
+    const escala = caixa.width / base.offsetWidth || 1
+    const l = largada.current.getBoundingClientRect()
+    const c = chegada.current.getBoundingClientRect()
+    // A linha foge para o fundo inclinada: o canto de cima (o fundo da pista) é o left do retângulo.
+    if (arvore.current) arvore.current.style.left = `${((l.left + l.right) / 2 - caixa.left) / escala}px`
+    // A bandeira acompanha a linha, mas não sai pela esquerda: depois que a linha passa, ela fica na borda, com a placa
+    // do vencedor ainda legível (no celular a linha passa rápido).
+    if (bandeira.current) bandeira.current.style.left = `${Math.max(8, (c.left - caixa.left) / escala)}px`
+  }
+  // O evento chega antes de o Motion escrever o novo x do mundo no DOM: medir na hora leria a posição velha. O
+  // requestAnimationFrame adia a medida para o próximo quadro, quando o x novo já foi aplicado.
+  useMotionValueEvent(xMundo, 'change', () => requestAnimationFrame(acompanharLinhas))
+  useEffect(() => {
+    acompanharLinhas()
+    window.addEventListener('resize', acompanharLinhas)
+    return () => window.removeEventListener('resize', acompanharLinhas)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const velocidade = useTransform(p, (v) => (v < VERDE ? 0 : cena(v).velocidade))
+  // O Charger venceu quando cruza a linha de chegada (u = 1).
+  const vitoria = useTransform(p, [CHEGADA - 0.005, CHEGADA + 0.01], [0, 1])
+  const bandeiraAcesa = useTransform(vitoria, [0, 1], [0.55, 1])
+  const placaEscala = useTransform(vitoria, [0, 1], [0.8, 1])
+
+  // O empinar: o bico sobe logo na arrancada, segura e assenta. O reflexo no asfalto gira ao contrário (é o espelho).
+  // O empinar dura quase metade da corrida (de VERDE até ~60% dela), oscilando um pouco enquanto segura no alto, e
+  // assenta antes da velocidade máxima.
+  const empina = useTransform(
+    p,
+    [VERDE, VERDE + 0.04, VERDE + 0.12, VERDE + 0.2, VERDE + 0.27, VERDE + 0.33],
+    [0, -14, -11, -13, -8, 0],
+  )
+  const empinaReflexo = useTransform(empina, (g) => -g)
+  const sombraCharger = useTransform(empina, [0, -14], [1, 0.55])
+  const sombraChargerLargura = useTransform(empina, [0, -14], [1, 0.8])
+  // Antes do verde, o burnout: as rodas de trás giram no lugar e os carros tremem. Depois, as rodas giram com a
+  // distância (uma volta a cada ~160 px de chão).
   const tremor = useTransform(p, (v) => (v < VERDE ? Math.sin(v * 1400) * 1.2 : 0))
-  const giroTrasCharger = useTransform(p, [0.04, VERDE, 0.95], [0, 2600, 2600 + 4200], { ease: [(t) => t, acelera] })
-  const giroTrasDaytona = useTransform(p, [0.04, VERDE, 0.95], [0, 2300, 2300 + 3600], { ease: [(t) => t, acelera] })
-  const giroFrenteCharger = useTransform(p, [VERDE, 0.95], [0, 4200], { ease: acelera })
-  const giroFrenteDaytona = useTransform(p, [VERDE, 0.95], [0, 3600], { ease: acelera })
-  // A fumaça cresce durante o burnout e some logo depois da arrancada (os carros saem e ela fica para trás).
-  const fumaca = useTransform(p, [0.04, 0.14, VERDE, VERDE + 0.1], [0, 1, 1, 0])
+  const giroBurnout = (v: number) => Math.min(v, VERDE) * 9000
+  const giroTrasCharger = useTransform(p, (v) => giroBurnout(v) + cena(v).charger * 2.2)
+  const giroFrenteCharger = useTransform(p, (v) => cena(v).charger * 2.2)
+  const giroTrasDaytona = useTransform(p, (v) => giroBurnout(v) * 0.9 + cena(v).daytona * 2.2)
+  const giroFrenteDaytona = useTransform(p, (v) => cena(v).daytona * 2.2)
+  const fumaca = useTransform(p, [0.03, 0.12, VERDE, VERDE + 0.08], [0, 1, 1, 0])
   const farol = useTransform(p, [0, 0.05], [0.35, 1])
+
+  // A sensação de velocidade: o borrão de movimento (só na horizontal), o vento, as bordas escurecendo (como o túnel
+  // de visão em alta velocidade), um leve afastar da câmera e o tremor dela.
+  const vento = useTransform(velocidade, [0, 0.2, 1], [0, 0.45, 1])
+  const vinheta = useTransform(velocidade, [0.3, 1], [0, 1])
+  const afasta = useTransform(velocidade, [0, 1], [1, 0.93])
+  const tremeCamera = useTransform(p, (v) => {
+    const vel = v < VERDE ? 0 : cena(v).velocidade
+    return Math.sin(v * 5200) * vel * vel * 2.2
+  })
+  const borraoCharger = useRef<SVGFEGaussianBlurElement>(null)
+  const borraoDaytona = useRef<SVGFEGaussianBlurElement>(null)
+  // O borrão é um filtro SVG (feGaussianBlur com desvio só em x): o atributo não é CSS, então o valor é escrito direto
+  // no elemento a cada mudança da velocidade, sem renderizar o React.
+  useMotionValueEvent(velocidade, 'change', (v) => {
+    borraoCharger.current?.setAttribute('stdDeviation', `${(v * v * 7).toFixed(2)} 0`)
+    borraoDaytona.current?.setAttribute('stdDeviation', `${(v * v * 6).toFixed(2)} 0`)
+  })
+
+  // As luzes dos postes no chão, a cada ENTRE_POSTES px: o carro clareia quando passa embaixo de uma (cos² da posição
+  // dele entre dois postes, elevado ao cubo para a luz ficar concentrada) e o reflexo dele no asfalto brilha junto.
+  const brilhoEm = (distancia: number) => 0.8 + 0.4 * Math.cos((distancia / ENTRE_POSTES) * Math.PI) ** 6
+  const brilhoCharger = useTransform(p, (v) => brilhoEm(cena(v).charger))
+  const brilhoDaytona = useTransform(p, (v) => brilhoEm(cena(v).daytona))
+  const filtroCharger = useMotionTemplate`url(#borrao-charger) brightness(${brilhoCharger})`
+  const filtroDaytona = useMotionTemplate`url(#borrao-daytona) brightness(${brilhoDaytona})`
+  const reflexoCharger = useTransform(brilhoCharger, [0.8, 1.2], [0.08, 0.26])
+  const reflexoDaytona = useTransform(brilhoDaytona, [0.8, 1.2], [0.06, 0.2])
+
+  /** O reflexo de um carro no asfalto: a mesma imagem de cabeça para baixo, logo abaixo do pneu, apagada e esfumada. */
+  const reflexo = (src: string, opacidade: MotionValue<number>, rotacao?: MotionValue<number>) => (
+    <motion.div className="carro__reflexo" style={{ opacity: opacidade, ...(rotacao ? { rotate: rotacao } : {}) }}>
+      <img src={src} alt="" />
+    </motion.div>
+  )
+  const nuvens = (
+    <motion.span className="arrancada__fumaca" style={{ opacity: fumaca }}>
+      <i />
+      <i />
+      <i />
+    </motion.span>
+  )
 
   return (
     <div className={`arrancada${reduzido ? ' arrancada--parada' : ''}`} ref={trilho} aria-hidden="true">
-      <div className="arrancada__palco">
-        <div className="arrancada__pista">
-          <span className="arrancada__largada" />
-          {/* A árvore de largada: três amarelas e a verde, num poste entre as faixas. */}
-          <div className="arvore">
+      <svg className="arrancada__filtros" width="0" height="0">
+        <filter id="borrao-charger" x="-20%" width="140%">
+          <feGaussianBlur ref={borraoCharger} stdDeviation="0 0" />
+        </filter>
+        <filter id="borrao-daytona" x="-20%" width="140%">
+          <feGaussianBlur ref={borraoDaytona} stdDeviation="0 0" />
+        </filter>
+      </svg>
+      <motion.div className="arrancada__palco" style={{ y: tremeCamera }}>
+        <motion.div className="arrancada__pista" ref={pista} style={{ scale: afasta }}>
+          {/* O chão em perspectiva (rotateX). Dentro dele, o "mundo" do chão anda para trás com a câmera: as luzes dos
+              postes, as marcas, a linha de largada e a de chegada. */}
+          <div className="arrancada__chao">
+            <motion.div className="arrancada__mundo-chao" style={{ x: xMundo }}>
+              <span className="arrancada__luzes" />
+              <span className="arrancada__largada" ref={largada} />
+              <span className="arrancada__chegada" ref={chegada} style={{ '--chegada': `${PISTA}px` } as CSSProperties} />
+            </motion.div>
+          </div>
+          <motion.span className="arrancada__vento" style={{ opacity: vento }} />
+
+          {/* De pé, fora do chão: a árvore na largada e, na chegada, a bandeira quadriculada e a placa do vencedor.
+              A posição delas vem de acompanharLinhas. */}
+          <div className="arvore" ref={arvore}>
             {luzes.map((o, i) => (
               <motion.span
                 key={i}
-                // A de cima é vermelha; as outras, amarelas.
                 className={`arvore__luz arvore__luz--${i === 0 ? 'vermelha' : 'amarela'}`}
                 style={{ opacity: reduzido ? 0.12 : o }}
               />
             ))}
             <motion.span className="arvore__luz arvore__luz--verde" style={{ opacity: reduzido ? 1 : verde }} />
           </div>
-
-          {/* A faixa de cima (mais longe): o Daytona, um pouco menor e mais escuro. */}
-          <motion.div className="arrancada__faixa arrancada__faixa--longe" style={{ x: xDaytona, y: tremor }}>
-            <motion.span className="arrancada__fumaca" style={{ opacity: fumaca }}>
-              <i />
-              <i />
-              <i />
+          <div className="chegada" ref={bandeira}>
+            <motion.span className="chegada__bandeira" style={{ opacity: bandeiraAcesa }} />
+            <motion.span className="chegada__placa" style={{ opacity: vitoria, scale: placaEscala }}>
+              <span className="chegada__luz" /> Charger venceu
             </motion.span>
-            <div className="carro carro--daytona" style={{ '--imagem': `url(${daytona})` } as CSSProperties}>
+          </div>
+
+          <motion.div className="arrancada__faixa arrancada__faixa--longe" style={{ x: xDaytona, y: tremor }}>
+            <span className="carro__sombra" />
+            {reflexo(daytona, reflexoDaytona)}
+            {nuvens}
+            <motion.div
+              className="carro carro--daytona"
+              style={{ '--imagem': `url(${daytona})`, filter: filtroDaytona } as unknown as CSSProperties}
+            >
               <img src={daytona} alt="" width="900" height="241" />
               <Roda lado="tras" giro={giroTrasDaytona} />
               <Roda lado="frente" giro={giroFrenteDaytona} />
-            </div>
+            </motion.div>
           </motion.div>
 
-          {/* A faixa de baixo (mais perto): o Charger, que empina com o farol aceso. */}
           <motion.div className="arrancada__faixa arrancada__faixa--perto" style={{ x: xCharger, y: tremor }}>
-            <motion.span className="arrancada__fumaca" style={{ opacity: fumaca }}>
-              <i />
-              <i />
-              <i />
-            </motion.span>
+            <motion.span className="carro__sombra" style={{ opacity: sombraCharger, scaleX: sombraChargerLargura }} />
+            <motion.span className="carro__luz-no-chao" style={{ opacity: farol }} />
+            {reflexo(charger, reflexoCharger, empinaReflexo)}
+            {nuvens}
             <motion.div
               className="carro carro--charger"
-              style={{ '--imagem': `url(${charger})`, rotate: empina } as unknown as CSSProperties}
+              style={{ '--imagem': `url(${charger})`, rotate: empina, filter: filtroCharger } as unknown as CSSProperties}
             >
               <motion.span className="carro__farol" style={{ opacity: farol }} />
               <img src={charger} alt="" width="720" height="193" />
@@ -557,8 +692,10 @@ function Arrancada() {
               <Roda lado="frente" giro={giroFrenteCharger} />
             </motion.div>
           </motion.div>
-        </div>
-      </div>
+          {/* As bordas escurecendo com a velocidade. */}
+          <motion.span className="arrancada__vinheta" style={{ opacity: vinheta }} />
+        </motion.div>
+      </motion.div>
     </div>
   )
 }
