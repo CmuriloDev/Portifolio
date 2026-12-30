@@ -116,7 +116,15 @@ export function medir(raiz: HTMLElement, ladoInicial: 0 | 1 = 0, acima = 0): Geo
   // Ele pode ficar abaixo do alcance da linha de leitura: a tabela do passo 2 encaixa a chegada no scroll que existe.
   const ultimo = capitulos[capitulos.length - 1]
   const conteudo = ultimo.lastElementChild as HTMLElement | null
-  const fimDoConteudo = conteudo ? conteudo.offsetTop + conteudo.offsetHeight : ultimo.offsetHeight * 0.6
+  // Num Capítulo que para na tela (capitulo--parado, como o Contato com o vídeo), o último filho é o palco grudado: o
+  // offsetTop dele é o da posição original (uma tela só). O conteúdo de fato vai até o pé da seção, menos o padding
+  // de baixo, que é onde o palco desgruda.
+  const parado = ultimo.classList.contains('capitulo--parado')
+  const fimDoConteudo = parado
+    ? ultimo.offsetHeight - parseFloat(getComputedStyle(ultimo).paddingBottom)
+    : conteudo
+      ? conteudo.offsetTop + conteudo.offsetHeight
+      : ultimo.offsetHeight * 0.6
   const yFim = naGrade(Math.min(ultimo.offsetTop + acima + fimDoConteudo + 90, altura - 30))
   pontos.push({ x: xs[lado], y: yFim })
   pontos.push({ x: naGrade(largura / 2), y: yFim })

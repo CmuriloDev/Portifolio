@@ -20,6 +20,7 @@ import charger from '../../photos/charger-mascote.webp'
 import moldura from '../../photos/card-moldura.webp'
 import daytona from '../../photos/daytona-arrancada.webp'
 import mazda from '../../photos/mazda-mascote.webp'
+import { escolherResolucao, useQuadros } from './quadros'
 import type { CSSProperties } from 'react'
 import { lugares, usaFerramenta } from '../dados/uso'
 import { duracaoEmMeses, duracaoPorExtenso } from '../dados/datas'
@@ -1295,6 +1296,76 @@ export function Formacao() {
 
 // ---------- 07 · Contato ----------
 
+/**
+ * Um botão magnético: quando o mouse chega perto, o botão é puxado na direção dele (até 35% da distância), e volta
+ * com uma mola quando o mouse sai. x e y são valores de movimento com mola (useSpring), escritos no pointermove.
+ */
+function Magnetico({ children }: { children: ReactNode }) {
+  const caixa = useRef<HTMLSpanElement>(null)
+  const x = useSpring(0, { stiffness: 220, damping: 15, mass: 0.4 })
+  const y = useSpring(0, { stiffness: 220, damping: 15, mass: 0.4 })
+  const mover = (e: React.PointerEvent) => {
+    if (e.pointerType !== 'mouse' || !caixa.current) return
+    const r = caixa.current.getBoundingClientRect()
+    x.set((e.clientX - (r.left + r.width / 2)) * 0.35)
+    y.set((e.clientY - (r.top + r.height / 2)) * 0.35)
+  }
+  const soltar = () => {
+    x.set(0)
+    y.set(0)
+  }
+  return (
+    // A área que atrai é maior que o botão (o padding do .magnetico): o puxão começa antes de o mouse encostar nele.
+    <motion.span className="magnetico" ref={caixa} onPointerMove={mover} onPointerLeave={soltar} style={{ x, y }}>
+      {children}
+    </motion.span>
+  )
+}
+
+/**
+ * O título como um letreiro de neon que acende: quando entra na tela, cada letra liga no seu tempo e falha um pouco
+ * (pisca, apaga, volta) antes de firmar, como um tubo de neon ligando. O tempo de cada letra vem do índice dela (uma
+ * conta fixa, para não mudar a cada render), e a animação é CSS (@keyframes neon-liga).
+ */
+function LetreiroNeon({ texto, ligado }: { texto: string; ligado?: boolean }) {
+  const caixa = useRef<HTMLParagraphElement>(null)
+  const naTela = useInView(caixa, { once: true, amount: 0.6 })
+  // Quem usa pode mandar acender (ligado); sem isso, ele acende ao entrar na tela.
+  const aceso = ligado ?? naTela
+  let letra = 0
+  return (
+    <p className={`contato__chamada letreiro${aceso ? ' letreiro--aceso' : ''}`} ref={caixa} aria-label={texto}>
+      {texto.split(' ').map((palavra, i) => (
+        // Cada palavra fica inteira numa linha (nowrap); as letras dela acendem uma a uma. O espaço fica fora dela,
+        // para a linha poder quebrar entre as palavras.
+        <Fragment key={i}>
+        <span className="letreiro__palavra" aria-hidden="true">
+          {[...palavra].map((ch) => {
+            const n = letra++
+            return (
+              <span key={n} className="letreiro__letra" style={{ '--atraso': `${((n * 37) % 17) * 0.06}s` } as CSSProperties}>
+                {ch}
+              </span>
+            )
+          })}
+        </span>{' '}
+        </Fragment>
+      ))}
+    </p>
+  )
+}
+
+/** Quantos quadros tem o vídeo da chegada (8 s a 24 quadros por segundo). */
+const QUADROS_DA_CHEGADA = 192
+
+/**
+ * Contato: a chegada da corrida. A seção para na tela por 4 telas de rolagem (Capitulo com etapas) e, dentro dela, a
+ * rolagem conduz um vídeo quadro a quadro, como na Abertura:
+ *   0 → 0,08     a cena sai do preto (o véu), emendando com o fundo preto da Educação, sem corte;
+ *   0,05 → 0,8   o vídeo: o Skyline e o Supra na estrada escura, o Skyline cruza a chegada e eu desço do carro;
+ *   0,78 → 0,9   no último quadro (eu ao lado do carro, à direita), o contato entra na metade escura da esquerda:
+ *                o letreiro neon acende e os botões e os canais aparecem.
+ */
 export function Contato() {
   const whatsapp = `https://wa.me/${contato.whatsapp}?text=${encodeURIComponent(contato.mensagemWhatsapp)}`
   const [copiado, setCopiado] = useState(false)
@@ -1319,51 +1390,117 @@ export function Contato() {
   ]
 
   return (
-    <Capitulo id="contato" numero="07" titulo="Contato" escuro>
-      <motion.div className="contato" variants={grupo}>
-        <div className="contato__chamada-bloco">
-          {/* O fim do percurso: um rótulo de telemetria, com uma linha quadriculada fina (CSS). */}
-          <motion.p className="contato__resultado" variants={item}>
-            Fim do percurso
-          </motion.p>
-          <motion.p className="contato__chamada" variants={item}>
-            Vamos construir algo juntos?
-          </motion.p>
-          <motion.div className="contato__acoes" variants={item}>
-            <a className="botao botao--cheio" href={whatsapp} target="_blank" rel="noopener noreferrer">
-              Chamar no WhatsApp <span aria-hidden="true">↗</span>
-            </a>
-            {/* O mesmo PDF dos atalhos da Abertura (em public/; BASE_URL é o prefixo do site). */}
-            <a className="botao" href={`${import.meta.env.BASE_URL}curriculo-carlos-murilo.pdf`} download>
-              Baixar currículo
-            </a>
-            <button type="button" className="botao" onClick={copiar}>
-              {copiado ? 'Email copiado' : 'Copiar email'}
-            </button>
-            {/* O aviso para o leitor de tela: o texto do botão muda, mas um botão não é anunciado ao mudar. */}
-            <span className="so-leitor" aria-live="polite">
-              {copiado ? 'Email copiado para a área de transferência' : ''}
-            </span>
-          </motion.div>
-        </div>
+    <Capitulo id="contato" numero="07" titulo="Contato" escuro etapas={4}>
+      {(progresso) => (
+        <ChegadaEmVideo progresso={progresso}>
+          {(acender) => (
+            <div className="contato">
+              <div className="contato__chamada-bloco">
+                <p className="contato__resultado">Fim do percurso</p>
+                <LetreiroNeon texto="Vamos construir algo juntos?" ligado={acender} />
+                <div className="contato__acoes">
+                  <Magnetico>
+                    <a className="botao botao--cheio" href={whatsapp} target="_blank" rel="noopener noreferrer">
+                      Chamar no WhatsApp <span aria-hidden="true">↗</span>
+                    </a>
+                  </Magnetico>
+                  {/* O mesmo PDF dos atalhos da Abertura (em public/; BASE_URL é o prefixo do site). */}
+                  <Magnetico>
+                    <a className="botao" href={`${import.meta.env.BASE_URL}curriculo-carlos-murilo.pdf`} download>
+                      Baixar currículo
+                    </a>
+                  </Magnetico>
+                  <Magnetico>
+                    <button type="button" className="botao" onClick={copiar}>
+                      {copiado ? 'Email copiado ✓' : 'Copiar email'}
+                    </button>
+                  </Magnetico>
+                  {/* O aviso para o leitor de tela: o texto do botão muda, mas um botão não é anunciado ao mudar. */}
+                  <span className="so-leitor" aria-live="polite">
+                    {copiado ? 'Email copiado para a área de transferência' : ''}
+                  </span>
+                </div>
+              </div>
 
-        <motion.ul className="ficha contato__canais" variants={item}>
-          {canais.map((c) => (
-            <li key={c.nome}>
-              <a
-                className="ficha__linha contato__canal"
-                href={c.href}
-                {...(c.externo ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-              >
-                <span className="ficha__rotulo">{c.nome}</span>
-                <span className="ficha__valor">
-                  {c.valor} <span aria-hidden="true">{c.externo ? '↗' : '→'}</span>
-                </span>
-              </a>
-            </li>
-          ))}
-        </motion.ul>
-      </motion.div>
+              <ul className="ficha contato__canais">
+                {canais.map((c) => (
+                  <li key={c.nome}>
+                    <a
+                      className="ficha__linha contato__canal"
+                      href={c.href}
+                      {...(c.externo ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                    >
+                      <span className="ficha__rotulo">{c.nome}</span>
+                      <span className="ficha__valor">
+                        {c.valor} <span aria-hidden="true">{c.externo ? '↗' : '→'}</span>
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </ChegadaEmVideo>
+      )}
     </Capitulo>
+  )
+}
+
+/**
+ * O vídeo da chegada atrás do contato. Recebe o progresso da parada (0 a 1) e entrega aos filhos se o contato já
+ * deve acender (o letreiro só liga quando aparece, e não antes, escondido).
+ */
+function ChegadaEmVideo({
+  progresso,
+  children,
+}: {
+  progresso: MotionValue<number>
+  children: (acender: boolean) => ReactNode
+}) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const palco = useRef<HTMLDivElement>(null)
+  const reduzido = useReducedMotion()
+  // Começa a baixar os quadros quando a seção está a uma tela e meia de distância.
+  const perto = useInView(palco, { once: true, margin: '150% 0px' })
+  // O foco do corte: no celular a tela corta as laterais do vídeo; 0,68 mantém eu e a frente do carro (à direita) visíveis.
+  const mostrar = useQuadros(canvasRef, { pasta: () => escolherResolucao('contato'), total: QUADROS_DA_CHEGADA, foco: 0.68, ativo: perto })
+
+  const INICIO = 0.05
+  const FIM = 0.8
+  // Como na Abertura: o vídeo segue uma mola em cima da rolagem. Numa rolada rápida, ele "corre atrás" passando pelos
+  // quadros do meio, em vez de teleportar. Quem pediu menos movimento vê o quadro final direto.
+  const pVideo = useSpring(progresso, { stiffness: 45, damping: 22, mass: 1 })
+  useMotionValueEvent(pVideo, 'change', (v) => mostrar(reduzido ? 1 : (v - INICIO) / (FIM - INICIO)))
+  useEffect(() => {
+    mostrar(reduzido ? 1 : 0)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [perto])
+
+  const veu = useTransform(progresso, [0, 0.08], [1, 0])
+  const contatoOpacidade = useTransform(progresso, [0.78, 0.9], [reduzido ? 1 : 0, 1])
+  const contatoY = useTransform(progresso, [0.78, 0.9], [reduzido ? 0 : 24, 0])
+  // Antes de aparecer, o contato não recebe cliques (um link invisível não pode continuar clicável).
+  const cliques = useTransform(progresso, (v) => (v < 0.8 && !reduzido ? 'none' : 'auto'))
+  const [acender, setAcender] = useState(false)
+  useMotionValueEvent(progresso, 'change', (v) => {
+    if (v > 0.82 && !acender) setAcender(true)
+  })
+
+  return (
+    <div className="chegada-video" ref={palco}>
+      <div className="chegada-video__cena" aria-hidden="true">
+        <canvas ref={canvasRef} className="chegada-video__canvas" />
+        {/* Grão de filme por cima, como na Abertura, e a sombra que escurece a esquerda para o texto ler bem. */}
+        <div className="abertura__grao" />
+        <span className="chegada-video__sombra" />
+        <motion.span className="chegada-video__veu" style={{ opacity: veu }} />
+      </div>
+      <motion.div
+        className="chegada-video__conteudo"
+        style={{ opacity: contatoOpacidade, y: contatoY, pointerEvents: cliques }}
+      >
+        {children(acender || !!reduzido)}
+      </motion.div>
+    </div>
   )
 }
