@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
-import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react'
+import { m, useReducedMotion, useScroll, useTransform } from 'motion/react'
 import { naGrade } from '../efeitos/pixel'
 import { Stack } from './capitulos'
 import Sobre from './sobre'
@@ -170,7 +170,7 @@ function Faixa({
   )
 
   return (
-    <motion.div className="curva__faixa" style={{ x }}>
+    <m.div className="curva__faixa" style={{ x }}>
       {/* O respiro do topo de cada painel, do tamanho da pista que passa ali (calculado aqui, junto do caminho, para
           nunca desalinhar): no Sobre, o desvio da largada; na Stack, a reta do topo. */}
       {/* No Sobre, a pista o contorna por três lados: a margem esquerda, a reta de baixo e a divisa (a borda direita).
@@ -220,6 +220,6 @@ function Faixa({
           ate={fim(5)}
         />
       </svg>
-    </motion.div>
+    </m.div>
   )
 }

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
-import { motion, useMotionValueEvent, useSpring, useTransform, type MotionValue } from 'motion/react'
+import { m, useMotionValueEvent, useSpring, useTransform, type MotionValue } from 'motion/react'
 import { FAIXA_RIVAL, COMPRIMENTO_CARRO, SKYLINE, SUPRA, orientacao, teto, vantagemDoRival, type Carro } from './carros'
 import { CALCADA, LARGURA_PISTA, caminhoParalelo, pontoEm, type Geometria } from './geometria'
 import { Cauda, ImagemDoCarro } from './carro'
@@ -233,10 +233,10 @@ export function Pista({
 
       {/* O rastro do LED: uma luz azul fina no meio da pista, desenhada só até onde o carro já passou. */}
       {/* O brilho é um segundo traço, largo e transparente, por baixo: mais leve que um filtro de blur. */}
-      <motion.g style={{ opacity: rastrosVisiveis }}>
+      <m.g style={{ opacity: rastrosVisiveis }}>
         <RastroEmTrechos trechos={trechosRival} aceso={acesoRival} classe="pista__rastro--rival" />
         <RastroEmTrechos trechos={trechos} aceso={aceso} />
-      </motion.g>
+      </m.g>
 
       {/* Os carros. Origem (0,0) de cada um = o centro do carro NO CHÃO, apontando para +x: é o ponto que colocar()
             põe sobre a pista. O rival vem ANTES no SVG: fica por baixo, como se estivesse na faixa de trás. */}
@@ -288,9 +288,9 @@ function Trecho(props: { d: string; inicio: number; comprimento: number; aceso: 
   // Com 0, o traço quadrado (linecap square) ainda desenharia um pontinho: escondido até começar a acender.
   const visivel = useTransform(fracao, (f) => (f > 0 ? 1 : 0))
   return (
-    <motion.g style={{ opacity: visivel }}>
-      <motion.path className={`pista__rastro pista__rastro--brilho ${props.classe}`} d={props.d} style={{ pathLength: fracao }} />
-      <motion.path className={`pista__rastro ${props.classe}`} d={props.d} style={{ pathLength: fracao }} />
-    </motion.g>
+    <m.g style={{ opacity: visivel }}>
+      <m.path className={`pista__rastro pista__rastro--brilho ${props.classe}`} d={props.d} style={{ pathLength: fracao }} />
+      <m.path className={`pista__rastro ${props.classe}`} d={props.d} style={{ pathLength: fracao }} />
+    </m.g>
   )
 }

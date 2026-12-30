@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from 'react'
-import { motion, useMotionValueEvent, type MotionValue } from 'motion/react'
+import { m, useMotionValueEvent, type MotionValue } from 'motion/react'
 import fotoCapacete from '../../photos/abertura-capacete.webp'
 
 /**
@@ -388,7 +388,7 @@ export default function Capacete({ opacidade }: { opacidade: MotionValue<number>
   }, [opacidade])
 
   return (
-    <motion.svg
+    <m.svg
       ref={svgRef}
       className="capacete"
       viewBox="0 0 1920 1080"
@@ -498,6 +498,6 @@ export default function Capacete({ opacidade }: { opacidade: MotionValue<number>
           <line key={i} data-respingo="" x1="0" y1="0" x2="0" y2="0" opacity="0" />
         ))}
       </g>
-    </motion.svg>
+    </m.svg>
   )
 }

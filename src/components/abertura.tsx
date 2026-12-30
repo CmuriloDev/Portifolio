@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import {
-  motion,
+  m,
   useMotionValue,
   useMotionValueEvent,
   useReducedMotion,
@@ -117,23 +117,23 @@ export default function Abertura() {
       <div className="abertura__palco" onPointerMove={moverParallax} onPointerLeave={soltarParallax}>
         {/* A cena: o vídeo e o retrato andam JUNTOS no parallax. Se só o retrato andasse, na passagem para o vídeo
             (que começa no mesmo quadro) os dois estariam deslocados e apareceria uma imagem dupla. */}
-        <motion.div className="abertura__cena" style={{ rotateX: cenaGiroX, rotateY: cenaGiroY, scale: ZOOM_DA_CENA }}>
+        <m.div className="abertura__cena" style={{ rotateX: cenaGiroX, rotateY: cenaGiroY, scale: ZOOM_DA_CENA }}>
           <canvas ref={canvasRef} className="abertura__video" aria-hidden="true" />
 
-          <motion.div className="abertura__retrato" style={{ opacity: retratoOpacidade }}>
-            <img className="abertura__foto" src={rosto} alt="Carlos Murilo dirigindo um carro à noite, iluminado por neon azul" />
+          <m.div className="abertura__retrato" style={{ opacity: retratoOpacidade }}>
+            <img className="abertura__foto" src={rosto} fetchPriority="high" alt="Carlos Murilo dirigindo um carro à noite, iluminado por neon azul" />
             {/* Por cima do rosto: o esqueleto do capacete e o rastro que o revela (veja capacete.tsx). */}
             <Capacete opacidade={capaceteOpacidade} />
-          </motion.div>
+          </m.div>
 
           {/* Grão de filme por cima do vídeo e do retrato: devolve textura à pele lisa do vídeo gerado por IA.
               Fica no navegador (e não gravado nos quadros) porque ruído não comprime: nos arquivos, 16 MB virariam 150 MB. */}
           <div className="abertura__grao" aria-hidden="true" />
-        </motion.div>
+        </m.div>
 
-        <motion.div className="abertura__veu" style={{ opacity: veuOpacidade }} aria-hidden="true" />
+        <m.div className="abertura__veu" style={{ opacity: veuOpacidade }} aria-hidden="true" />
 
-        <motion.div className="abertura__textos" style={{ opacity: textosOpacidade, x: textosX, y: textosY, '--cliques': textosCliques } as never}>
+        <m.div className="abertura__textos" style={{ opacity: textosOpacidade, x: textosX, y: textosY, '--cliques': textosCliques } as never}>
           <header className="abertura__topo">
             <h1 className="abertura__nome">Carlos Murilo</h1>
             <p className="abertura__apresentacao">Desenvolvedor Full-Stack e AI Engineer</p>
@@ -147,7 +147,7 @@ export default function Abertura() {
             {'// role para começar '}
             <span className="abertura__seta">↓</span>
           </span>
-        </motion.div>
+        </m.div>
       </div>
     </section>
   )

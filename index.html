@@ -5,6 +5,10 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Portfólio</title>
+    <!-- O retrato da Abertura é o maior elemento da primeira tela (o LCP). Sem isto, o navegador só o descobre depois
+         que o JS roda e o React monta a página. Com preload, ele começa a baixar junto com o JS; fetchpriority="high"
+         o põe na frente da fila. O Vite troca o caminho pelo arquivo final do build. -->
+    <link rel="preload" as="image" type="image/webp" href="/photos/abertura-rosto.webp" fetchpriority="high" />
   </head>
   <body>
     <div id="root"></div>

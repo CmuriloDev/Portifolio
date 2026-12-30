@@ -1,4 +1,4 @@
-import { motion, type MotionValue } from 'motion/react'
+import { m, type MotionValue } from 'motion/react'
 import type { RefObject } from 'react'
 import type { Carro } from './carros'
 
@@ -11,7 +11,7 @@ export function Cauda({ carro, escala, brilho }: { carro: Carro; escala: MotionV
   const L = carro.largura
   return (
     <g transform={`scale(${e})`}>
-      <motion.rect
+      <m.rect
         x={-L / 2 - CAUDA / e}
         y={-1.6 / e}
         width={CAUDA / e}

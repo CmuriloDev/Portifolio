@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { motion, useInView, useReducedMotion } from 'motion/react'
+import { m, useInView, useReducedMotion } from 'motion/react'
 import { sobre, type Area } from '../dados/curriculo'
 import fotoPerfil from '../../photos/sobre-perfil.webp'
 import { Capitulo } from './capitulos'
@@ -65,7 +65,7 @@ function Modulo({ area, indice }: { area: Area; indice: number }) {
   const ativo = !!reduzido || mouse || (naTela && (continuo || ciclo))
   const Desenho = DESENHO[area.desenho]
   return (
-    <motion.section
+    <m.section
       ref={ref}
       className="modulo"
       variants={item}
@@ -80,20 +80,20 @@ function Modulo({ area, indice }: { area: Area; indice: number }) {
         <h3 className="modulo__titulo">{area.titulo}</h3>
       </header>
       <p className="modulo__texto">{area.texto}</p>
-    </motion.section>
+    </m.section>
   )
 }
 
 export default function Sobre() {
   return (
     <Capitulo id="sobre" numero="02" titulo="Sobre">
-      <motion.div className="sobre" variants={grupo}>
+      <m.div className="sobre" variants={grupo}>
         <div className="sobre__perfil">
-          <motion.p className="sobre__frase" variants={item}>
+          <m.p className="sobre__frase" variants={item}>
             {sobre.frase}
-          </motion.p>
+          </m.p>
 
-          <motion.figure className="sobre__foto" variants={item}>
+          <m.figure className="sobre__foto" variants={item}>
             <div className="sobre__visor">
               <img src={fotoPerfil} alt="Carlos Murilo de terno, sentado à mesa de trabalho" loading="lazy" />
             </div>
@@ -106,7 +106,7 @@ export default function Sobre() {
                 </div>
               ))}
             </dl>
-          </motion.figure>
+          </m.figure>
         </div>
 
         <div className="sobre__areas">
@@ -114,7 +114,7 @@ export default function Sobre() {
             <Modulo key={area.titulo} area={area} indice={i} />
           ))}
         </div>
-      </motion.div>
+      </m.div>
     </Capitulo>
   )
 }

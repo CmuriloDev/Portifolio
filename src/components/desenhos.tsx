@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { motion, useReducedMotion, type Transition } from 'motion/react'
+import { m, useReducedMotion, type Transition } from 'motion/react'
 import eclipse from '../../photos/eclipse-sobre.webp'
 import eclipseLinhas from '../../photos/eclipse-sobre-linhas.webp'
 
@@ -61,7 +61,7 @@ export function Carroceria({ ativo }: Props) {
           <feComposite in2="SourceAlpha" operator="in" />
         </filter>
         <mask id={`tinta-${id}`} maskUnits="userSpaceOnUse" x="0" y="0" width="344" height="110">
-          <motion.rect
+          <m.rect
             x="-20"
             y="-10"
             height="130"
@@ -239,13 +239,13 @@ function Deteccao(props: { rotulo: string; caixa: number[]; ativo: boolean; atra
   const transicao = useTransicao({ duration: 0.2, delay: ativo ? atraso : 0 })
   const [x, y, w, h] = caixa
   return (
-    <motion.g initial={false} animate={{ opacity: ativo ? 1 : 0 }} transition={transicao}>
+    <m.g initial={false} animate={{ opacity: ativo ? 1 : 0 }} transition={transicao}>
       <rect className="desenho__deteccao" x={x} y={y} width={w} height={h} />
       <rect className="desenho__etiqueta" x={x} y={y - 9} width={rotulo.length * 4.6 + 4} height="9" />
       <text className="desenho__etiqueta-texto" x={x + 2} y={y - 2.4}>
         {rotulo}
       </text>
-    </motion.g>
+    </m.g>
   )
 }
 
@@ -307,12 +307,12 @@ export function Roda({ ativo }: Props) {
       ))}
 
       {/* A cota do conjunto montado: o torque das porcas, com a linha de chamada até elas. */}
-      <motion.g initial={false} animate={{ opacity: ativo ? 1 : 0 }} transition={cota}>
+      <m.g initial={false} animate={{ opacity: ativo ? 1 : 0 }} transition={cota}>
         <path className="desenho__forte" d="M 161 35 L 190 16 H 262" />
         <text className="desenho__rotulo desenho__rotulo--forte" x="194" y="12">
           torque 110 N·m
         </text>
-      </motion.g>
+      </m.g>
     </svg>
   )
 }
@@ -327,15 +327,15 @@ function PecaDaRoda(props: { peca: (typeof PECAS_RODA)[number]; indice: number; 
     delay: ativo && peca.nome === 'porcas' ? 0.25 : 0,
   })
   return (
-    <motion.g initial={false} animate={{ x: ativo ? peca.montada : peca.separada }} transition={mola}>
+    <m.g initial={false} animate={{ x: ativo ? peca.montada : peca.separada }} transition={mola}>
       <path className="desenho__peca" d={peca.d} transform="translate(0 55)" />
       {/* O balão: o número da peça, ligado a ela por uma linha de chamada. */}
-      <motion.g initial={false} animate={{ opacity: ativo ? 0 : 1 }} transition={suave}>
+      <m.g initial={false} animate={{ opacity: ativo ? 0 : 1 }} transition={suave}>
         <path className="desenho__fraca" d={`M ${peca.balao} 3 V 0`} />
         <text className="desenho__rotulo" x={peca.balao} y="-2" textAnchor="middle">
           {String(indice + 1).padStart(2, '0')}
         </text>
-      </motion.g>
-    </motion.g>
+      </m.g>
+    </m.g>
   )
 }

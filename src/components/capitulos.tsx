@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import {
+  m,
   animate,
   AnimatePresence,
-  motion,
   useAnimationFrame,
   useInView,
   useMotionTemplate,
@@ -83,7 +83,7 @@ export function Capitulo(props: {
   const conteudo = typeof props.children === 'function' ? props.children(progresso) : props.children
 
   return (
-    <motion.section
+    <m.section
       ref={ref}
       id={props.id}
       className={`capitulo${props.escuro ? ' capitulo--escuro' : ''}${props.etapas ? ' capitulo--parado' : ''}`}
@@ -94,30 +94,30 @@ export function Capitulo(props: {
       // Não 'amount': numa seção mais alta que a tela (Projetos no celular), 20% dela nunca cabe na tela de uma vez.
       viewport={{ once: true, margin: '0px 0px -20% 0px' }}
     >
-      <motion.span className="capitulo__fundo" style={{ y: yFundo }} aria-hidden="true">
+      <m.span className="capitulo__fundo" style={{ y: yFundo }} aria-hidden="true">
         {props.numero}
-      </motion.span>
+      </m.span>
 
       {/* Com etapas, cabeçalho e conteúdo ficam dentro do palco, a parte que gruda na tela. */}
       <Palco ativo={!!props.etapas}>
       <header className="capitulo__cabeca">
-        <motion.span className="capitulo__numero" variants={item}>
+        <m.span className="capitulo__numero" variants={item}>
           {props.numero}
-        </motion.span>
+        </m.span>
         {/* aria-label lê o título inteiro; as letras soltas ficam escondidas do leitor de tela. */}
-        <motion.h2 className="capitulo__titulo" variants={letras} aria-label={props.titulo}>
+        <m.h2 className="capitulo__titulo" variants={letras} aria-label={props.titulo}>
           {[...props.titulo].map((c, i) => (
             <span key={i} className="capitulo__letra-caixa" aria-hidden="true">
-              <motion.span className="capitulo__letra" variants={letra}>
+              <m.span className="capitulo__letra" variants={letra}>
                 {c}
-              </motion.span>
+              </m.span>
             </span>
           ))}
-        </motion.h2>
+        </m.h2>
       </header>
       {conteudo}
       </Palco>
-    </motion.section>
+    </m.section>
   )
 }
 
@@ -168,8 +168,8 @@ export function Stack({ etapa }: { etapa?: MotionValue<number> }) {
 
   return (
     <Capitulo id="stack" numero="03" titulo="Stack">
-      <motion.div className="stack" variants={grupo}>
-        <motion.div className="stack__palco" variants={item}>
+      <m.div className="stack" variants={grupo}>
+        <m.div className="stack__palco" variants={item}>
           {etapa ? (
             <CarrosselDaStack etapa={etapa} foco={foco} setFoco={setFoco} />
           ) : (
@@ -179,11 +179,11 @@ export function Stack({ etapa }: { etapa?: MotionValue<number> }) {
               ))}
             </div>
           )}
-        </motion.div>
+        </m.div>
         <div className="stack__lateral">
           <PainelOndeUsei foco={foco} />
         </div>
-      </motion.div>
+      </m.div>
     </Capitulo>
   )
 }
@@ -216,11 +216,11 @@ function CarrosselDaStack({ etapa, foco, setFoco }: { etapa: MotionValue<number>
     <div className="carrossel">
       <div className="carrossel__palco">
         {/* O eixo: gira inteiro (rotateY); cada card fica preso nele, no seu ângulo, afastado do centro. */}
-        <motion.div className="carrossel__eixo" style={{ rotateY: giro }}>
+        <m.div className="carrossel__eixo" style={{ rotateY: giro }}>
           {stack.map((g, i) => (
             <CardDoCarrossel key={g.chave} indice={i} giro={giro} deFrente={i === frente} foco={foco} setFoco={setFoco} />
           ))}
-        </motion.div>
+        </m.div>
       </div>
       {/* Onde estamos: um traço por grupo, o de frente aceso. */}
       <div className="carrossel__marcas" aria-hidden="true">
@@ -254,7 +254,7 @@ function CardDoCarrossel(props: {
   })
 
   return (
-    <motion.article
+    <m.article
       className="stack__card carrossel__card moldura-hud"
       style={{ ...({ '--moldura': `url(${moldura})`, '--angulo': `${angulo}deg` } as CSSProperties), opacity }}
       aria-hidden={!deFrente}
@@ -263,7 +263,7 @@ function CardDoCarrossel(props: {
       <div className="stack__card-texto">
         <ConteudoDoGrupo indice={indice} foco={foco} setFoco={setFoco} />
       </div>
-    </motion.article>
+    </m.article>
   )
 }
 
@@ -357,7 +357,7 @@ function PainelOndeUsei({ foco }: { foco: string }) {
   const usados = lugares.filter((l) => usaFerramenta(l, foco))
   return (
     // aria-live faz o leitor de tela ler a mudança quando a ferramenta em foco troca.
-    <motion.aside className="stack__painel" variants={item} aria-live="polite">
+    <m.aside className="stack__painel" variants={item} aria-live="polite">
       <p className="rotulo">Onde usei</p>
       <p className="stack__foco">{foco}</p>
       <ul className="ficha stack__lugares">
@@ -378,7 +378,7 @@ function PainelOndeUsei({ foco }: { foco: string }) {
           ? 'Fora das experiências e projetos descritos neste portfólio.'
           : `Presente em ${usados.length} de ${lugares.length} experiências, projetos e publicações.`}
       </p>
-    </motion.aside>
+    </m.aside>
   )
 }
 
@@ -408,7 +408,7 @@ function Indicador({ valor, legenda }: { valor: string; legenda: string }) {
   return (
     <div ref={ref} className="indicador">
       <strong>
-        {digitos ? <motion.span>{texto}</motion.span> : null}
+        {digitos ? <m.span>{texto}</m.span> : null}
         {sufixo}
       </strong>
       <span>{legenda}</span>
@@ -421,7 +421,7 @@ function MarcoExperiencia({ marco }: { marco: Marco }) {
   // A ordem em que um recrutador lê: quando (discreto), o cargo (o maior texto), a empresa, a frase de impacto e os
   // feitos; à direita, a ficha técnica (os números e as ferramentas).
   return (
-    <motion.article className={`marco${atual ? ' marco--atual' : ''}`} variants={item}>
+    <m.article className={`marco${atual ? ' marco--atual' : ''}`} variants={item}>
       <div className="marco__grade">
         <div className="marco__corpo">
           <p className="marco__quando">
@@ -464,13 +464,13 @@ function MarcoExperiencia({ marco }: { marco: Marco }) {
           )}
         </aside>
       </div>
-    </motion.article>
+    </m.article>
   )
 }
 
 /** Uma roda que gira: o aro recortado da própria imagem do carro (ver .roda no CSS), girado pelo valor de giro. */
 function Roda({ lado, giro }: { lado: 'tras' | 'frente'; giro: MotionValue<number> }) {
-  return <motion.span className={`roda roda--${lado}`} style={{ rotate: giro }} />
+  return <m.span className={`roda roda--${lado}`} style={{ rotate: giro }} />
 }
 
 /** O comprimento da pista, em px do chão: da largada até a chegada. */
@@ -614,16 +614,16 @@ function Arrancada() {
 
   /** O reflexo de um carro no asfalto: a mesma imagem de cabeça para baixo, logo abaixo do pneu, apagada e esfumada. */
   const reflexo = (src: string, opacidade: MotionValue<number>, rotacao?: MotionValue<number>) => (
-    <motion.div className="carro__reflexo" style={{ opacity: opacidade, ...(rotacao ? { rotate: rotacao } : {}) }}>
+    <m.div className="carro__reflexo" style={{ opacity: opacidade, ...(rotacao ? { rotate: rotacao } : {}) }}>
       <img src={src} alt="" />
-    </motion.div>
+    </m.div>
   )
   const nuvens = (
-    <motion.span className="arrancada__fumaca" style={{ opacity: fumaca }}>
+    <m.span className="arrancada__fumaca" style={{ opacity: fumaca }}>
       <i />
       <i />
       <i />
-    </motion.span>
+    </m.span>
   )
 
   return (
@@ -636,71 +636,71 @@ function Arrancada() {
           <feGaussianBlur ref={borraoDaytona} stdDeviation="0 0" />
         </filter>
       </svg>
-      <motion.div className="arrancada__palco" style={{ y: tremeCamera }}>
-        <motion.div className="arrancada__pista" ref={pista} style={{ scale: afasta }}>
+      <m.div className="arrancada__palco" style={{ y: tremeCamera }}>
+        <m.div className="arrancada__pista" ref={pista} style={{ scale: afasta }}>
           {/* O chão em perspectiva (rotateX). Dentro dele, o "mundo" do chão anda para trás com a câmera: as luzes dos
               postes, as marcas, a linha de largada e a de chegada. */}
           <div className="arrancada__chao">
-            <motion.div className="arrancada__mundo-chao" style={{ x: xMundo }}>
+            <m.div className="arrancada__mundo-chao" style={{ x: xMundo }}>
               <span className="arrancada__luzes" />
               <span className="arrancada__largada" ref={largada} />
               <span className="arrancada__chegada" ref={chegada} style={{ '--chegada': `${PISTA}px` } as CSSProperties} />
-            </motion.div>
+            </m.div>
           </div>
-          <motion.span className="arrancada__vento" style={{ opacity: vento }} />
+          <m.span className="arrancada__vento" style={{ opacity: vento }} />
 
           {/* De pé, fora do chão: a árvore na largada e, na chegada, a bandeira quadriculada e a placa do vencedor.
               A posição delas vem de acompanharLinhas. */}
           <div className="arvore" ref={arvore}>
             {luzes.map((o, i) => (
-              <motion.span
+              <m.span
                 key={i}
                 className={`arvore__luz arvore__luz--${i === 0 ? 'vermelha' : 'amarela'}`}
                 style={{ opacity: reduzido ? 0.12 : o }}
               />
             ))}
-            <motion.span className="arvore__luz arvore__luz--verde" style={{ opacity: reduzido ? 1 : verde }} />
+            <m.span className="arvore__luz arvore__luz--verde" style={{ opacity: reduzido ? 1 : verde }} />
           </div>
           <div className="chegada" ref={bandeira}>
-            <motion.span className="chegada__bandeira" style={{ opacity: bandeiraAcesa }} />
-            <motion.span className="chegada__placa" style={{ opacity: vitoria, scale: placaEscala }}>
+            <m.span className="chegada__bandeira" style={{ opacity: bandeiraAcesa }} />
+            <m.span className="chegada__placa" style={{ opacity: vitoria, scale: placaEscala }}>
               <span className="chegada__luz" /> Charger venceu
-            </motion.span>
+            </m.span>
           </div>
 
-          <motion.div className="arrancada__faixa arrancada__faixa--longe" style={{ x: xDaytona, y: tremor }}>
+          <m.div className="arrancada__faixa arrancada__faixa--longe" style={{ x: xDaytona, y: tremor }}>
             <span className="carro__sombra" />
             {reflexo(daytona, reflexoDaytona)}
             {nuvens}
-            <motion.div
+            <m.div
               className="carro carro--daytona"
               style={{ '--imagem': `url(${daytona})`, filter: filtroDaytona } as unknown as CSSProperties}
             >
               <img src={daytona} alt="" width="900" height="241" />
               <Roda lado="tras" giro={giroTrasDaytona} />
               <Roda lado="frente" giro={giroFrenteDaytona} />
-            </motion.div>
-          </motion.div>
+            </m.div>
+          </m.div>
 
-          <motion.div className="arrancada__faixa arrancada__faixa--perto" style={{ x: xCharger, y: tremor }}>
-            <motion.span className="carro__sombra" style={{ opacity: sombraCharger, scaleX: sombraChargerLargura }} />
-            <motion.span className="carro__luz-no-chao" style={{ opacity: farol }} />
+          <m.div className="arrancada__faixa arrancada__faixa--perto" style={{ x: xCharger, y: tremor }}>
+            <m.span className="carro__sombra" style={{ opacity: sombraCharger, scaleX: sombraChargerLargura }} />
+            <m.span className="carro__luz-no-chao" style={{ opacity: farol }} />
             {reflexo(charger, reflexoCharger, empinaReflexo)}
             {nuvens}
-            <motion.div
+            <m.div
               className="carro carro--charger"
               style={{ '--imagem': `url(${charger})`, rotate: empina, filter: filtroCharger } as unknown as CSSProperties}
             >
-              <motion.span className="carro__farol" style={{ opacity: farol }} />
+              <m.span className="carro__farol" style={{ opacity: farol }} />
               <img src={charger} alt="" width="720" height="193" />
               <Roda lado="tras" giro={giroTrasCharger} />
               <Roda lado="frente" giro={giroFrenteCharger} />
-            </motion.div>
-          </motion.div>
+            </m.div>
+          </m.div>
           {/* As bordas escurecendo com a velocidade. */}
-          <motion.span className="arrancada__vinheta" style={{ opacity: vinheta }} />
-        </motion.div>
-      </motion.div>
+          <m.span className="arrancada__vinheta" style={{ opacity: vinheta }} />
+        </m.div>
+      </m.div>
     </div>
   )
 }
@@ -741,15 +741,15 @@ function FeitoRevelado({ texto, indice }: { texto: string; indice: number }) {
       // O espaço fica FORA da máscara: dentro de um inline-block, o espaço do fim é descartado.
       <Fragment key={k}>
         <span className="palavra">
-          <motion.span className={w.destaque ? `${classe} numero-neon` : classe} variants={palavra}>
+          <m.span className={w.destaque ? `${classe} numero-neon` : classe} variants={palavra}>
             {w.t}
-          </motion.span>
+          </m.span>
         </span>{' '}
       </Fragment>
     ))
 
   return (
-    <motion.li
+    <m.li
       className="feito-onda"
       variants={onda}
       initial={reduzido ? false : 'oculto'}
@@ -762,14 +762,14 @@ function FeitoRevelado({ texto, indice }: { texto: string; indice: number }) {
         {titulo && <strong className="marco__feito-titulo">{emPalavras(titulo, 'palavra__miolo')}</strong>}
         <span className="marco__feito-detalhe">{emPalavras(detalhe, 'palavra__miolo')}</span>
       </span>
-    </motion.li>
+    </m.li>
   )
 }
 
 export function Experiencia() {
   return (
     <Capitulo id="experiencia" numero="04" titulo="Experiência">
-      <motion.div className="trajetoria" variants={grupo}>
+      <m.div className="trajetoria" variants={grupo}>
         {experiencias.map((m, i) => (
           <Fragment key={m.lugar}>
             {/* A arrancada é a divisória entre uma experiência e a próxima: uma faixa baixa, sem grudar na tela. */}
@@ -777,7 +777,7 @@ export function Experiencia() {
             <MarcoExperiencia marco={m} />
           </Fragment>
         ))}
-      </motion.div>
+      </m.div>
     </Capitulo>
   )
 }
@@ -798,7 +798,7 @@ function Comparacao(props: { titulo: string; antes: string; depois: string; prop
       <div className="comparacao__linha">
         <span className="comparacao__nome">Com Adapter</span>
         <span className="comparacao__trilho">
-          <motion.span
+          <m.span
             className="comparacao__barra comparacao__barra--depois"
             initial={{ scaleX: 0 }}
             whileInView={{ scaleX: props.proporcao }}
@@ -916,12 +916,12 @@ function ProjetosDaRolagem({ progresso }: { progresso: MotionValue<number> }) {
   const dentro = useTransform(progresso, (f) => Math.min(1, Math.max(0, f * total - indice)))
 
   return (
-    <motion.div className="projetos" variants={item}>
+    <m.div className="projetos" variants={item}>
       <MascoteMazda />
       <article className="projeto moldura-hud" style={{ '--moldura': `url(${moldura})` } as CSSProperties}>
         <div className="stack__card-pilha">
           <AnimatePresence initial={false}>
-            <motion.div
+            <m.div
               key={indice}
               className="projeto__conteudo"
               initial={{ opacity: 0, y: 24 }}
@@ -930,7 +930,7 @@ function ProjetosDaRolagem({ progresso }: { progresso: MotionValue<number> }) {
               transition={{ duration: 0.32, ease: [0.2, 0.8, 0.2, 1] }}
             >
               <ConteudoDoProjeto projeto={projetos[indice]} />
-            </motion.div>
+            </m.div>
           </AnimatePresence>
         </div>
       </article>
@@ -940,13 +940,13 @@ function ProjetosDaRolagem({ progresso }: { progresso: MotionValue<number> }) {
           <span key={p.nome} className={`projetos__etapa${i === indice ? ' projetos__etapa--atual' : ''}`}>
             <span className="stack__segmento">
               {i < indice && <span className="stack__segmento-cheio" />}
-              {i === indice && <motion.span className="stack__segmento-cheio" style={{ scaleX: dentro }} />}
+              {i === indice && <m.span className="stack__segmento-cheio" style={{ scaleX: dentro }} />}
             </span>
             <span className="projetos__nome">{p.nome}</span>
           </span>
         ))}
       </div>
-    </motion.div>
+    </m.div>
   )
 }
 
@@ -971,15 +971,15 @@ export function Obras() {
   if (reduzido || estreita) {
     return (
       <Capitulo id="projetos" numero="05" titulo="Projetos" escuro>
-        <motion.div className="projetos projetos--lista" variants={grupo}>
+        <m.div className="projetos projetos--lista" variants={grupo}>
           {projetos.map((p) => (
-            <motion.article key={p.nome} className="projeto moldura-hud" style={{ '--moldura': `url(${moldura})` } as CSSProperties} variants={item}>
+            <m.article key={p.nome} className="projeto moldura-hud" style={{ '--moldura': `url(${moldura})` } as CSSProperties} variants={item}>
               <div className="projeto__conteudo">
                 <ConteudoDoProjeto projeto={p} />
               </div>
-            </motion.article>
+            </m.article>
           ))}
-        </motion.div>
+        </m.div>
       </Capitulo>
     )
   }
@@ -1209,7 +1209,7 @@ function VoltaNaPista() {
         </defs>
         <path className="volta__asfalto" d={CIRCUITO} />
         <path className="volta__faixa" d={CIRCUITO} ref={caminho} />
-        <motion.path className="volta__rastro" d={CIRCUITO} style={{ pathLength: progresso }} />
+        <m.path className="volta__rastro" d={CIRCUITO} style={{ pathLength: progresso }} />
         <g className="volta__chegada" transform="translate(300 212)">
           {[0, 1, 2, 3].map((l) =>
             [0, 1].map((c) => (
@@ -1263,7 +1263,7 @@ function VoltaNaPista() {
  */
 function BalaoDoMarco({ balao }: { balao: Balao }) {
   return (
-    <motion.span
+    <m.span
       className="balao"
       role="tooltip"
       initial={{ opacity: 0, scale: 0.85, y: 8 }}
@@ -1279,7 +1279,7 @@ function BalaoDoMarco({ balao }: { balao: Balao }) {
           Ler o artigo ↗
         </a>
       )}
-    </motion.span>
+    </m.span>
   )
 }
 
@@ -1287,8 +1287,8 @@ export function Formacao() {
   const [graduacao, ...certificados] = formacao
   return (
     <Capitulo id="educacao" numero="06" titulo="Educação">
-      <motion.div className="educacao" variants={grupo}>
-        <motion.article className="graduacao" variants={item}>
+      <m.div className="educacao" variants={grupo}>
+        <m.article className="graduacao" variants={item}>
           <Regua indice="01" titulo="Trajetória" extra={graduacao.cidade} />
           <VoltaNaPista />
           {/* A formação por escrito, sempre visível: quem passa os olhos lê o curso e as certificações sem precisar
@@ -1312,9 +1312,9 @@ export function Formacao() {
               </li>
             ))}
           </ul>
-        </motion.article>
+        </m.article>
 
-      </motion.div>
+      </m.div>
     </Capitulo>
   )
 }
@@ -1373,16 +1373,16 @@ export function Contato() {
       {(progresso) => (
         <ChegadaEmVideo progresso={progresso}>
           {(acender) => (
-            <motion.div className="contato creditos" variants={creditos} initial="parado" animate={acender ? 'subindo' : 'parado'}>
-              <motion.p className="creditos__abertura" variants={linhaDeCredito}>
+            <m.div className="contato creditos" variants={creditos} initial="parado" animate={acender ? 'subindo' : 'parado'}>
+              <m.p className="creditos__abertura" variants={linhaDeCredito}>
                 Fim do percurso
-              </motion.p>
-              <motion.p className="creditos__titulo" variants={linhaDeCredito}>
+              </m.p>
+              <m.p className="creditos__titulo" variants={linhaDeCredito}>
                 Vamos construir algo juntos?
-              </motion.p>
+              </m.p>
 
               {/* As ações: links simples, com o sublinhado que cresce no hover. O WhatsApp é a principal (em neon). */}
-              <motion.div className="creditos__acoes" variants={linhaDeCredito}>
+              <m.div className="creditos__acoes" variants={linhaDeCredito}>
                 <a className="creditos__acao creditos__acao--principal" href={whatsapp} target="_blank" rel="noopener noreferrer">
                   Chamar no WhatsApp <span aria-hidden="true">↗</span>
                 </a>
@@ -1397,12 +1397,12 @@ export function Contato() {
                 <span className="so-leitor" aria-live="polite">
                   {copiado ? 'Email copiado para a área de transferência' : ''}
                 </span>
-              </motion.div>
+              </m.div>
 
               {/* Os canais como a lista de créditos de um filme: a função à esquerda, pontilhado, o nome à direita. */}
               <ul className="creditos__lista">
                 {canais.map((c) => (
-                  <motion.li key={c.nome} variants={linhaDeCredito}>
+                  <m.li key={c.nome} variants={linhaDeCredito}>
                     <a
                       className="creditos__linha"
                       href={c.href}
@@ -1412,10 +1412,10 @@ export function Contato() {
                       <span className="creditos__pontos" aria-hidden="true" />
                       <span className="creditos__nome">{c.valor}</span>
                     </a>
-                  </motion.li>
+                  </m.li>
                 ))}
               </ul>
-            </motion.div>
+            </m.div>
           )}
         </ChegadaEmVideo>
       )}
@@ -1478,14 +1478,14 @@ function ChegadaEmVideo({
         {/* Grão de filme por cima, como na Abertura, e a sombra que escurece a esquerda para o texto ler bem. */}
         <div className="abertura__grao" />
         <span className="chegada-video__sombra" />
-        <motion.span className="chegada-video__veu" style={{ opacity: veu }} />
+        <m.span className="chegada-video__veu" style={{ opacity: veu }} />
       </div>
-      <motion.div
+      <m.div
         className="chegada-video__conteudo"
         style={{ opacity: contatoOpacidade, y: contatoY, pointerEvents: cliques }}
       >
         {children(acender || !!reduzido)}
-      </motion.div>
+      </m.div>
     </div>
   )
 }
