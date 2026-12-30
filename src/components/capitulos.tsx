@@ -200,7 +200,17 @@ function CarrosselDaStack({ etapa, foco, setFoco }: { etapa: MotionValue<number>
   const [frente, setFrente] = useState(0)
   // O giro: de 0 (o primeiro grupo de frente) até o último grupo de frente, no sentido anti-horário. A mola suaviza
   // os trancos da rodinha do mouse sem atrasar demais.
-  const giroBruto = useTransform(etapa, (f) => -f * ABERTURA_DO_CARROSSEL * (total - 1))
+  // No celular o card da frente ocupa a coluna toda, e um giro parado no meio mostraria dois meios-cards cortados.
+  // Lá o giro é magnético: em cada trecho de rolagem o card fica parado de frente e só gira entre 35% e 65% do trecho
+  // (smoothstep, que começa e termina devagar). No desktop o giro segue a rolagem direto, como sempre foi.
+  const [magnetico] = useState(() => window.matchMedia('(max-width: 760px)').matches)
+  const giroBruto = useTransform(etapa, (f) => {
+    const x = f * (total - 1)
+    if (!magnetico) return -x * ABERTURA_DO_CARROSSEL
+    const n = Math.floor(x)
+    const t = Math.min(1, Math.max(0, (x - n - 0.35) / 0.3))
+    return -(n + t * t * (3 - 2 * t)) * ABERTURA_DO_CARROSSEL
+  })
   const giro = useSpring(giroBruto, { stiffness: 120, damping: 24, mass: 0.6 })
 
   // O grupo de frente muda quando o giro passa da metade do caminho até o próximo card.
@@ -1241,6 +1251,17 @@ function VoltaNaPista() {
           }}
           className={`volta__legenda${i < passados ? ' volta__legenda--acesa' : ''}${i === aberto ? ' volta__legenda--aberta' : ''}`}
           onPointerEnter={() => abrir(i)}
+          // No toque o pointerenter já abre; o clique garante, e o teclado (Tab + Enter) também abre.
+          onClick={() => abrir(i)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              abrir(i)
+            }
+          }}
+          role="button"
+          tabIndex={0}
+          aria-expanded={i === aberto}
         >
           {/* O balão: nasce do ponto, crescendo de baixo para cima, e some ao tirar o mouse. */}
           <AnimatePresence>

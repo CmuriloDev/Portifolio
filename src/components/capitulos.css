@@ -1593,9 +1593,23 @@
 }
 
 @media (max-width: 760px) {
+  /* No celular o card da frente ocupa a coluna toda (100cqw, a largura do palco, menos os 18 px de moldura de cada
+     lado), e o palco corta na horizontal (clip-path) o que passa da coluna: os cards laterais, que antes apareciam
+     cortados pela borda da tela, entram e saem pelas bordas da coluna durante o giro. Na vertical sobra folga para
+     a moldura. */
   .carrossel__palco {
-    --largura: 70vw;
-    height: 22rem;
+    container-type: inline-size;
+    --largura: calc(100cqw - 36px);
+    height: 24rem;
+    clip-path: inset(-40px 0);
+  }
+
+  .carrossel__card .stack__uso {
+    font-size: 0.95rem;
+  }
+
+  .carrossel__marca {
+    padding: 0.35rem 0;
   }
 
   .stack__lateral {
