@@ -1094,15 +1094,20 @@
 }
 
 @media (max-width: 860px) {
-  /* No celular não cabe texto ao lado de mim: o vídeo fica na metade de cima (o corte centrado em mim e no carro) e
-     o contato, compacto, embaixo, no preto. */
-  .chegada-video__cena {
-    bottom: auto;
-    height: 48%;
+  /* No celular e no tablet em pé não cabe texto ao lado de mim: o vídeo e o contato ficam um embaixo do outro, no
+     fluxo. O vídeo ocupa todo o espaço que o contato deixa (flex: 1): num celular baixo ele encolhe, num tablet alto
+     ele cresce, e nunca sobra um vão preto entre os dois. */
+  .chegada-video {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1.25rem;
   }
 
-  .chegada-video {
-    align-items: flex-end;
+  .chegada-video__cena {
+    position: relative;
+    inset: auto;
+    flex: 1 1 0;
+    min-height: 13rem;
   }
 
   .contato {
@@ -1129,8 +1134,9 @@
     display: none;
   }
 
+  /* O texto não fica mais sobre o vídeo: a sombra da esquerda não é necessária. */
   .chegada-video__sombra {
-    background: linear-gradient(to top, rgb(0 0 0 / 0.9), transparent 45%);
+    display: none;
   }
 }
 
@@ -1245,89 +1251,6 @@
 .creditos__linha:focus-visible {
   color: var(--neon);
   outline: none;
-}
-
-/* ---------- A chegada em vídeo ----------
-   A cena ocupa o palco inteiro (que gruda na tela), atrás do cabeçalho e do contato. Fica entre as margens: a pista
-   lateral do site continua à vista. */
-#contato .capitulo__cabeca {
-  position: relative;
-  z-index: 1;
-}
-
-.chegada-video__cena {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  /* As bordas do vídeo se desfazem no preto da seção, em vez de um retângulo com quina. */
-  mask-image:
-    linear-gradient(to right, transparent, #000 6%, #000 94%, transparent),
-    linear-gradient(to bottom, transparent, #000 8%, #000 90%, transparent);
-  mask-composite: intersect;
-}
-
-.chegada-video__canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-/* A sombra da esquerda: escurece a metade onde o contato fica, para o texto ler bem sobre o vídeo. */
-.chegada-video__sombra {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to right, rgb(0 0 0 / 0.7), rgb(0 0 0 / 0.35) 40%, transparent 62%);
-}
-
-/* O véu: preto no começo, para a cena surgir do preto da Educação. */
-.chegada-video__veu {
-  position: absolute;
-  inset: 0;
-  background: var(--preto);
-}
-
-.chegada-video {
-  display: flex;
-  flex: 1;
-  align-items: center;
-}
-
-.chegada-video__conteudo {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-}
-
-@media (max-width: 860px) {
-  /* No celular não cabe texto ao lado de mim: o vídeo fica na metade de cima (o corte centrado em mim e no carro) e
-     o contato, compacto, embaixo, no preto. */
-  .chegada-video__cena {
-    bottom: auto;
-    height: 48%;
-  }
-
-  .chegada-video {
-    align-items: flex-end;
-  }
-
-  .contato {
-    width: 100%;
-    gap: 0.9rem;
-  }
-
-  .creditos__titulo {
-    font-size: clamp(1.5rem, 6.5vw, 2rem);
-  }
-
-  .creditos__acoes {
-    gap: 0.5rem 1.25rem;
-  }
-
-  .chegada-video__sombra {
-    background: linear-gradient(to top, rgb(0 0 0 / 0.9), transparent 45%);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1918,12 +1841,30 @@
 }
 
 /* A formação por escrito, embaixo da pista: quatro colunas compactas, separadas por filetes. */
+/* A lista quebra em quantas colunas couberem (auto-fit). Os separadores entre colunas: TODO item tem a linha à
+   esquerda e é puxado 1 px para fora (margin-left: -1px); a lista corta o que sai dela (overflow: hidden). Assim a
+   linha do primeiro item de CADA LINHA cai fora da área visível e some, com 4, 2 ou 1 coluna. A lista também é
+   puxada para a esquerda (margin-inline) no tamanho do respiro dos itens, para o texto alinhar com o resto da página. */
 .formacoes {
+  --respiro: clamp(1rem, 2vw, 1.75rem);
   list-style: none;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  margin: 0;
+  row-gap: 1.5rem;
+  position: relative;
+  overflow: hidden;
+  margin: 0 0 0 calc(-1 * var(--respiro));
   padding: 1.5rem 0 0;
+}
+
+/* O filete de cima: começa depois do recuo (left: --respiro), alinhado ao conteúdo, e não na borda puxada da lista.
+   position: absolute o tira da grade: ele não vira um item. */
+.formacoes::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: var(--respiro);
+  right: 0;
   border-top: 1px solid var(--linha);
 }
 
@@ -1931,13 +1872,9 @@
   display: grid;
   align-content: start;
   gap: 0.3rem;
-  padding: 0 clamp(1rem, 2vw, 1.75rem);
+  margin-left: -1px;
+  padding: 0 var(--respiro);
   border-left: 1px solid var(--linha);
-}
-
-.formacao:first-child {
-  padding-left: 0;
-  border-left: 0;
 }
 
 .formacao__tipo {
@@ -1979,11 +1916,15 @@
 }
 
 @media (max-width: 760px) {
+  /* No celular, uma coluna: sem separadores e sem o recuo que os compensava. */
   .formacoes {
+    --respiro: 0px;
     gap: 1.25rem;
+    margin-left: 0;
   }
 
   .formacao {
+    margin-left: 0;
     padding: 0;
     border-left: 0;
   }
