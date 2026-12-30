@@ -1476,21 +1476,23 @@
     gap: 0.9rem;
   }
 
-  .contato .contato__chamada {
-    font-size: clamp(1.6rem, 7vw, 2.2rem);
+  .creditos__titulo {
+    font-size: clamp(1.5rem, 6.5vw, 2rem);
   }
 
-  .contato__acoes {
-    gap: 0.5rem;
-  }
-
-  .contato__acoes .botao {
+  .creditos__acao {
     padding: 0.6rem 0.9rem;
-    font-size: 0.8rem;
+    font-size: 0.78rem;
   }
 
-  .contato__canal {
-    padding: 0.45rem 0;
+  /* Sem largura para o pontilhado: a função vai para cima do nome. */
+  .creditos__linha {
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+
+  .creditos__pontos {
+    display: none;
   }
 
   .chegada-video__sombra {
@@ -1498,48 +1500,199 @@
   }
 }
 
-/* O letreiro de neon: apagado (um tubo de vidro escuro) até entrar na tela; aí cada letra liga com falhas. */
-.letreiro__palavra {
-  white-space: nowrap;
+/* ---------- Os créditos finais ----------
+   Sem brilho nem efeito: tipografia limpa e branca, como o fim de um filme. */
+.creditos__abertura {
+  margin: 0;
+  font-family: var(--fonte-codigo);
+  font-size: 0.75rem;
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--tinta) 55%, transparent);
 }
 
-.letreiro__letra {
-  display: inline-block;
-  color: color-mix(in srgb, var(--tinta) 14%, transparent);
+.creditos__titulo {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: clamp(1.9rem, 3.6vw, 3.4rem);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: 0.01em;
+  color: #f4f6f8;
+  text-wrap: balance;
 }
 
-.letreiro--aceso .letreiro__letra {
-  animation: neon-liga 1.4s var(--atraso) both;
+.creditos__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
 }
 
-/* O liga do neon: falha (acende e apaga rápido) duas vezes e firma; o brilho é text-shadow em camadas. */
-@keyframes neon-liga {
-  0%, 18%, 24%, 42%, 46% {
-    color: color-mix(in srgb, var(--tinta) 14%, transparent);
-    text-shadow: none;
+/* Os botões: retângulos finos, com borda de 1px e cantos levemente arredondados. O principal (WhatsApp) é cheio, em
+   branco; os outros, só contorno. No hover, o contorno acende e o fundo ganha um véu claro. */
+.creditos__acao {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.7rem 1.15rem;
+  border: 1px solid color-mix(in srgb, var(--tinta) 35%, transparent);
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.35);
+  color: var(--tinta);
+  font: inherit;
+  font-family: var(--fonte-codigo);
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, color 0.2s;
+}
+
+.creditos__acao:hover,
+.creditos__acao:focus-visible {
+  border-color: var(--tinta);
+  background: rgb(255 255 255 / 0.08);
+  outline: none;
+}
+
+.creditos__acao--principal {
+  border-color: #f4f6f8;
+  background: #f4f6f8;
+  color: #05080c;
+  font-weight: 600;
+}
+
+.creditos__acao--principal:hover,
+.creditos__acao--principal:focus-visible {
+  background: #fff;
+  border-color: #fff;
+}
+
+.creditos__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.creditos__linha {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.3rem 0;
+  color: var(--tinta);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.creditos__funcao {
+  font-family: var(--fonte-codigo);
+  font-size: 0.7rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--tinta) 55%, transparent);
+}
+
+/* O pontilhado entre a função e o nome, como nos créditos e nos sumários. */
+.creditos__pontos {
+  flex: 1;
+  min-width: 1.5rem;
+  border-bottom: 1px dotted color-mix(in srgb, var(--tinta) 30%, transparent);
+}
+
+.creditos__nome {
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+
+.creditos__linha:hover,
+.creditos__linha:focus-visible {
+  color: var(--neon);
+  outline: none;
+}
+
+/* ---------- A chegada em vídeo ----------
+   A cena ocupa o palco inteiro (que gruda na tela), atrás do cabeçalho e do contato. Fica entre as margens: a pista
+   lateral do site continua à vista. */
+#contato .capitulo__cabeca {
+  position: relative;
+  z-index: 1;
+}
+
+.chegada-video__cena {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  /* As bordas do vídeo se desfazem no preto da seção, em vez de um retângulo com quina. */
+  mask-image:
+    linear-gradient(to right, transparent, #000 6%, #000 94%, transparent),
+    linear-gradient(to bottom, transparent, #000 8%, #000 90%, transparent);
+  mask-composite: intersect;
+}
+
+.chegada-video__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* A sombra da esquerda: escurece a metade onde o contato fica, para o texto ler bem sobre o vídeo. */
+.chegada-video__sombra {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, rgb(0 0 0 / 0.7), rgb(0 0 0 / 0.35) 40%, transparent 62%);
+}
+
+/* O véu: preto no começo, para a cena surgir do preto da Educação. */
+.chegada-video__veu {
+  position: absolute;
+  inset: 0;
+  background: var(--preto);
+}
+
+.chegada-video {
+  display: flex;
+  flex: 1;
+  align-items: center;
+}
+
+.chegada-video__conteudo {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+}
+
+@media (max-width: 860px) {
+  /* No celular não cabe texto ao lado de mim: o vídeo fica na metade de cima (o corte centrado em mim e no carro) e
+     o contato, compacto, embaixo, no preto. */
+  .chegada-video__cena {
+    bottom: auto;
+    height: 48%;
   }
-  20%, 22%, 44%, 48%, 100% {
-    color: #eaf6ff;
-    text-shadow:
-      0 0 4px #fff,
-      0 0 12px var(--neon),
-      0 0 28px var(--neon-forte),
-      0 0 56px color-mix(in srgb, var(--neon-forte) 60%, transparent);
+
+  .chegada-video {
+    align-items: flex-end;
   }
-}
 
-/* O magnético: uma área invisível em volta do botão, maior que ele, onde o mouse já puxa. */
-.magnetico {
-  display: inline-block;
-  padding: 0.6rem;
-  margin: -0.6rem;
-}
+  .contato {
+    width: 100%;
+    gap: 0.9rem;
+  }
 
-@media (prefers-reduced-motion: reduce) {
-  .letreiro--aceso .letreiro__letra {
-    animation: none;
-    color: #eaf6ff;
-    text-shadow: 0 0 12px var(--neon);
+  .creditos__titulo {
+    font-size: clamp(1.5rem, 6.5vw, 2rem);
+  }
+
+  .creditos__acoes {
+    gap: 0.5rem 1.25rem;
+  }
+
+  .chegada-video__sombra {
+    background: linear-gradient(to top, rgb(0 0 0 / 0.9), transparent 45%);
   }
 }
 

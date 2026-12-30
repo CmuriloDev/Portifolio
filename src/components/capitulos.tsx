@@ -1297,62 +1297,16 @@ export function Formacao() {
 // ---------- 07 · Contato ----------
 
 /**
- * Um botão magnético: quando o mouse chega perto, o botão é puxado na direção dele (até 35% da distância), e volta
- * com uma mola quando o mouse sai. x e y são valores de movimento com mola (useSpring), escritos no pointermove.
+ * Os créditos finais: o contato entra como o fim de um filme. Cada linha sobe devagar e aparece, uma depois da outra
+ * (staggerChildren), quando "rolar" vira true (o fim do vídeo). As variantes "parado" e "subindo" são os dois estados.
  */
-function Magnetico({ children }: { children: ReactNode }) {
-  const caixa = useRef<HTMLSpanElement>(null)
-  const x = useSpring(0, { stiffness: 220, damping: 15, mass: 0.4 })
-  const y = useSpring(0, { stiffness: 220, damping: 15, mass: 0.4 })
-  const mover = (e: React.PointerEvent) => {
-    if (e.pointerType !== 'mouse' || !caixa.current) return
-    const r = caixa.current.getBoundingClientRect()
-    x.set((e.clientX - (r.left + r.width / 2)) * 0.35)
-    y.set((e.clientY - (r.top + r.height / 2)) * 0.35)
-  }
-  const soltar = () => {
-    x.set(0)
-    y.set(0)
-  }
-  return (
-    // A área que atrai é maior que o botão (o padding do .magnetico): o puxão começa antes de o mouse encostar nele.
-    <motion.span className="magnetico" ref={caixa} onPointerMove={mover} onPointerLeave={soltar} style={{ x, y }}>
-      {children}
-    </motion.span>
-  )
+const creditos = {
+  parado: {},
+  subindo: { transition: { staggerChildren: 0.14, delayChildren: 0.1 } },
 }
-
-/**
- * O título como um letreiro de neon que acende: quando entra na tela, cada letra liga no seu tempo e falha um pouco
- * (pisca, apaga, volta) antes de firmar, como um tubo de neon ligando. O tempo de cada letra vem do índice dela (uma
- * conta fixa, para não mudar a cada render), e a animação é CSS (@keyframes neon-liga).
- */
-function LetreiroNeon({ texto, ligado }: { texto: string; ligado?: boolean }) {
-  const caixa = useRef<HTMLParagraphElement>(null)
-  const naTela = useInView(caixa, { once: true, amount: 0.6 })
-  // Quem usa pode mandar acender (ligado); sem isso, ele acende ao entrar na tela.
-  const aceso = ligado ?? naTela
-  let letra = 0
-  return (
-    <p className={`contato__chamada letreiro${aceso ? ' letreiro--aceso' : ''}`} ref={caixa} aria-label={texto}>
-      {texto.split(' ').map((palavra, i) => (
-        // Cada palavra fica inteira numa linha (nowrap); as letras dela acendem uma a uma. O espaço fica fora dela,
-        // para a linha poder quebrar entre as palavras.
-        <Fragment key={i}>
-        <span className="letreiro__palavra" aria-hidden="true">
-          {[...palavra].map((ch) => {
-            const n = letra++
-            return (
-              <span key={n} className="letreiro__letra" style={{ '--atraso': `${((n * 37) % 17) * 0.06}s` } as CSSProperties}>
-                {ch}
-              </span>
-            )
-          })}
-        </span>{' '}
-        </Fragment>
-      ))}
-    </p>
-  )
+const linhaDeCredito = {
+  parado: { opacity: 0, y: 28 },
+  subindo: { opacity: 1, y: 0, transition: { duration: 0.9, ease: [0.22, 1, 0.36, 1] as const } },
 }
 
 /** Quantos quadros tem o vídeo da chegada (8 s a 24 quadros por segundo). */
@@ -1364,7 +1318,7 @@ const QUADROS_DA_CHEGADA = 192
  *   0 → 0,08     a cena sai do preto (o véu), emendando com o fundo preto da Educação, sem corte;
  *   0,05 → 0,8   o vídeo: o Skyline e o Supra na estrada escura, o Skyline cruza a chegada e eu desço do carro;
  *   0,78 → 0,9   no último quadro (eu ao lado do carro, à direita), o contato entra na metade escura da esquerda:
- *                o letreiro neon acende e os botões e os canais aparecem.
+ *                os créditos finais sobem, linha por linha.
  */
 export function Contato() {
   const whatsapp = `https://wa.me/${contato.whatsapp}?text=${encodeURIComponent(contato.mensagemWhatsapp)}`
@@ -1394,51 +1348,49 @@ export function Contato() {
       {(progresso) => (
         <ChegadaEmVideo progresso={progresso}>
           {(acender) => (
-            <div className="contato">
-              <div className="contato__chamada-bloco">
-                <p className="contato__resultado">Fim do percurso</p>
-                <LetreiroNeon texto="Vamos construir algo juntos?" ligado={acender} />
-                <div className="contato__acoes">
-                  <Magnetico>
-                    <a className="botao botao--cheio" href={whatsapp} target="_blank" rel="noopener noreferrer">
-                      Chamar no WhatsApp <span aria-hidden="true">↗</span>
-                    </a>
-                  </Magnetico>
-                  {/* O mesmo PDF dos atalhos da Abertura (em public/; BASE_URL é o prefixo do site). */}
-                  <Magnetico>
-                    <a className="botao" href={`${import.meta.env.BASE_URL}curriculo-carlos-murilo.pdf`} download>
-                      Baixar currículo
-                    </a>
-                  </Magnetico>
-                  <Magnetico>
-                    <button type="button" className="botao" onClick={copiar}>
-                      {copiado ? 'Email copiado ✓' : 'Copiar email'}
-                    </button>
-                  </Magnetico>
-                  {/* O aviso para o leitor de tela: o texto do botão muda, mas um botão não é anunciado ao mudar. */}
-                  <span className="so-leitor" aria-live="polite">
-                    {copiado ? 'Email copiado para a área de transferência' : ''}
-                  </span>
-                </div>
-              </div>
+            <motion.div className="contato creditos" variants={creditos} initial="parado" animate={acender ? 'subindo' : 'parado'}>
+              <motion.p className="creditos__abertura" variants={linhaDeCredito}>
+                Fim do percurso
+              </motion.p>
+              <motion.p className="creditos__titulo" variants={linhaDeCredito}>
+                Vamos construir algo juntos?
+              </motion.p>
 
-              <ul className="ficha contato__canais">
+              {/* As ações: links simples, com o sublinhado que cresce no hover. O WhatsApp é a principal (em neon). */}
+              <motion.div className="creditos__acoes" variants={linhaDeCredito}>
+                <a className="creditos__acao creditos__acao--principal" href={whatsapp} target="_blank" rel="noopener noreferrer">
+                  Chamar no WhatsApp <span aria-hidden="true">↗</span>
+                </a>
+                {/* O mesmo PDF dos atalhos da Abertura (em public/; BASE_URL é o prefixo do site). */}
+                <a className="creditos__acao" href={`${import.meta.env.BASE_URL}curriculo-carlos-murilo.pdf`} download>
+                  Baixar currículo <span aria-hidden="true">↓</span>
+                </a>
+                <button type="button" className="creditos__acao" onClick={copiar}>
+                  {copiado ? 'Email copiado ✓' : 'Copiar email'}
+                </button>
+                {/* O aviso para o leitor de tela: o texto do botão muda, mas um botão não é anunciado ao mudar. */}
+                <span className="so-leitor" aria-live="polite">
+                  {copiado ? 'Email copiado para a área de transferência' : ''}
+                </span>
+              </motion.div>
+
+              {/* Os canais como a lista de créditos de um filme: a função à esquerda, pontilhado, o nome à direita. */}
+              <ul className="creditos__lista">
                 {canais.map((c) => (
-                  <li key={c.nome}>
+                  <motion.li key={c.nome} variants={linhaDeCredito}>
                     <a
-                      className="ficha__linha contato__canal"
+                      className="creditos__linha"
                       href={c.href}
                       {...(c.externo ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                     >
-                      <span className="ficha__rotulo">{c.nome}</span>
-                      <span className="ficha__valor">
-                        {c.valor} <span aria-hidden="true">{c.externo ? '↗' : '→'}</span>
-                      </span>
+                      <span className="creditos__funcao">{c.nome}</span>
+                      <span className="creditos__pontos" aria-hidden="true" />
+                      <span className="creditos__nome">{c.valor}</span>
                     </a>
-                  </li>
+                  </motion.li>
                 ))}
               </ul>
-            </div>
+            </motion.div>
           )}
         </ChegadaEmVideo>
       )}
@@ -1448,7 +1400,7 @@ export function Contato() {
 
 /**
  * O vídeo da chegada atrás do contato. Recebe o progresso da parada (0 a 1) e entrega aos filhos se o contato já
- * deve acender (o letreiro só liga quando aparece, e não antes, escondido).
+ * deve aparecer (os créditos só sobem quando o vídeo termina, e não antes, escondidos).
  */
 function ChegadaEmVideo({
   progresso,
