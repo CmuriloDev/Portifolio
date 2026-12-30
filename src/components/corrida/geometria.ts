@@ -62,8 +62,8 @@ export let RETA_DA_TROCA = COMPRIMENTO_CARRO + 40
  * celular de 390 px isso tiraria um terço da largura do texto. Até 600 px de tela, tudo encolhe para 60%: asfalto,
  * calçada, carros, a distância entre eles e a margem (que depende de LARGURA_PISTA). A pista continua lá, inteira,
  * só no tamanho da tela. O CSS faz o mesmo com o respiro dos Capítulos (--livre, em capitulos.css).
- * Roda ao carregar o módulo e a cada resize, ANTES das medidas: este ouvinte foi registrado primeiro, e os da Curva e
- * da Corrida remedem depois, já com os valores novos.
+ * Roda ao carregar o módulo e no começo de cada medição (medir, e o render da Curva): assim a escala é sempre a da
+ * tela atual, sem depender da ordem em que os ouvintes de resize disparam.
  */
 export const LIMITE_CELULAR = 600
 export function ajustarPistaParaTela(largura: number) {
@@ -73,10 +73,7 @@ export function ajustarPistaParaTela(largura: number) {
   escalarCarros(k)
   RETA_DA_TROCA = COMPRIMENTO_CARRO + Math.round(40 * k)
 }
-if (typeof window !== 'undefined') {
-  ajustarPistaParaTela(window.innerWidth)
-  window.addEventListener('resize', () => ajustarPistaParaTela(window.innerWidth))
-}
+if (typeof window !== 'undefined') ajustarPistaParaTela(window.innerWidth)
 
 /**
  * Monta os segmentos, o comprimento total e o `d` do SVG a partir dos vértices de um caminho só com retas horizontais
@@ -102,6 +99,9 @@ export function montar(pontos: { x: number; y: number }[]) {
  *   entregou, para as pontas se encontrarem.
  */
 export function medir(raiz: HTMLElement, ladoInicial: 0 | 1 = 0, acima = 0): Geometria | null {
+  // A escala da pista é acertada aqui, na própria medição: quem remede (o ResizeObserver da Corrida pode disparar
+  // antes do evento resize da janela) nunca mede com a escala da tela anterior.
+  ajustarPistaParaTela(window.innerWidth)
   const largura = raiz.clientWidth
   // acima: o caminho começa esse tanto ACIMA do rastro, sobre o fim do trecho de cima. O SVG sobe junto (top: -acima)
   // e todo y aqui é medido do topo do SVG, por isso os offsetTop dos Capítulos ganham + acima.

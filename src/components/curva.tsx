@@ -4,7 +4,7 @@ import { naGrade } from '../efeitos/pixel'
 import { Stack } from './capitulos'
 import Sobre from './sobre'
 import { COMPRIMENTO_CARRO } from './corrida/carros'
-import { CALCADA, LARGURA_PISTA, RETA_DO_TOPO, margemDaPista, montar, type Geometria } from './corrida/geometria'
+import { CALCADA, LARGURA_PISTA, RETA_DO_TOPO, ajustarPistaParaTela, margemDaPista, montar, type Geometria } from './corrida/geometria'
 import { Pista } from './corrida/pista'
 import './curva.css'
 
@@ -111,6 +111,9 @@ function Faixa({
   // O caminho da pista, em coordenadas da faixa (duas telas de largura).
   const L = tela.largura
   const A = tela.altura
+  // A escala da pista para a tela atual, antes de qualquer conta (veja ajustarPistaParaTela). Repetir não muda nada:
+  // a mesma tela dá sempre os mesmos valores.
+  ajustarPistaParaTela(window.innerWidth)
   const margem = naGrade(margemDaPista(L))
   const centro = naGrade(L / 2)
   const divisa = naGrade(L)
