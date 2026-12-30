@@ -1348,6 +1348,9 @@ const QUADROS_DA_CHEGADA = 192
 export function Contato() {
   const whatsapp = `https://wa.me/${contato.whatsapp}?text=${encodeURIComponent(contato.mensagemWhatsapp)}`
   const [copiado, setCopiado] = useState(false)
+  // No celular o vídeo já ocupa a tela toda e os créditos são curtos: 3 telas de rolagem bastam (4 no resto). As
+  // frações do progresso (0,05, 0,8...) não mudam: elas são relativas, e o percurso inteiro só fica mais curto.
+  const [celular] = useState(() => window.matchMedia('(max-width: 860px)').matches)
 
   // navigator.clipboard.writeText copia para a área de transferência (só funciona em HTTPS ou localhost). O aviso
   // "copiado" some sozinho depois de 2 s.
@@ -1369,7 +1372,7 @@ export function Contato() {
   ]
 
   return (
-    <Capitulo id="contato" numero="07" titulo="Contato" escuro etapas={4}>
+    <Capitulo id="contato" numero="07" titulo="Contato" escuro etapas={celular ? 3 : 4}>
       {(progresso) => (
         <ChegadaEmVideo progresso={progresso}>
           {(acender) => (
@@ -1467,12 +1470,16 @@ function ChegadaEmVideo({
   // Antes de aparecer, o contato não recebe cliques (um link invisível não pode continuar clicável).
   const cliques = useTransform(progresso, (v) => (v < 0.8 && !reduzido ? 'none' : 'auto'))
   const [acender, setAcender] = useState(false)
+  // fim: o vídeo terminou e os créditos estão na tela. Diferente de acender (que acontece uma vez só), fim volta a
+  // false se a pessoa rolar para trás: no celular, é ele que abre e fecha o espaço dos créditos embaixo do vídeo.
+  const [fim, setFim] = useState(false)
   useMotionValueEvent(progresso, 'change', (v) => {
     if (v > 0.82 && !acender) setAcender(true)
+    if (v > 0.78 !== fim) setFim(v > 0.78)
   })
 
   return (
-    <div className="chegada-video" ref={palco}>
+    <div className={`chegada-video${fim || reduzido ? ' chegada-video--fim' : ''}`} ref={palco}>
       <div className="chegada-video__cena" aria-hidden="true">
         <canvas ref={canvasRef} className="chegada-video__canvas" />
         {/* Grão de filme por cima, como na Abertura, e a sombra que escurece a esquerda para o texto ler bem. */}

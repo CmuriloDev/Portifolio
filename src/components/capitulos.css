@@ -1100,7 +1100,23 @@
   .chegada-video {
     flex-direction: column;
     align-items: stretch;
-    gap: 1.25rem;
+    gap: 0;
+  }
+
+  /* Enquanto o vídeo roda, os créditos (ainda invisíveis) não ocupam espaço: max-height 0, e o vídeo (flex: 1) fica
+     com a tela toda. No fim (--fim), eles abrem até a altura deles e o vídeo encolhe junto, na mesma transição. Ao
+     rolar de volta, o contrário. max-height anima; height: auto não animaria. */
+  .chegada-video__conteudo {
+    max-height: 0;
+    overflow: hidden;
+    transition:
+      max-height 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+      margin-top 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .chegada-video--fim .chegada-video__conteudo {
+    max-height: 40rem;
+    margin-top: 1.25rem;
   }
 
   .chegada-video__cena {
@@ -1115,24 +1131,6 @@
     gap: 0.9rem;
   }
 
-  .creditos__titulo {
-    font-size: clamp(1.5rem, 6.5vw, 2rem);
-  }
-
-  .creditos__acao {
-    padding: 0.6rem 0.9rem;
-    font-size: 0.78rem;
-  }
-
-  /* Sem largura para o pontilhado: a função vai para cima do nome. */
-  .creditos__linha {
-    flex-direction: column;
-    gap: 0.1rem;
-  }
-
-  .creditos__pontos {
-    display: none;
-  }
 
   /* O texto não fica mais sobre o vídeo: a sombra da esquerda não é necessária. */
   .chegada-video__sombra {
@@ -1251,6 +1249,62 @@
 .creditos__linha:focus-visible {
   color: var(--neon);
   outline: none;
+}
+
+/* Os créditos no celular e no tablet em pé. Fica DEPOIS das regras base dos créditos: com a mesma especificidade, a
+   regra que vem por último no arquivo vence, e um @media antes delas seria anulado. */
+@media (max-width: 860px) {
+  .creditos__titulo {
+    font-size: clamp(1.5rem, 6.5vw, 2rem);
+  }
+
+  /* Sem largura para o pontilhado: a função vai para cima do nome. */
+  .creditos__linha {
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+
+  .creditos__pontos {
+    display: none;
+  }
+
+  /* Créditos compactos, para caberem com o vídeo mesmo num celular baixo: o WhatsApp (a ação principal) numa linha
+     inteira, os outros dois dividindo a linha de baixo, e os canais em duas colunas. */
+  .creditos__acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .creditos__acao {
+    flex: 1 1 0;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0.6rem 0.75rem;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+
+  .creditos__acao--principal {
+    flex-basis: 100%;
+  }
+
+  .creditos__lista {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem 1rem;
+  }
+
+  .creditos__linha {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* O email é longo demais para meia linha (quebraria no meio): ele ocupa a linha inteira, no topo da lista. */
+  .creditos__lista > :nth-child(2) {
+    grid-column: 1 / -1;
+    order: -1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
