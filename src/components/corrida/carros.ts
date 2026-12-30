@@ -64,21 +64,34 @@ export const SUPRA: Carro = {
 }
 
 /** O comprimento do SEU carro na tela: é o que o rastro e o scroll usam. */
-export const COMPRIMENTO_CARRO = SKYLINE.comprimento
+export let COMPRIMENTO_CARRO = SKYLINE.comprimento
 
 /**
  * A disputa: quantos px o rival está à frente (+) ou atrás (-) de você, conforme o progresso do percurso (0 → 1).
  * Ele larga na frente; entre 35% e 65% do percurso você o alcança e ultrapassa (smoothstep = transição suave, sem
  * tranco); daí em diante ele fica para trás.
  */
-export const VANTAGEM_MAX = 240
+export let VANTAGEM_MAX = 240
 export function vantagemDoRival(progresso: number) {
   const t = Math.min(1, Math.max(0, (progresso - 0.35) / 0.3))
   const suave = t * t * (3 - 2 * t) // smoothstep: começa e termina devagar
   return VANTAGEM_MAX * (1 - 2 * suave)
 }
 /** O rival corre numa faixa ao lado (px): deslocado para o lado do "teto" dos carros, ele fica visualmente atrás. */
-export const FAIXA_RIVAL = 8
+export let FAIXA_RIVAL = 8
+
+/**
+ * Escala os carros e a disputa (k = 1 no desktop; menor no celular, veja ajustarPistaParaTela em geometria.ts).
+ * COMPRIMENTO_CARRO, VANTAGEM_MAX e FAIXA_RIVAL são "export let": quem os importa lê sempre o valor atual (uma
+ * ligação viva do módulo, não uma cópia), então mudar aqui muda em todo lugar.
+ */
+export function escalarCarros(k: number) {
+  SKYLINE.comprimento = Math.round(150 * k)
+  SUPRA.comprimento = Math.round(150 * k)
+  COMPRIMENTO_CARRO = SKYLINE.comprimento
+  VANTAGEM_MAX = Math.round(240 * k)
+  FAIXA_RIVAL = Math.round(8 * k)
+}
 
 /** Para onde o carro aponta. Ela é desenhada de lado, olhando para a direita, então:
  *  - para a direita (0°): como está;

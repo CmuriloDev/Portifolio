@@ -17,6 +17,11 @@
 .corrida .capitulo {
   --livre: calc(max(24px, min(3.5vw, 56px)) + 32px + clamp(1.5rem, 3vw, 2.5rem));
   padding-inline: var(--livre);
+  /* No celular (até 600 px, o LIMITE_CELULAR de geometria.ts) a pista encolhe para 60%: margem de 16 px, meia pista
+     com a calçada de 19 px e um respiro menor até o texto. São ~65 px a mais de largura para o conteúdo. */
+  @media (max-width: 600px) {
+    --livre: calc(16px + 19px + 0.85rem);
+  }
   /* Cada Capítulo tem pelo menos uma tela de altura; com pouco conteúdo (a Educação, o Contato), ele fica no meio da
      tela, em vez de colado no topo com um vazio embaixo. */
   display: flex;

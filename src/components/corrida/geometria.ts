@@ -1,5 +1,5 @@
 import { naGrade } from '../../efeitos/pixel'
-import { COMPRIMENTO_CARRO, teto } from './carros'
+import { COMPRIMENTO_CARRO, escalarCarros, teto } from './carros'
 
 /* A geometria da corrida: medir a página, montar o caminho em zigue-zague, mapear o scroll para o comprimento do
    caminho e achar pontos nele. Só contas: nenhum componente. */
@@ -11,10 +11,10 @@ export const margemDaPista = (largura: number) => Math.max(LARGURA_PISTA / 2 + 4
 /** Quantos px de scroll o carro leva para cruzar a tela numa curva. Maior = travessia mais lenta. */
 export const JANELA = 260
 /** A largura da pista, em px, de borda a borda: cabem os dois carros lado a lado. */
-export const LARGURA_PISTA = 40
+export let LARGURA_PISTA = 40
 /** A calçada de cada lado, por fora do meio-fio (px): piso escuro, dividido em placas por juntas, com uma guia clara
  *  de 1 px na borda de fora. */
-export const CALCADA = 12
+export let CALCADA = 12
 
 /** Onde fica a linha de leitura, em fração da altura da tela. */
 export const LEITURA = 0.6
@@ -55,7 +55,28 @@ export interface Geometria {
 
 /** O pedaço da reta do topo da Stack que a Corrida também percorre, antes da quina: um carro e um respiro. Assim, na
  *  troca, o carro está na MESMA posição e na MESMA direção nos dois trechos (deitado na reta, com a frente na quina). */
-export const RETA_DA_TROCA = COMPRIMENTO_CARRO + 40
+export let RETA_DA_TROCA = COMPRIMENTO_CARRO + 40
+
+/**
+ * A pista proporcional à tela. No desktop ela tem 64 px de largura (40 de asfalto + 12 de calçada de cada lado); num
+ * celular de 390 px isso tiraria um terço da largura do texto. Até 600 px de tela, tudo encolhe para 60%: asfalto,
+ * calçada, carros, a distância entre eles e a margem (que depende de LARGURA_PISTA). A pista continua lá, inteira,
+ * só no tamanho da tela. O CSS faz o mesmo com o respiro dos Capítulos (--livre, em capitulos.css).
+ * Roda ao carregar o módulo e a cada resize, ANTES das medidas: este ouvinte foi registrado primeiro, e os da Curva e
+ * da Corrida remedem depois, já com os valores novos.
+ */
+export const LIMITE_CELULAR = 600
+export function ajustarPistaParaTela(largura: number) {
+  const k = largura <= LIMITE_CELULAR ? 0.6 : 1
+  LARGURA_PISTA = Math.round(40 * k)
+  CALCADA = Math.round(12 * k)
+  escalarCarros(k)
+  RETA_DA_TROCA = COMPRIMENTO_CARRO + Math.round(40 * k)
+}
+if (typeof window !== 'undefined') {
+  ajustarPistaParaTela(window.innerWidth)
+  window.addEventListener('resize', () => ajustarPistaParaTela(window.innerWidth))
+}
 
 /**
  * Monta os segmentos, o comprimento total e o `d` do SVG a partir dos vértices de um caminho só com retas horizontais
