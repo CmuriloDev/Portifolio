@@ -684,19 +684,6 @@
   }
 }
 
-/* A bandeira quadriculada: tremula pelo skewY, girando pela borda presa ao mastro (a esquerda). */
-.bandeira {
-  width: 1.15rem;
-  height: auto;
-  transform-origin: 0 50%;
-  animation: bandeira-tremula 1.1s ease-in-out infinite alternate;
-}
-
-@keyframes bandeira-tremula {
-  from { transform: skewY(-6deg) scaleX(0.92); }
-  to   { transform: skewY(5deg) scaleX(1); }
-}
-
 /* ---- Os indicadores (os números da experiência) ---- */
 .painel {
   display: flex;
