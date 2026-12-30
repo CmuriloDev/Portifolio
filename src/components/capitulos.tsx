@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import {
   m,
   animate,
@@ -495,7 +495,7 @@ const ENTRE_POSTES = 520
  *   VERDE → CHEGADA  a corrida: os carros aceleram e a câmera vai junto (o mundo — chão, luzes, largada — anda para
  *                    trás); o Charger empina na saída e vai abrindo vantagem; a velocidade sobe até o extremo
  *                    (borrão, vento, tremor da câmera, bordas escurecendo);
- *   CHEGADA → 1      o Charger cruza a linha de chegada primeiro: a bandeira quadriculada tremula e a placa acende
+ *   CHEGADA → 1      o Charger cruza a linha de chegada primeiro: a bandeira quadriculada tremula
  *                    indicando o vencedor; os dois desaceleram.
  * Tudo é calculado em px: a distância de cada carro no chão (desde a largada) e a posição da câmera.
  */
@@ -553,8 +553,8 @@ function Arrancada() {
     const c = chegada.current.getBoundingClientRect()
     // A linha foge para o fundo inclinada: o canto de cima (o fundo da pista) é o left do retângulo.
     if (arvore.current) arvore.current.style.left = `${((l.left + l.right) / 2 - caixa.left) / escala}px`
-    // A bandeira acompanha a linha, mas não sai pela esquerda: depois que a linha passa, ela fica na borda, com a placa
-    // do vencedor ainda legível (no celular a linha passa rápido).
+    // A bandeira acompanha a linha, mas não sai pela esquerda: depois que a linha passa, ela fica na borda, ainda
+    // visível (no celular a linha passa rápido).
     if (bandeira.current) bandeira.current.style.left = `${Math.max(8, (c.left - caixa.left) / escala)}px`
   }
   // O evento chega antes de o Motion escrever o novo x do mundo no DOM: medir na hora leria a posição velha. O
@@ -570,7 +570,6 @@ function Arrancada() {
   // O Charger venceu quando cruza a linha de chegada (u = 1).
   const vitoria = useTransform(p, [CHEGADA - 0.005, CHEGADA + 0.01], [0, 1])
   const bandeiraAcesa = useTransform(vitoria, [0, 1], [0.55, 1])
-  const placaEscala = useTransform(vitoria, [0, 1], [0.8, 1])
 
   // O empinar: o bico sobe logo na arrancada, segura e assenta. O reflexo no asfalto gira ao contrário (é o espelho).
   // O empinar dura quase metade da corrida (de VERDE até ~60% dela), oscilando um pouco enquanto segura no alto, e
@@ -659,7 +658,7 @@ function Arrancada() {
           </div>
           <m.span className="arrancada__vento" style={{ opacity: vento }} />
 
-          {/* De pé, fora do chão: a árvore na largada e, na chegada, a bandeira quadriculada e a placa do vencedor.
+          {/* De pé, fora do chão: a árvore na largada e, na chegada, a bandeira quadriculada.
               A posição delas vem de acompanharLinhas. */}
           <div className="arvore" ref={arvore}>
             {luzes.map((o, i) => (
@@ -673,9 +672,6 @@ function Arrancada() {
           </div>
           <div className="chegada" ref={bandeira}>
             <m.span className="chegada__bandeira" style={{ opacity: bandeiraAcesa }} />
-            <m.span className="chegada__placa" style={{ opacity: vitoria, scale: placaEscala }}>
-              <span className="chegada__luz" /> Charger venceu
-            </m.span>
           </div>
 
           <m.div className="arrancada__faixa arrancada__faixa--longe" style={{ x: xDaytona, y: tremor }}>
@@ -915,8 +911,56 @@ function ConteudoDoProjeto({ projeto: p }: { projeto: Projeto }) {
   )
 }
 
+/**
+ * O conteúdo de um projeto, com a fase de leitura do celular. No celular o card é mais alto que a tela: preso nela,
+ * ele fica com a altura do espaço que sobra e recorta o conteúdo (overflow: hidden na pilha). Na fatia de rolagem do
+ * projeto, o conteúdo fica parado no começo (12%), sobe o tanto que passa da caixa (excesso) e fica parado no fim
+ * (12%), e só então o próximo entra. "meu" é o índice DESTE conteúdo: o que está saindo continua na posição final
+ * dele durante a troca, em vez de pular para o topo. No desktop (ativo false) o y fica em 0.
+ */
+function ConteudoQueRola({
+  progresso,
+  total,
+  meu,
+  ativo,
+  children,
+}: {
+  progresso: MotionValue<number>
+  total: number
+  meu: number
+  ativo: boolean
+  children: ReactNode
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  // O excesso num MotionValue (e não em estado): o useTransform abaixo combina os dois e recalcula quando qualquer um
+  // muda, sem a função ficar presa a um valor velho.
+  const excesso = useMotionValue(0)
+  useLayoutEffect(() => {
+    const el = ref.current
+    const caixa = el?.closest<HTMLElement>('.stack__card-pilha')
+    if (!ativo || !el || !caixa) return
+    const medir = () => excesso.set(Math.max(0, el.offsetHeight - caixa.clientHeight))
+    medir()
+    const obs = new ResizeObserver(medir)
+    obs.observe(el)
+    obs.observe(caixa)
+    return () => obs.disconnect()
+  }, [ativo, excesso])
+  const y = useTransform([progresso, excesso], ([f, e]: number[]) => {
+    if (!ativo) return 0
+    const dentro = Math.min(1, Math.max(0, f * total - meu))
+    const t = Math.min(1, Math.max(0, (dentro - 0.12) / 0.76))
+    return -e * t
+  })
+  return (
+    <m.div ref={ref} style={{ y }}>
+      {children}
+    </m.div>
+  )
+}
+
 /** Um card fixo cujo conteúdo troca com a rolagem, como o da Stack: a fatia do progresso escolhe o projeto. */
-function ProjetosDaRolagem({ progresso }: { progresso: MotionValue<number> }) {
+function ProjetosDaRolagem({ progresso, leitura }: { progresso: MotionValue<number>; leitura: boolean }) {
   const [indice, setIndice] = useState(0)
   const total = projetos.length
   useMotionValueEvent(progresso, 'change', (f) => {
@@ -939,7 +983,9 @@ function ProjetosDaRolagem({ progresso }: { progresso: MotionValue<number> }) {
               exit={{ opacity: 0, y: -24 }}
               transition={{ duration: 0.32, ease: [0.2, 0.8, 0.2, 1] }}
             >
-              <ConteudoDoProjeto projeto={projetos[indice]} />
+              <ConteudoQueRola progresso={progresso} total={total} meu={indice} ativo={leitura}>
+                <ConteudoDoProjeto projeto={projetos[indice]} />
+              </ConteudoQueRola>
             </m.div>
           </AnimatePresence>
         </div>
@@ -974,11 +1020,11 @@ function useTelaEstreita() {
 }
 
 export function Obras() {
-  // Com movimento reduzido ou no celular, nada de parada: os três cards, um embaixo do outro. No celular, um card
-  // detalhado é mais alto que a tela; grudado, metade dele ficaria escondida.
+  // Com movimento reduzido, nada de parada: os três cards, um embaixo do outro. No celular o card também troca com a
+  // rolagem, como no desktop, e cada um tem a fase de leitura (ConteudoQueRola): por isso mais rolagem por projeto.
   const reduzido = useReducedMotion()
   const estreita = useTelaEstreita()
-  if (reduzido || estreita) {
+  if (reduzido) {
     return (
       <Capitulo id="projetos" numero="05" titulo="Projetos" escuro>
         <m.div className="projetos projetos--lista" variants={grupo}>
@@ -995,8 +1041,8 @@ export function Obras() {
   }
   // Uma tela e meia por projeto: tempo para ler cada um antes de trocar.
   return (
-    <Capitulo id="projetos" numero="05" titulo="Projetos" escuro etapas={projetos.length * 1.5}>
-      {(progresso) => <ProjetosDaRolagem progresso={progresso} />}
+    <Capitulo id="projetos" numero="05" titulo="Projetos" escuro etapas={projetos.length * (estreita ? 2.5 : 1.5)}>
+      {(progresso) => <ProjetosDaRolagem progresso={progresso} leitura={estreita} />}
     </Capitulo>
   )
 }
