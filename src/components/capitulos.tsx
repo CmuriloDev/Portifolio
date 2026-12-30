@@ -75,7 +75,11 @@ export function Capitulo(props: {
   const yFundo = useTransform(scrollYProgress, [0, 1], ['-25%', '25%'])
   // O progresso da parada: 0 quando o topo da seção chega no topo da tela, 1 quando o fim dela chega no fim da tela
   // (é o trecho em que o conteúdo fica grudado).
-  const { scrollYProgress: progresso } = useScroll({ target: ref, offset: ['start start', 'end end'] })
+  // Só o Capítulo que para na tela (etapas) precisa desse progresso. Nos outros, o useScroll fica sem alvo (target
+  // undefined): aí ele só lê a rolagem da página, sem medir a posição da seção a cada quadro (que é o que custa).
+  const { scrollYProgress: progresso } = useScroll(
+    props.etapas ? { target: ref, offset: ['start start', 'end end'] } : undefined,
+  )
   const conteudo = typeof props.children === 'function' ? props.children(progresso) : props.children
 
   return (
@@ -1040,6 +1044,8 @@ function VoltaNaPista() {
   const carro = useRef<SVGGElement>(null)
   const caixa = useRef<HTMLDivElement>(null)
   const visto = useInView(caixa, { once: true, amount: 0.6 })
+  // Se a pista está na tela agora (com 100 px de folga): fora dela, o giro e o carro param, sem gastar CPU à toa.
+  const naTela = useInView(caixa, { margin: '100px' })
   const reduzido = useReducedMotion()
   const progresso = useMotionValue(reduzido ? 1 : 0)
   const [pontos, setPontos] = useState<{ x: number; y: number }[]>([])
@@ -1076,9 +1082,24 @@ function VoltaNaPista() {
   const svg = useRef<SVGSVGElement>(null)
   const legendas = useRef<(HTMLSpanElement | null)[]>([])
   const angulo = useRef(-20)
+  // As medidas da pista e do palco, guardadas aqui e atualizadas só quando o tamanho muda (ResizeObserver). Ler
+  // clientWidth a cada quadro obrigaria o navegador a recalcular o layout da página 60 vezes por segundo.
+  const medidas = useRef({ escala: 1, cx: 0, cy: 0 })
+  useEffect(() => {
+    const el = svg.current
+    const palco = el?.parentElement?.parentElement
+    if (!el || !palco) return
+    const medir = () => {
+      medidas.current = { escala: el.clientWidth / 640, cx: palco.clientWidth / 2, cy: palco.clientHeight / 2 }
+    }
+    const observador = new ResizeObserver(medir)
+    observador.observe(el)
+    observador.observe(palco)
+    return () => observador.disconnect()
+  }, [])
   useAnimationFrame((_, delta) => {
     const el = svg.current
-    if (!el) return
+    if (!el || !naTela) return
     if (!reduzido) angulo.current = (angulo.current + (GIRO_POR_SEGUNDO * delta) / 1000) % 360
     // O giro vai no "mundo" (o pai da pista com as camadas e o chão), que mantém o 3D dos filhos (preserve-3d).
     const mundo = el.parentElement!
@@ -1087,11 +1108,8 @@ function VoltaNaPista() {
     // As legendas são HTML por cima da pista, sempre de pé. Para cada marco, faz a mesma conta que o navegador faz no
     // 3D: gira o ponto no plano (rotateZ), inclina (rotateX: o y encurta e vira profundidade z) e aplica a perspectiva
     // (o que está mais perto fica maior e mais afastado do centro).
-    const escala = el.clientWidth / 640
     // A pista fica centrada no palco (display: grid; place-items: center), então o centro dela é o centro do palco.
-    const palco = mundo.parentElement!
-    const cx = palco.clientWidth / 2
-    const cy = palco.clientHeight / 2
+    const { escala, cx, cy } = medidas.current
     const a = (angulo.current * Math.PI) / 180
     const t = (INCLINACAO * Math.PI) / 180
     pontos.forEach((pt, i) => {
@@ -1149,8 +1167,15 @@ function VoltaNaPista() {
       repeatDelay: 0.6,
       delay: 0.2,
     })
+    controleDaVolta.current = controle
     return () => controle.stop()
   }, [visto, reduzido, progresso])
+  // Fora da tela, a volta pausa onde está; de volta à tela, continua dali.
+  const controleDaVolta = useRef<{ pause: () => void; play: () => void } | null>(null)
+  useEffect(() => {
+    if (naTela) controleDaVolta.current?.play()
+    else controleDaVolta.current?.pause()
+  }, [naTela])
 
   return (
     <div className="volta" ref={caixa}>
@@ -1414,8 +1439,16 @@ function ChegadaEmVideo({
   const reduzido = useReducedMotion()
   // Começa a baixar os quadros quando a seção está a uma tela e meia de distância.
   const perto = useInView(palco, { once: true, margin: '150% 0px' })
-  // O foco do corte: no celular a tela corta as laterais do vídeo; 0,68 mantém eu e a frente do carro (à direita) visíveis.
-  const mostrar = useQuadros(canvasRef, { pasta: () => escolherResolucao('contato'), total: QUADROS_DA_CHEGADA, foco: 0.68, ativo: perto })
+  // Qual versão baixar, decidida uma vez. No layout de celular (até 860 px, o mesmo corte do CSS), o vídeo fica numa
+  // caixa estreita e só a faixa em volta de mim aparece: a versão "retrato" é essa faixa (900 px de largura, recortada
+  // do vídeo original, centrada em mim e na frente do carro), com a mesma altura e nitidez, e ~40% menos bytes. No
+  // resto, o vídeo inteiro, com o corte centrado em 0,68 da largura (eu e a frente do carro).
+  const [fonte] = useState(() =>
+    window.matchMedia('(max-width: 860px)').matches
+      ? { pasta: 'contato/quadros-retrato', foco: 0.5 }
+      : { pasta: escolherResolucao('contato'), foco: 0.68 },
+  )
+  const mostrar = useQuadros(canvasRef, { pasta: () => fonte.pasta, total: QUADROS_DA_CHEGADA, foco: fonte.foco, ativo: perto })
 
   const INICIO = 0.05
   const FIM = 0.8

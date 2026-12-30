@@ -1,4 +1,4 @@
-import { useEffect, useRef, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import {
   motion,
   useMotionValue,
@@ -12,36 +12,11 @@ import rosto from '../../photos/abertura-rosto.webp'
 import Capacete from './capacete'
 import Construindo from './construindo'
 import Atalhos from './atalhos'
+import { escolherResolucao, useQuadros } from './quadros'
 import './abertura.css'
 
-/** Quantos quadros o vídeo tem (001.webp a 240.webp) e a URL de cada um (i começa em 0), na pasta escolhida. */
+/** Quantos quadros o vídeo tem (001.webp a 240.webp, em public/abertura/quadros e quadros-720). */
 const QUADROS = 240
-const urlDoQuadro = (pasta: string, i: number) => `/abertura/${pasta}/${String(i + 1).padStart(3, '0')}.webp`
-
-/** Qual versão do vídeo baixar: 1080p (quadros, ≈ 16 MB) ou 720p (quadros-720, ≈ 8,3 MB). A 720p vai para quem
- *  pediu economia de dados ou está numa rede lenta, e para telas que não precisam de mais de 720 pixels de altura
- *  (com o "cover", a altura necessária é a da tela ou, numa tela muito larga, largura × 9/16). Num celular em pé, a
- *  1080p já é ampliada (a tela pede ≈ 1700 px de altura): a 720p ficaria borrada, então ela não vai por tamanho.
- *  navigator.connection é a Network Information API: existe no Chrome e no Android, não no Safari nem no Firefox
- *  (aí vale só o tamanho da tela). */
-function escolherPasta() {
-  const conexao = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
-  const economia = conexao?.saveData === true || ['slow-2g', '2g', '3g'].includes(conexao?.effectiveType ?? '')
-  const dpr = Math.min(window.devicePixelRatio || 1, 2)
-  const alturaNecessaria = Math.max(window.innerHeight, (window.innerWidth * 9) / 16) * dpr
-  return economia || alturaNecessaria <= 760 ? 'quadros-720' : 'quadros'
-}
-
-/** A ordem de download: primeiro um quadro a cada 8, depois os que faltam a cada 4, a cada 2 e o resto. Em poucos
- *  segundos o vídeo inteiro já funciona "picotado" e vai ficando liso, em vez de a primeira metade estar perfeita e
- *  a segunda vazia. */
-function ordemDeCarga() {
-  const ordem: number[] = []
-  for (const passo of [8, 4, 2, 1]) {
-    for (let i = 0; i < QUADROS; i += passo) if (!ordem.includes(i)) ordem.push(i)
-  }
-  return ordem
-}
 
 /** O parallax: a cena (vídeo + retrato) inclina em 3D na direção do ponteiro (o centro quase não sai do lugar, só
  *  as bordas se movem) e os textos andam um pouco a favor dele, como se estivessem mais perto. INCLINACAO é o giro
@@ -78,12 +53,16 @@ const FIM_DO_VIDEO = 0.85
 export default function Abertura() {
   const trilhoRef = useRef<HTMLElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  // Os quadros carregados e o índice que o scroll pede agora. Refs, e não estado: mudam a cada quadro de rolagem e
-  // só o canvas precisa saber; com useState, o React renderizaria o componente inteiro a cada pixel rolado.
-  const quadros = useRef<HTMLImageElement[]>([])
-  const alvo = useRef(0)
-  // O quadro que está de fato no canvas agora (pode não ser o alvo, se o alvo ainda não chegou). -1 = nenhum.
-  const mostrado = useRef(-1)
+  // Os quadros do vídeo só começam a baixar quando a página termina de carregar (o evento load): até lá, a banda fica
+  // para o que a primeira tela precisa (o retrato, as fontes, o JS). Ninguém vê o vídeo antes de rolar.
+  const [carregada, setCarregada] = useState(() => document.readyState === 'complete')
+  useEffect(() => {
+    if (carregada) return
+    const pronto = () => setCarregada(true)
+    window.addEventListener('load', pronto, { once: true })
+    return () => window.removeEventListener('load', pronto)
+  }, [carregada])
+  const mostrar = useQuadros(canvasRef, { pasta: () => escolherResolucao('abertura'), total: QUADROS, ativo: carregada })
 
   // offset ['start start', 'end end']: 0 quando o topo do trilho encosta no topo da tela, 1 quando o pé do trilho
   // encosta no pé da tela (o momento em que o palco desgruda).
@@ -122,39 +101,6 @@ export default function Abertura() {
     my.set(0)
   }
 
-  /** Se o quadro i já chegou: complete diz que o download acabou, naturalWidth > 0 que ele não falhou. */
-  function pronto(i: number) {
-    const img = quadros.current[i]
-    return !!img && img.complete && img.naturalWidth > 0
-  }
-
-  /** O quadro carregado mais próximo de i: procura em volta, um passo para cada lado de cada vez. Rolar antes de o
-   *  download acabar mostra um quadro vizinho (o vídeo "picota") em vez de uma tela vazia. -1 se nenhum chegou. */
-  function maisProximo(i: number) {
-    for (let d = 0; d < QUADROS; d++) {
-      if (i - d >= 0 && pronto(i - d)) return i - d
-      if (i + d < QUADROS && pronto(i + d)) return i + d
-    }
-    return -1
-  }
-
-  /** Desenha o quadro i (ou o vizinho carregado mais próximo) "cobrindo" o canvas, como o object-fit: cover das
-   *  fotos: escala pelo lado que falta e centraliza. Assim o rosto (no centro do vídeo) fica no centro em qualquer
-   *  proporção de tela. */
-  function desenhar(pedido: number) {
-    const canvas = canvasRef.current
-    const i = maisProximo(pedido)
-    const img = quadros.current[i]
-    if (!canvas || !img) return
-    mostrado.current = i
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-    const escala = Math.max(canvas.width / img.naturalWidth, canvas.height / img.naturalHeight)
-    const w = img.naturalWidth * escala
-    const h = img.naturalHeight * escala
-    ctx.drawImage(img, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h)
-  }
-
   // A cada mudança do progresso: converte em índice de quadro e desenha, se mudou. useMotionValueEvent escuta o
   // MotionValue sem renderizar o componente.
   //
@@ -163,50 +109,8 @@ export default function Abertura() {
   // vídeo acelerado, em vez de teleportar. O scroll em si continua livre: só o vídeo se atrasa um pouco.
   // Quem pediu menos movimento recebe o scroll direto, sem a perseguição.
   const pVideo = useSpring(p, MOLA_DO_VIDEO)
-  const quadroDe = (v: number) => {
-    const i = Math.round(Math.min(1, Math.max(0, v / FIM_DO_VIDEO)) * (QUADROS - 1))
-    if (i === alvo.current) return
-    alvo.current = i
-    desenhar(i)
-  }
-  useMotionValueEvent(pVideo, 'change', (v) => { if (!reduzido) quadroDe(v) })
-  useMotionValueEvent(p, 'change', (v) => { if (reduzido) quadroDe(v) })
-
-  // Pré-carrega todos os quadros, na ordem de ordemDeCarga. new Image() baixa a imagem sem pô-la na página. Quando um
-  // quadro chega e ele está mais perto do que o scroll pede do que o que está no canvas, redesenha: a imagem vai
-  // "afinando" sozinha enquanto o download continua.
-  useEffect(() => {
-    const pasta = escolherPasta()
-    const lista: HTMLImageElement[] = new Array(QUADROS)
-    quadros.current = lista
-    for (const i of ordemDeCarga()) {
-      const img = new Image()
-      img.decoding = 'async'
-      img.onload = () => {
-        const pedido = alvo.current
-        if (mostrado.current === -1 || Math.abs(i - pedido) < Math.abs(mostrado.current - pedido)) desenhar(pedido)
-      }
-      img.src = urlDoQuadro(pasta, i)
-      lista[i] = img
-    }
-  }, [])
-
-  // O canvas tem dois tamanhos: o da caixa (CSS) e o da imagem (width/height, em pixels de verdade). Sem igualar os
-  // dois, a imagem fica esticada ou borrada. devicePixelRatio é quantos pixels físicos há por pixel CSS (2 numa tela
-  // retina). Toda vez que o tamanho muda, o canvas é limpo, então redesenhamos.
-  useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const ajustar = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
-      canvas.width = Math.round(canvas.clientWidth * dpr)
-      canvas.height = Math.round(canvas.clientHeight * dpr)
-      desenhar(alvo.current)
-    }
-    const observador = new ResizeObserver(ajustar)
-    observador.observe(canvas)
-    return () => observador.disconnect()
-  }, [])
+  useMotionValueEvent(pVideo, 'change', (v) => { if (!reduzido) mostrar(v / FIM_DO_VIDEO) })
+  useMotionValueEvent(p, 'change', (v) => { if (reduzido) mostrar(v / FIM_DO_VIDEO) })
 
   return (
     <section ref={trilhoRef} className="abertura" id="abertura">

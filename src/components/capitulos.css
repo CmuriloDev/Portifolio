@@ -194,13 +194,6 @@
   text-align: right;
 }
 
-.ficha__data {
-  font-family: var(--fonte-codigo);
-  font-size: 0.75rem;
-  font-weight: 400;
-  color: color-mix(in srgb, var(--tinta) 55%, transparent);
-}
-
 /* As tecnologias: uma linha em fonte de código, com barras finas entre os nomes. */
 .tecnologias {
   margin: 0;
@@ -262,28 +255,6 @@
   grid-template-columns: minmax(0, 1fr) minmax(15rem, 0.42fr);
   gap: clamp(1.5rem, 4vw, 4.5rem);
   align-items: center;
-}
-
-.stack__rolagem {
-  display: grid;
-  gap: clamp(0.75rem, 2.2vh, 1.5rem);
-}
-
-/* A caixa do card tem altura fixa (a do maior grupo), para a página não pular quando o card troca. O respiro de cima
-   é o lugar do mascote, estacionado sobre a borda do card. */
-.stack__card-caixa {
-  position: relative;
-  min-height: clamp(13rem, 36vh, 20rem);
-  display: grid;
-  margin-top: clamp(2.5rem, 6.5vh, 4.25rem);
-}
-
-/* A caixa vira um container: dentro dela, 100cqw é a largura da caixa (= do card). É assim que o carro sabe até onde
-   andar para chegar no fim do card, em qualquer tela. */
-.stack__card-caixa {
-  container-type: inline-size;
-  --recuo-borda: clamp(1rem, 2.5vw, 2.25rem);
-  --largura-carro: clamp(120px, 13vw, 210px);
 }
 
 /* O mascote: o Charger com os pneus apoiados na borda de cima do card. As medidas (--recuo-borda, --largura-carro)
@@ -565,12 +536,6 @@
   outline: none;
 }
 
-/* A barra de segmentos: um por grupo; o cheio é neon, crescendo da esquerda (scaleX). */
-.stack__segmentos {
-  display: grid;
-  gap: 6px;
-}
-
 .stack__segmento {
   height: 3px;
   background: color-mix(in srgb, var(--tinta) 14%, transparent);
@@ -639,158 +604,11 @@
   display: block;
 }
 
-/* ================= O box (a garagem) =================
-   Tudo na paleta do sistema: o quase-preto do fundo, a tinta clara em linhas finas (--linha) e o neon azul nos
-   acentos e nas luzes. Nada de cinza metálico nem amarelo: o box é um contorno escuro aceso por neon. */
-
-/* O trilho: o box mais um espaço vazio embaixo (uma tela). Esse espaço é o "tempo" em que o box fica grudado e o
-   portão sobe. Ele é um bloco de verdade (::after), e não padding: o sticky só anda dentro da área de conteúdo do
-   pai, e o padding fica fora dela; com padding, o box não teria espaço para grudar. */
-.garagem-trilho {
-  margin-bottom: clamp(3rem, 8vh, 5rem);
-}
-
-.garagem-trilho::after {
-  content: '';
-  display: block;
-  height: 100svh;
-}
-
-/* O box: gruda na tela enquanto o trilho passa. O top (centralizado) e a escala (para caber na tela) vêm do código.
-   A moldura é a foto da garagem em border-image, fatiada em 9 partes nas medidas do vão da foto (em pixels da foto,
-   2688 × 1512): 382 em cima (a fachada), 348 à direita e 345 à esquerda (as colunas), 122 embaixo (a calçada).
-   As larguras das bordas são essas medidas em cqw (% da largura do trilho), para a foto manter a proporção em
-   qualquer tela. */
-.garagem-trilho {
-  container-type: inline-size;
-  /* Avança um pouco sobre as margens do Capítulo, para o box ficar mais largo que o texto em volta. */
-  margin-inline: calc(-1 * clamp(0rem, 2.5vw, 3rem));
-}
-
-.garagem {
-  position: sticky;
-  top: 4svh;
-  /* Mais largo por dentro na proporção do encolhimento (e centralizado), para ocupar a largura toda depois do scale. */
-  width: calc(100% / var(--escala, 1));
-  margin-left: calc((100% - 100% / var(--escala, 1)) / 2);
-  box-sizing: border-box;
-  transform: scale(var(--escala, 1));
-  transform-origin: 50% 0;
-  border-style: solid;
-  /* As bordas da foto em 55% do tamanho proporcional: a garagem continua igual, só a moldura fica mais fina em volta
-     do vão, sobrando mais espaço (e menos altura) para a experiência. */
-  --fio: calc(0.55 / 2688 * 100cqw);
-  border-width: calc(382 * var(--fio)) calc(348 * var(--fio)) calc(122 * var(--fio)) calc(345 * var(--fio));
-  /* As bordas da foto esfumadas no fundo da página: duas máscaras (horizontal e vertical) que vão do transparente ao
-     opaco nas pontas, cruzadas (intersect). */
-  mask-image:
-    linear-gradient(to right, transparent 0, #000 3.5%, #000 96.5%, transparent 100%),
-    linear-gradient(to bottom, transparent 0, #000 4%, #000 98%, transparent 100%);
-  mask-composite: intersect;
-  border-image-source: var(--moldura-garagem);
-  border-image-slice: 382 348 122 345;
-  border-image-repeat: stretch;
-}
-
-.garagem[data-alto] {
-  position: relative;
-}
-
-/* O letreiro "BOX 01" na faixa da fachada da foto (por volta de 9% da altura da foto): tubo de neon aceso. */
-.garagem__letreiro {
-  position: absolute;
-  left: 50%;
-  top: calc((140 - 382) * var(--fio));
-  translate: -50% -50%;
-  font-family: var(--fonte-titulo);
-  font-size: clamp(0.7rem, 1.1cqw, 1.2rem);
-  font-weight: 800;
-  letter-spacing: 0.4em;
-  padding-left: 0.4em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: var(--tinta);
-  text-shadow:
-    0 0 4px var(--neon),
-    0 0 14px var(--neon),
-    0 0 32px var(--neon-forte);
-}
-
-/* O vão: onde a experiência mora, no escuro de dentro da garagem. overflow: clip corta o portão que sobe sem virar
-   um contêiner de rolagem. */
-.garagem__vao {
-  position: relative;
-  overflow: clip;
-  background: var(--preto);
-}
-
-/* A luz de dentro: um cone azul descendo do teto, que acende conforme o portão sobe. */
-.garagem__luz {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse 60% 45% at 50% 0%, color-mix(in srgb, var(--neon) 16%, transparent), transparent 75%);
-  pointer-events: none;
-}
-
-.garagem__interior {
-  position: relative;
-  padding: clamp(1.75rem, 5vh, 3rem) clamp(1rem, 3vw, 2.5rem) 0;
-}
-
-/* O trilho do portão cobre o vão inteiro. */
-.portao-trilho {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-}
-
-/* O portão: a foto do portão, cobrindo o vão (cover), presa pelo topo. */
-.portao {
-  position: absolute;
-  inset: 0;
-  background: var(--portao-garagem) center top / cover no-repeat, var(--preto);
-}
-
-.portao__dica {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 1.25rem;
-  text-align: center;
-  font-family: var(--fonte-codigo);
-  font-size: 0.6875rem;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--tinta);
-  text-shadow: 0 0 8px var(--preto);
-}
-
-/* A fresta: a luz de dentro vazando por baixo do portão enquanto ele sobe. */
-.portao__fresta {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 100%;
-  height: 18px;
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--neon) 55%, transparent), transparent);
-}
-
 /* Dentro do box: a história à esquerda e a ficha técnica à direita, separadas por um filete. */
 .marco__grade {
   display: grid;
   grid-template-columns: minmax(0, 1.7fr) minmax(14rem, 1fr);
   gap: clamp(1.5rem, 3.5vw, 3.5rem);
-}
-
-/* O conteúdo maior dentro do box (o box não cresce: o código encolhe tudo por igual para caber na tela, e as duas
-   colunas deixam o conteúdo mais baixo do que era numa coluna só). */
-.marco__grade .marco__lugar {
-  font-size: clamp(2.25rem, 4vw, 3.75rem);
-}
-
-.marco__grade .marco__papel {
-  font-size: 1.125rem;
 }
 
 .marco__grade .marco__resumo {
@@ -799,16 +617,6 @@
 
 .marco__grade .marco__feitos {
   font-size: 1.0625rem;
-}
-
-.marco__cabeca {
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-}
-
-.marco__cabeca .marco__agora {
-  margin-top: 0;
 }
 
 /* A ficha: os números em pilha e as ferramentas, com um filete neon fraco à esquerda. */
@@ -871,43 +679,6 @@
   }
 }
 
-/* ---- A placa de box (pit board) ---- */
-/* Um quadro preto com letras brancas em bloco, a moldura fina em neon, levemente inclinado como a placa que a equipe
-   estende no muro do box. */
-.pitboard {
-  display: grid;
-  gap: 0.2rem;
-  justify-items: start;
-  margin-top: -0.2rem;
-  padding: 0.6rem 0.8rem 0.7rem;
-  background: var(--preto);
-  border: 1px solid color-mix(in srgb, var(--neon) 55%, transparent);
-  box-shadow: inset 0 0 0 3px var(--preto), inset 0 0 0 4px color-mix(in srgb, var(--tinta) 12%, transparent);
-  transform: rotate(-1.5deg);
-}
-
-.pitboard__posicao {
-  font-family: var(--fonte-titulo);
-  font-size: clamp(2.25rem, 3.4vw, 3rem);
-  font-weight: 900;
-  line-height: 0.9;
-  color: var(--tinta);
-}
-
-.pitboard__linha {
-  font-family: var(--fonte-codigo);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--tinta);
-}
-
-.pitboard__linha--fraca {
-  font-weight: 400;
-  color: color-mix(in srgb, var(--tinta) 55%, transparent);
-}
-
 /* A bandeira quadriculada: tremula pelo skewY, girando pela borda presa ao mastro (a esquerda). */
 .bandeira {
   width: 1.15rem;
@@ -954,106 +725,8 @@
   color: color-mix(in srgb, var(--tinta) 65%, transparent);
 }
 
-.marco__lado {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  padding: 0.2rem 0 clamp(2.5rem, 7vh, 4.5rem) 1.5rem;
-  border-left: 1px solid var(--linha);
-  font-family: var(--fonte-codigo);
-  font-size: 0.8125rem;
-}
-
-/* A luz do trilho: uma linha neon por cima da borda cinza, que enche de cima para baixo com a rolagem (scaleY). */
-.marco__luz {
-  position: absolute;
-  top: 0.45rem;
-  bottom: -0.45rem;
-  left: -1px;
-  width: 1px;
-  background: var(--neon);
-  box-shadow: 0 0 6px var(--neon-forte);
-  transform-origin: top;
-  will-change: transform;
-}
-
-.marco:last-child .marco__lado {
-  border-left-color: transparent;
-}
-
-.marco__no {
-  position: absolute;
-  top: 0.45rem;
-  left: -5px;
-  width: 9px;
-  height: 9px;
-  background: var(--fundo-do-capitulo);
-  border: 1px solid var(--neon);
-  transform: rotate(45deg);
-}
-
-/* O miolo do nó: acende (opacidade) quando a luz do trilho chega nele. */
-.marco__no-aceso {
-  position: absolute;
-  inset: 0;
-  background: var(--neon);
-}
-
-/* O pulso do marco atual: o brilho é um ::after com a sombra fixa, e só a OPACIDADE dele anima. Animar a box-shadow
-   direto obrigava o navegador a repintar a página em volta a cada quadro; a opacidade vai para a placa de vídeo. */
-.marco--atual .marco__no::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  box-shadow: 0 0 10px var(--neon-forte);
-  animation: marco-pulso 2s ease-in-out infinite;
-}
-
-@keyframes marco-pulso {
-  50% {
-    opacity: 0.2;
-  }
-}
-
-.marco__periodo {
-  font-weight: 700;
-}
-
-.marco__duracao {
-  color: color-mix(in srgb, var(--tinta) 55%, transparent);
-}
-
-.marco__agora {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  align-self: flex-start;
-  margin-top: 0.3rem;
-  padding: 0.1rem 0.45rem;
-  border: 1px solid var(--neon);
-  color: var(--neon);
-  font-size: 0.6875rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
 .marco__corpo {
   padding-bottom: clamp(2.5rem, 7vh, 4.5rem);
-}
-
-.marco__lugar {
-  margin: 0.35rem 0 0;
-  font-family: var(--fonte-titulo);
-  font-size: clamp(1.75rem, 3.4vw, 3rem);
-  font-weight: 800;
-  line-height: 1;
-  text-transform: uppercase;
-}
-
-.marco__papel {
-  margin: 0.5rem 0 0;
-  color: color-mix(in srgb, var(--tinta) 70%, transparent);
 }
 
 /* A frase de resumo: a primeira coisa a ler, maior e mais clara que os feitos. */
@@ -1343,50 +1016,6 @@
   grid-template-columns: minmax(0, 1fr);
   gap: clamp(2rem, 5vw, 5rem);
   align-items: start;
-}
-
-.graduacao__lugar {
-  margin: 0.25rem 0 0.5rem;
-  font-family: var(--fonte-titulo);
-  font-size: clamp(1.6rem, 3vw, 2.75rem);
-  font-weight: 800;
-  line-height: 1.05;
-}
-
-.graduacao__curso {
-  margin: 0 0 2rem;
-  color: color-mix(in srgb, var(--tinta) 75%, transparent);
-}
-
-/* O andamento do curso: um trilho fino com a barra de neon crescendo até o percentual. */
-.andamento__trilho {
-  height: 10px;
-  background:
-    repeating-linear-gradient(90deg, transparent 0 calc(12.5% - 1px), var(--fundo-do-capitulo) calc(12.5% - 1px) 12.5%),
-    color-mix(in srgb, var(--tinta) 14%, transparent);
-}
-
-.andamento__barra {
-  display: block;
-  height: 100%;
-  background: var(--neon);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--neon-forte) 60%, transparent);
-  transform-origin: left center;
-}
-
-.andamento__legenda {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-top: 0.6rem;
-  font-family: var(--fonte-codigo);
-  font-size: 0.75rem;
-  color: color-mix(in srgb, var(--tinta) 60%, transparent);
-}
-
-.andamento__percentual {
-  color: var(--neon);
-  font-weight: 700;
 }
 
 .certificados .ficha__valor strong {
@@ -1696,118 +1325,7 @@
   }
 }
 
-.contato__chamada-bloco {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-.contato__chamada {
-  margin: 0;
-  font-family: var(--fonte-titulo);
-  font-size: clamp(2rem, 5vw, 4.5rem);
-  font-weight: 800;
-  line-height: 1.02;
-}
-
-.contato__resultado {
-  /* O fim do percurso como um rótulo de telemetria, com uma linha quadriculada fina embaixo (a bandeira de chegada). */
-  align-self: flex-start;
-  position: relative;
-  margin: 0;
-  padding-bottom: 12px;
-  font-family: var(--fonte-codigo);
-  font-size: 0.875rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--neon);
-}
-
-/* O xadrez: repeating-conic-gradient divide cada ladrilho de 6 × 6 px em 4 quartos, alternando claro e escuro. */
-.contato__resultado::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 6px;
-  background: repeating-conic-gradient(var(--tinta) 0 25%, transparent 0 50%) 0 0 / 6px 6px;
-  opacity: 0.5;
-}
-
-.contato__acoes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
-
-/* Os botões: retos, com borda fina; o cheio é o neon. */
-.botao {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.8rem 1.25rem;
-  border: 1px solid var(--neon);
-  background: transparent;
-  color: var(--neon);
-  font: inherit;
-  font-family: var(--fonte-codigo);
-  font-size: 0.875rem;
-  text-decoration: none;
-  cursor: pointer;
-  transition:
-    background 0.2s,
-    color 0.2s,
-    box-shadow 0.2s;
-}
-
-.botao--cheio {
-  background: var(--neon);
-  color: #04111d;
-  font-weight: 700;
-}
-
-.botao:hover,
-.botao:focus-visible {
-  box-shadow: 0 0 16px color-mix(in srgb, var(--neon-forte) 55%, transparent);
-  outline: none;
-}
-
-.botao:not(.botao--cheio):hover,
-.botao:not(.botao--cheio):focus-visible {
-  background: color-mix(in srgb, var(--neon) 12%, transparent);
-}
-
-/* Os canais: linhas da ficha que são links; a do mouse ou do teclado acende. */
-.contato__canais li {
-  display: block;
-}
-
-.contato__canal {
-  padding: 0.9rem 0;
-  transition: color 0.2s;
-}
-
-.contato__canal .ficha__valor {
-  font-family: var(--fonte-codigo);
-  font-size: 0.875rem;
-  font-weight: 400;
-  overflow-wrap: anywhere;
-}
-
-.contato__canal:hover,
-.contato__canal:focus-visible {
-  color: var(--neon);
-  outline: none;
-}
-
-.contato__canal:hover::after,
-.contato__canal:focus-visible::after {
-  border-bottom-color: var(--neon);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .marco--atual .marco__no::after,
   .stack__mascote,
   .stack__roda {
     animation: none;
@@ -1817,9 +1335,7 @@
     display: none;
   }
 
-  .stack__item,
-  .botao,
-  .contato__canal {
+  .stack__item {
     transition: none;
   }
 }
@@ -1866,28 +1382,20 @@
     font-size: 0.9375rem;
   }
 
-  .stack__card-caixa {
-    --largura-carro: 120px;
-  }
-
   .stack__itens li:not(:last-child)::after {
     margin: 0 0.45rem;
   }
 
-
   /* Nas fichas de valor longo (os contatos, os certificados), o valor desce para a linha de baixo, sem pontilhado. */
-  .contato__canal,
   .certificados .ficha__linha {
     flex-wrap: wrap;
     gap: 0.25rem;
   }
 
-  .contato__canal::after,
   .certificados .ficha__linha::after {
     display: none;
   }
 
-  .contato__canal .ficha__valor,
   .certificados .ficha__valor {
     flex-basis: 100%;
     justify-content: flex-start;
@@ -1897,10 +1405,6 @@
   .marco__grade {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
-  }
-
-  .marco__lado {
-    padding-bottom: 1rem;
   }
 
   .marco__corpo {
@@ -1919,19 +1423,11 @@
   .comparacao__linha {
     grid-template-columns: 5.5rem minmax(0, 1fr) 3rem;
   }
-
-  .andamento__legenda {
-    flex-wrap: wrap;
-  }
 }
 
 /* Celular baixo (iPhone SE e afins): o card da Stack, com o mascote em cima, precisa caber inteiro na tela. Tudo um
    pouco menor e mais junto. */
 @media (max-width: 760px) and (max-height: 740px) {
-  .stack__card-caixa {
-    margin-top: 1.6rem;
-    min-height: 0;
-  }
 
   .stack__card {
     gap: 0.5rem;
@@ -1953,10 +1449,6 @@
 
   .stack__itens {
     gap: 0.1rem 0;
-  }
-
-  .stack__card-caixa {
-    --largura-carro: 96px;
   }
 }
 
@@ -2144,40 +1636,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .bandeira { animation: none; }
-}
-
-/* ================= Educação: a volta na pista e as licenças ================= */
-
-.graduacao__grade {
-  display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-  gap: clamp(1.5rem, 4vw, 4rem);
-  align-items: center;
-}
-
-.graduacao__percentual {
-  margin: 1.25rem 0 0.25rem;
-  font-size: 0.875rem;
-  color: color-mix(in srgb, var(--tinta) 65%, transparent);
-}
-
-.graduacao__percentual strong {
-  display: block;
-  font-family: var(--fonte-titulo);
-  font-size: clamp(3rem, 6vw, 5rem);
-  font-weight: 700;
-  line-height: 1;
-  color: var(--neon);
-  text-shadow: 0 0 22px color-mix(in srgb, var(--neon) 35%, transparent);
-}
-
-.graduacao__datas {
-  margin: 0;
-  font-family: var(--fonte-codigo);
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--tinta) 55%, transparent);
 }
 
 /* O circuito: o asfalto largo, a faixa tracejada no meio, e o rastro neon por cima, com a ponta arredondada. */
@@ -2422,8 +1880,6 @@
   stroke: var(--tinta);
 }
 
-
-
 .volta__carro circle {
   fill: var(--tinta);
 }
@@ -2441,9 +1897,6 @@
 }
 
 @media (max-width: 760px) {
-  .graduacao__grade {
-    grid-template-columns: minmax(0, 1fr);
-  }
 
   .volta__legenda {
     display: none;

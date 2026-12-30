@@ -250,13 +250,6 @@
   opacity: 1;
 }
 
-.desenho__farol {
-  stroke: #e6f6ff;
-  stroke-width: 3;
-  stroke-linecap: round;
-  filter: drop-shadow(0 0 4px #7cc4ff);
-}
-
 /* Motor: as galerias de admissão e escape (o trilho, fraco) e o pacote que corre sobre elas. O pacote é um tracejado de um
    traço só (7 de 100, pathLength); animar o stroke-dashoffset de 100 a 0 o leva do começo ao fim da rota. Parado, o
    pacote fica apagado e a animação pausada; no hover, acende e corre. */

@@ -56,6 +56,30 @@ export function useQuadros(
     ctx.drawImage(img, x, (canvas.height - h) / 2, w, h)
   }
 
+  /**
+   * Iguala os pixels do canvas aos da tela, mas nunca acima dos pixels da fonte. Num celular de tela densa, o canvas
+   * pediria 1688 px de altura para um vídeo de 1080: desenhar num canvas maior que a fonte não ganha nitidez (os
+   * pixels a mais são inventados pela ampliação, que o CSS faz igual) e custa caro a cada quadro, porque o canvas
+   * inteiro é enviado para a placa de vídeo. Com o teto, a imagem na tela é a mesma.
+   */
+  const observador = useRef<ResizeObserver | null>(null)
+  const ajustar = () => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const img = quadros.current.find((q) => q?.naturalWidth)
+    // "cover" em px de CSS por px da fonte; o inverso é o máximo de px de canvas que ainda têm um px de fonte atrás.
+    const cobre = img ? Math.max(canvas.clientWidth / img.naturalWidth, canvas.clientHeight / img.naturalHeight) : 0
+    const escala = cobre ? Math.min(dpr, 1 / cobre) : dpr
+    const w = Math.round(canvas.clientWidth * escala)
+    const h = Math.round(canvas.clientHeight * escala)
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w
+      canvas.height = h
+    }
+    desenhar(alvo.current)
+  }
+
   const mostrar = (fracao: number) => {
     const i = Math.round(Math.min(1, Math.max(0, fracao)) * (total - 1))
     if (i === alvo.current && mostrado.current === i) return
@@ -78,10 +102,12 @@ export function useQuadros(
         const img = new Image()
         img.decoding = 'async'
         img.onload = () => {
+          // O primeiro quadro que chega diz o tamanho da fonte: reajusta o canvas com o teto.
+          if (!quadros.current.some((q, j) => j !== i && q?.complete && q.naturalWidth)) ajustar()
           const pedido = alvo.current
           if (mostrado.current === -1 || Math.abs(i - pedido) < Math.abs(mostrado.current - pedido)) desenhar(pedido)
         }
-        img.src = `/${pasta}/${String(i + 1).padStart(3, '0')}.webp`
+        img.src = `${import.meta.env.BASE_URL}${pasta}/${String(i + 1).padStart(3, '0')}.webp`
         lista[i] = img
       }
     }
@@ -93,15 +119,9 @@ export function useQuadros(
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const ajustar = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
-      canvas.width = Math.round(canvas.clientWidth * dpr)
-      canvas.height = Math.round(canvas.clientHeight * dpr)
-      desenhar(alvo.current)
-    }
-    const observador = new ResizeObserver(ajustar)
-    observador.observe(canvas)
-    return () => observador.disconnect()
+    observador.current = new ResizeObserver(ajustar)
+    observador.current.observe(canvas)
+    return () => observador.current?.disconnect()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

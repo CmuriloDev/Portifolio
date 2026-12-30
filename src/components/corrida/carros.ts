@@ -1,5 +1,5 @@
-import skyline from '../../../photos/skyline.png'
-import supra from '../../../photos/supra.png'
+import skyline from '../../../photos/skyline.webp'
+import supra from '../../../photos/supra.webp'
 
 /* Os carros da corrida: os dados de cada um (imagem e medidas), a disputa entre eles e como ficam virados na pista.
    Só dados e contas: nenhum componente, nenhum DOM. */
@@ -27,7 +27,7 @@ export interface Carro {
   neon: string
 }
 
-/** O seu carro. photos/skyline.png, recortado por scripts/recortar-fundo.ps1. */
+/** O seu carro. photos/skyline.png (recortado por scripts/recortar-fundo.ps1), convertido em photos/skyline.webp sem perdas: os mesmos pixels, 44% menor. */
 export const SKYLINE: Carro = {
   nome: 'skyline',
   imagem: skyline,
@@ -44,7 +44,7 @@ export const SKYLINE: Carro = {
   neon: '#2d8cff',
 }
 
-/** O rival. photos/supra.png: a ilustração photos/supra-pixel.jpeg (já removida) recortada do fundo azul por
+/** O rival. photos/supra.webp (o photos/supra.png convertido sem perdas): a ilustração photos/supra-pixel.jpeg (já removida) recortada do fundo azul por
  *  scripts/recortar-fundo-conectado.ps1 -Espelhar, cortada logo abaixo dos pneus e reduzida para 360 px de largura.
  *  As rodas foram medidas pelo centro do cubo, ampliando a imagem. */
 export const SUPRA: Carro = {
