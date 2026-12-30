@@ -2,7 +2,9 @@
    divisa, topo da Stack e saída), mais a PARADA na Stack (--parada telas, vem do curva.tsx: uma fonte só), em que a
    faixa fica parada e a rolagem troca o card da Stack. Mais alto = a corrida fica mais lenta. */
 .curva {
-  --trilho: calc((5 + var(--parada, 0)) * 100svh);
+  /* --leitura (px, vem do curva.tsx): no celular, o tanto que o Sobre passa da altura da tela. Vira rolagem a mais,
+     em que o conteúdo dele sobe dentro do painel antes de a faixa andar. No desktop é 0. */
+  --trilho: calc((5 + var(--parada, 0)) * 100svh + var(--leitura, 0px));
   position: relative;
   height: var(--trilho);
 }
@@ -90,5 +92,23 @@
 
   .curva__pista {
     display: none;
+  }
+}
+
+/* Celular, opção "fase de leitura": o Sobre fica com a altura natural (cabe tudo: foto, declaração, desenhos e
+   textos) e sobe dentro do painel (o y vem do curva.tsx). O painel recorta o conteúdo entre a reta do topo e a reta
+   de baixo da pista (clip-path com os mesmos respiros que ela usa): ele entra e sai por baixo e por cima da pista,
+   sem passar por cima dela. */
+@media (max-width: 760px) {
+  /* Pelo seletor do primeiro painel (o Sobre), e não pela classe --leitura: a classe só entra depois que o excesso é
+     medido, e com a altura presa em uma tela ele daria sempre 0 (ovo e galinha). */
+  .curva__painel:first-child .capitulo {
+    height: auto;
+    min-height: 100svh;
+    justify-content: flex-start;
+  }
+
+  .curva__painel--leitura {
+    clip-path: inset(calc(var(--respiro) - 28px) 0 calc(var(--livre-baixo) - 16px) 0);
   }
 }

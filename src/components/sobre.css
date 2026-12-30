@@ -426,10 +426,10 @@
     gap: 1.25rem;
   }
 
-  /* Os desenhos também saem: quatro faixas a mais não cabem numa tela de celular junto com os textos. */
-  .sobre__perfil,
-  .modulo__desenho {
-    display: none;
+  /* Tudo aparece no celular: o Sobre fica mais alto que a tela e sobe dentro do painel (a fase de leitura, em
+     curva.tsx). A foto num tamanho de celular. */
+  .sobre__foto {
+    max-width: 22rem;
   }
 
   .modulo__titulo {
@@ -449,22 +449,5 @@
 
   .modulo {
     gap: 0.45rem;
-  }
-}
-
-/* Celular baixo (iPhone SE, 667 px): os quatro textos não cabem. Troca: volta a declaração (que resume o que eu
-   faço, sem a foto) e as áreas ficam só com os títulos. */
-@media (max-width: 760px) and (max-height: 740px) {
-  .sobre__perfil {
-    display: flex;
-  }
-
-  .sobre__foto,
-  .modulo__texto {
-    display: none;
-  }
-
-  .sobre__frase {
-    font-size: 0.9rem;
   }
 }

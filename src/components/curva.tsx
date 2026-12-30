@@ -53,6 +53,8 @@ export default function Curva() {
     medir()
     const observador = new ResizeObserver(medir)
     if (palcoRef.current) observador.observe(palcoRef.current)
+    // O trilho também: no celular ele cresce com a fase de leitura do Sobre (--leitura).
+    if (trilhoRef.current) observador.observe(trilhoRef.current)
     return () => observador.disconnect()
   }, [])
 
@@ -95,16 +97,37 @@ function Faixa({
 
   // O ponto em que o palco gruda: depois de uma tela inteira de subida, em fração do trilho.
   const gruda = tela.altura / tela.trilho
+
+  // A fase de leitura (celular): quanto o Sobre passa da altura da tela, medido no próprio capítulo. Esse tanto vira
+  // rolagem a mais no trilho (--leitura, no CSS) e, logo depois de grudar, o conteúdo sobe esse tanto (yLeitura)
+  // antes de a faixa andar. No desktop o capítulo tem a altura da tela: excesso 0, nada muda.
+  const painelSobre = useRef<HTMLDivElement>(null)
+  const [excesso, setExcesso] = useState(0)
+  useLayoutEffect(() => {
+    const cap = painelSobre.current?.querySelector<HTMLElement>('.capitulo')
+    if (!cap || reduzido) return
+    const medir = () => setExcesso(Math.max(0, Math.round(cap.offsetHeight - tela.altura)))
+    medir()
+    const obs = new ResizeObserver(medir)
+    obs.observe(cap)
+    return () => obs.disconnect()
+  }, [tela.altura, reduzido])
+  useLayoutEffect(() => {
+    trilho.current?.style.setProperty('--leitura', `${excesso}px`)
+  }, [excesso, trilho])
+  const leu = gruda + excesso / tela.trilho // onde a leitura termina e a faixa começa a andar
+  const yLeitura = useTransform(p, [gruda, leu], [0, -excesso])
   // A largada é dada com o Sobre na metade da subida.
   const partida = gruda * 0.5
   // Onde a faixa chega à Stack e PARA: as últimas PARADA telas do trilho são da troca de cards (com movimento
   // reduzido não há parada: a Curva vira uma página comum).
   const chega = reduzido ? 1 : 1 - (PARADA * tela.altura) / tela.trilho
-  const R = chega - gruda // a parte horizontal: de grudar até chegar à Stack
+  const R = chega - leu // a parte horizontal: do fim da leitura (ou de grudar, sem leitura) até chegar à Stack
 
-  // A faixa anda em velocidade constante do momento em que gruda até chegar à Stack, e para ali. useTransform com
-  // duas listas é interpolação linear, e PRENDE nas pontas: depois de `chega`, x fica em uma tela para a esquerda.
-  const x = useTransform(p, [gruda, chega], [0, -tela.largura])
+  // A faixa anda em velocidade constante do momento em que gruda (ou termina a leitura) até chegar à Stack, e para
+  // ali. useTransform com duas listas é interpolação linear, e PRENDE nas pontas: depois de `chega`, x fica em uma
+  // tela para a esquerda.
+  const x = useTransform(p, [leu, chega], [0, -tela.largura])
   // O progresso da parada (0 a 1), entregue à Stack: é ele que escolhe o card.
   const etapa = useTransform(p, [chega, 1], [0, 1])
 
@@ -168,8 +191,9 @@ function Faixa({
   //     página rolando na vertical.
   const comprimento = useTransform(
     p,
-    [0, partida, gruda * 0.65, gruda, gruda + 0.5 * R, chega, 1],
-    [largada, largada, fim(1), fim(2), fim(3), fim(4), fim(5)],
+    // Durante a leitura (gruda → leu) os carros esperam na curva de baixo à esquerda (fim(2)).
+    [0, partida, gruda * 0.65, gruda, leu + 1e-6, leu + 0.5 * R, chega, 1],
+    [largada, largada, fim(1), fim(2), fim(2), fim(3), fim(4), fim(5)],
   )
 
   return (
@@ -179,8 +203,9 @@ function Faixa({
       {/* No Sobre, a pista o contorna por três lados: a margem esquerda, a reta de baixo e a divisa (a borda direita).
           A área livre de cada lado vem do mesmo cálculo do caminho: onde a pista passa + meia pista com a calçada +
           uma folga. Assim o conteúdo nunca encosta nela, em qualquer tela. */}
-      <div
-        className="curva__painel"
+      <m.div
+        ref={painelSobre}
+        className={`curva__painel${excesso > 0 ? ' curva__painel--leitura' : ''}`}
         style={
           {
             '--respiro': `${desvio + 40}px`,
@@ -190,8 +215,10 @@ function Faixa({
           } as CSSProperties
         }
       >
-        <Sobre />
-      </div>
+        <m.div style={{ y: yLeitura }}>
+          <Sobre />
+        </m.div>
+      </m.div>
       {/* Na Stack, a pista sobe pela divisa (a borda esquerda do painel), atravessa o topo e desce pela margem direita:
           os lados livres vêm da mesma conta do Sobre. */}
       <div
